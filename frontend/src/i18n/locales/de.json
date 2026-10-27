@@ -9,5 +9,25 @@
   "terminal": { "title": "Werkerterminal" },
   "admin": { "title": "Stammdaten" },
   "dashboard": { "title": "OEE-Dashboard" },
-  "common": { "comingSoon": "Dieser Bereich wird gerade aufgebaut." }
+  "auth": {
+    "redirecting": "Anmeldung wird geöffnet …",
+    "error": "Anmeldung fehlgeschlagen",
+    "logout": "Abmelden",
+    "forbidden": {
+      "title": "Keine Berechtigung",
+      "text": "Für diesen Bereich fehlt Ihnen die Berechtigung. Wenden Sie sich an Ihre Administration."
+    }
+  },
+  "roles": {
+    "admin": "Administration",
+    "planer": "Planung",
+    "werker": "Werker",
+    "qualitaet": "Qualität"
+  },
+  "common": {
+    "comingSoon": "Dieser Bereich wird gerade aufgebaut.",
+    "loading": "Wird geladen …",
+    "loadError": "Daten konnten nicht geladen werden",
+    "configError": "Konfiguration konnte nicht geladen werden"
+  }
 }

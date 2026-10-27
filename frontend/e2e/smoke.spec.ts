@@ -1,17 +1,20 @@
 // SPDX-FileCopyrightText: 2026 Tedex
 // SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// Ohne Keycloak: prüft Auslieferung und den Start der Anmeldung.
+// Login und Rollen prüft e2e/stack gegen den echten Compose-Stack.
 
 import { expect, test } from "@playwright/test";
 
-test("Startseite lädt mit deutscher Oberfläche", async ({ page }) => {
+test("ohne Anmeldung startet der Login bei Keycloak", async ({ page }) => {
+  const discovery = page.waitForRequest((request) =>
+    request.url().startsWith("http://localhost:8081/realms/mes/.well-known/openid-configuration"),
+  );
+
   await page.goto("/");
 
+  await discovery;
   await expect(page).toHaveTitle("MES");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Werkerterminal");
-
-  await page.getByRole("link", { name: "Stammdaten" }).click();
-  await expect(page).toHaveURL(/\/admin$/);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Stammdaten");
 });
 
 test("PWA-Manifest ist ausgeliefert", async ({ request }) => {

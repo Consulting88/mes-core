@@ -4,23 +4,48 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import { AuthProvider } from "react-oidc-context";
 import { BrowserRouter } from "react-router-dom";
 
-import { App } from "./App";
-import "./i18n";
+import { AuthenticatedApp } from "./AuthenticatedApp";
+import { AuthGate } from "./auth/AuthGate";
+import { oidcSettings } from "./auth/oidc";
+import { FullPageMessage } from "./components/FullPageMessage";
+import { loadConfig } from "./config";
+import i18n from "./i18n";
 import "./index.css";
 
 const queryClient = new QueryClient();
 
-const root = document.getElementById("root");
-if (!root) throw new Error("#root fehlt in index.html");
+const rootElement = document.getElementById("root");
+if (!rootElement) throw new Error("#root fehlt in index.html");
+const root = createRoot(rootElement);
 
-createRoot(root).render(
-  <StrictMode>
-    <QueryClientProvider client={queryClient}>
-      <BrowserRouter>
-        <App />
-      </BrowserRouter>
-    </QueryClientProvider>
-  </StrictMode>,
-);
+async function bootstrap() {
+  try {
+    const config = await loadConfig();
+    root.render(
+      <StrictMode>
+        <AuthProvider {...oidcSettings(config)}>
+          <QueryClientProvider client={queryClient}>
+            <AuthGate>
+              {/* Router erst nach dem Login – er liest dann die bereits bereinigte URL. */}
+              <BrowserRouter>
+                <AuthenticatedApp />
+              </BrowserRouter>
+            </AuthGate>
+          </QueryClientProvider>
+        </AuthProvider>
+      </StrictMode>,
+    );
+  } catch (error) {
+    root.render(
+      <FullPageMessage
+        title={i18n.t("common.configError")}
+        detail={error instanceof Error ? error.message : String(error)}
+      />,
+    );
+  }
+}
+
+void bootstrap();
