@@ -24,10 +24,111 @@
     "werker": "Werker",
     "qualitaet": "Qualität"
   },
+  "stammdaten": {
+    "tabs": {
+      "label": "Stammdaten-Bereiche",
+      "materialien": "Materialien",
+      "rezepturen": "Rezepturen",
+      "anlagen": "Anlagen",
+      "personal": "Personal"
+    },
+    "suche": "Suche",
+    "nurAktive": "Nur aktive",
+    "bezeichnung": "Bezeichnung",
+    "status": "Status",
+    "aktiv": "Aktiv",
+    "inaktiv": "Inaktiv",
+    "keineTreffer": "Keine Treffer.",
+    "seite": "{{von}}–{{bis}} von {{gesamt}}",
+    "materialien": {
+      "suchePlatzhalter": "Nummer oder Bezeichnung",
+      "neu": "Neues Material",
+      "bearbeiten": "Material bearbeiten",
+      "nummer": "Materialnummer",
+      "nummerFest": "Die Materialnummer ist der Schlüssel (auch im ERP) und bleibt unverändert.",
+      "einheit": "Einheit",
+      "charge": "Chargenpflicht",
+      "chargenpflichtig": "Chargenpflichtig"
+    },
+    "anlagen": {
+      "hinweis": "Werk › Bereich › Linie › Maschine. Der Pfad ist zugleich die MQTT-Adresse der Maschinendaten.",
+      "neuesWerk": "Neues Werk",
+      "leer": "Noch keine Anlagen angelegt.",
+      "bearbeiten": "Anlage bearbeiten",
+      "anlegen": "{{typ}} anlegen",
+      "unsPfad": "Pfad",
+      "kennung": "Kennung",
+      "kennungHinweis": "Kleinbuchstaben, Ziffern, - und _. Nach dem Anlegen nicht mehr änderbar.",
+      "typ": {
+        "werk": "Werk",
+        "bereich": "Bereich",
+        "linie": "Linie",
+        "maschine": "Maschine"
+      }
+    },
+    "rezepturen": {
+      "leer": "Noch keine Rezepturen.",
+      "auswaehlen": "Links eine Rezeptur auswählen oder neu anlegen.",
+      "neu": "Neue Rezeptur",
+      "anlegen": "Als Entwurf anlegen",
+      "material": "Material",
+      "version": "Version {{nr}}",
+      "status": {
+        "entwurf": "Entwurf",
+        "freigegeben": "Freigegeben",
+        "archiviert": "Archiviert"
+      },
+      "freigeben": "Freigeben",
+      "archivieren": "Archivieren",
+      "neueVersion": "Neue Version",
+      "erstSpeichern": "Zuerst speichern",
+      "schreibgeschuetzt": "Diese Version ist schreibgeschützt. Für Änderungen eine neue Version anlegen.",
+      "schritte": "Arbeitsschritte",
+      "schrittBezeichnung": "Bezeichnung Schritt {{nr}}",
+      "schrittHinzufuegen": "Schritt hinzufügen",
+      "anweisung": "Anweisung für den Werker",
+      "quittierpflicht": "Quittierpflicht",
+      "parameterName": "Parameter",
+      "sollwert": "Sollwert",
+      "einheit": "Einheit",
+      "toleranz": "Toleranz",
+      "min": "min",
+      "max": "max",
+      "parameterHinzufuegen": "Sollparameter",
+      "stueckliste": "Stückliste",
+      "rolle": "Rolle",
+      "schritt": "Schritt",
+      "menge": "Menge",
+      "verbrauch": "Verbrauch",
+      "erzeugnis": "Erzeugnis",
+      "positionHinzufuegen": "Position hinzufügen"
+    },
+    "personal": {
+      "hinweis": "Benutzer, Namen und Rollen werden in Keycloak verwaltet. Hier pflegen Sie Qualifikationen.",
+      "keycloak": "Benutzer in Keycloak verwalten",
+      "leer": "Noch niemand angemeldet.",
+      "name": "Name",
+      "rollen": "Rollen",
+      "qualifikationen": "Qualifikationen",
+      "kommagetrennt": "Mehrere durch Komma trennen"
+    }
+  },
+  "errors": {
+    "generic": "Fehler",
+    "conflictTitle": "Zwischenzeitlich geändert",
+    "reload": "Neu laden"
+  },
   "common": {
     "comingSoon": "Dieser Bereich wird gerade aufgebaut.",
     "loading": "Wird geladen …",
     "loadError": "Daten konnten nicht geladen werden",
-    "configError": "Konfiguration konnte nicht geladen werden"
+    "configError": "Konfiguration konnte nicht geladen werden",
+    "speichern": "Speichern",
+    "abbrechen": "Abbrechen",
+    "bearbeiten": "Bearbeiten",
+    "close": "Schließen",
+    "bitteWaehlen": "Bitte wählen …",
+    "ja": "Ja",
+    "nein": "Nein"
   }
 }

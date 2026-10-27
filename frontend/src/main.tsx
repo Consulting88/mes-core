@@ -11,7 +11,7 @@ import { AuthenticatedApp } from "./AuthenticatedApp";
 import { AuthGate } from "./auth/AuthGate";
 import { oidcSettings } from "./auth/oidc";
 import { FullPageMessage } from "./components/FullPageMessage";
-import { loadConfig } from "./config";
+import { RuntimeConfigContext, keycloakUsersUrl, loadConfig } from "./config";
 import i18n from "./i18n";
 import "./index.css";
 
@@ -26,16 +26,20 @@ async function bootstrap() {
     const config = await loadConfig();
     root.render(
       <StrictMode>
-        <AuthProvider {...oidcSettings(config)}>
-          <QueryClientProvider client={queryClient}>
-            <AuthGate>
-              {/* Router erst nach dem Login – er liest dann die bereits bereinigte URL. */}
-              <BrowserRouter>
-                <AuthenticatedApp />
-              </BrowserRouter>
-            </AuthGate>
-          </QueryClientProvider>
-        </AuthProvider>
+        <RuntimeConfigContext.Provider
+          value={{ ...config, keycloakUsersUrl: keycloakUsersUrl(config.oidcAuthority) }}
+        >
+          <AuthProvider {...oidcSettings(config)}>
+            <QueryClientProvider client={queryClient}>
+              <AuthGate>
+                {/* Router erst nach dem Login – er liest dann die bereits bereinigte URL. */}
+                <BrowserRouter>
+                  <AuthenticatedApp />
+                </BrowserRouter>
+              </AuthGate>
+            </QueryClientProvider>
+          </AuthProvider>
+        </RuntimeConfigContext.Provider>
       </StrictMode>,
     );
   } catch (error) {

@@ -24,10 +24,111 @@
     "werker": "Operator",
     "qualitaet": "Quality"
   },
+  "stammdaten": {
+    "tabs": {
+      "label": "Master data areas",
+      "materialien": "Materials",
+      "rezepturen": "Recipes",
+      "anlagen": "Equipment",
+      "personal": "Personnel"
+    },
+    "suche": "Search",
+    "nurAktive": "Active only",
+    "bezeichnung": "Description",
+    "status": "Status",
+    "aktiv": "Active",
+    "inaktiv": "Inactive",
+    "keineTreffer": "No results.",
+    "seite": "{{von}}–{{bis}} of {{gesamt}}",
+    "materialien": {
+      "suchePlatzhalter": "Number or description",
+      "neu": "New material",
+      "bearbeiten": "Edit material",
+      "nummer": "Material number",
+      "nummerFest": "The material number is the key (also in the ERP) and cannot be changed.",
+      "einheit": "Unit",
+      "charge": "Batch managed",
+      "chargenpflichtig": "Batch managed"
+    },
+    "anlagen": {
+      "hinweis": "Site › Area › Line › Machine. The path is also the MQTT address of the machine data.",
+      "neuesWerk": "New site",
+      "leer": "No equipment yet.",
+      "bearbeiten": "Edit equipment",
+      "anlegen": "Create {{typ}}",
+      "unsPfad": "Path",
+      "kennung": "Identifier",
+      "kennungHinweis": "Lowercase letters, digits, - and _. Cannot be changed later.",
+      "typ": {
+        "werk": "Site",
+        "bereich": "Area",
+        "linie": "Line",
+        "maschine": "Machine"
+      }
+    },
+    "rezepturen": {
+      "leer": "No recipes yet.",
+      "auswaehlen": "Select a recipe on the left or create a new one.",
+      "neu": "New recipe",
+      "anlegen": "Create as draft",
+      "material": "Material",
+      "version": "Version {{nr}}",
+      "status": {
+        "entwurf": "Draft",
+        "freigegeben": "Released",
+        "archiviert": "Archived"
+      },
+      "freigeben": "Release",
+      "archivieren": "Archive",
+      "neueVersion": "New version",
+      "erstSpeichern": "Save first",
+      "schreibgeschuetzt": "This version is read-only. Create a new version to make changes.",
+      "schritte": "Process steps",
+      "schrittBezeichnung": "Description of step {{nr}}",
+      "schrittHinzufuegen": "Add step",
+      "anweisung": "Instruction for the operator",
+      "quittierpflicht": "Confirmation required",
+      "parameterName": "Parameter",
+      "sollwert": "Setpoint",
+      "einheit": "Unit",
+      "toleranz": "Tolerance",
+      "min": "min",
+      "max": "max",
+      "parameterHinzufuegen": "Setpoint",
+      "stueckliste": "Bill of materials",
+      "rolle": "Role",
+      "schritt": "Step",
+      "menge": "Quantity",
+      "verbrauch": "Consumption",
+      "erzeugnis": "Product",
+      "positionHinzufuegen": "Add item"
+    },
+    "personal": {
+      "hinweis": "Users, names and roles are managed in Keycloak. Maintain qualifications here.",
+      "keycloak": "Manage users in Keycloak",
+      "leer": "Nobody has signed in yet.",
+      "name": "Name",
+      "rollen": "Roles",
+      "qualifikationen": "Qualifications",
+      "kommagetrennt": "Separate with commas"
+    }
+  },
+  "errors": {
+    "generic": "Error",
+    "conflictTitle": "Changed in the meantime",
+    "reload": "Reload"
+  },
   "common": {
     "comingSoon": "This area is under construction.",
     "loading": "Loading …",
     "loadError": "Data could not be loaded",
-    "configError": "Configuration could not be loaded"
+    "configError": "Configuration could not be loaded",
+    "speichern": "Save",
+    "abbrechen": "Cancel",
+    "bearbeiten": "Edit",
+    "close": "Close",
+    "bitteWaehlen": "Please select …",
+    "ja": "Yes",
+    "nein": "No"
   }
 }

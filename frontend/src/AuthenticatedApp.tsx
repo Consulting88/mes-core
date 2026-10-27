@@ -4,6 +4,7 @@
 import { useTranslation } from "react-i18next";
 import { useAuth } from "react-oidc-context";
 
+import { AccessTokenContext } from "./api/client";
 import { App } from "./App";
 import { useMe } from "./auth/me";
 import { FullPageMessage } from "./components/FullPageMessage";
@@ -17,5 +18,9 @@ export function AuthenticatedApp() {
   if (me.isError) {
     return <FullPageMessage title={t("common.loadError")} detail={me.error.message} />;
   }
-  return <App me={me.data} onLogout={() => void auth.signoutRedirect()} />;
+  return (
+    <AccessTokenContext.Provider value={auth.user?.access_token ?? null}>
+      <App me={me.data} onLogout={() => void auth.signoutRedirect()} />
+    </AccessTokenContext.Provider>
+  );
 }
