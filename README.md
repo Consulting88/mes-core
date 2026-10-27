@@ -20,7 +20,8 @@ Zum Ausprobieren mit Demo-Benutzern je Rolle (`demo-admin`, `demo-planer`, `demo
 `demo-qualitaet`, Passwort = `DEMO_PASSWORD` aus `.env`):
 
 ```bash
-docker compose --profile demo up -d --build --wait
+docker compose up -d --build --wait
+docker compose --profile demo run --rm keycloak-demo-users
 ```
 
 Produktiv werden Benutzer in Keycloak (Realm `mes`) angelegt und einer der Rollen

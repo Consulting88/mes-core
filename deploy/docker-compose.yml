@@ -85,6 +85,7 @@ services:
       start_period: 30s
 
   # Nur mit "--profile demo": je Rolle ein Benutzer demo-<rolle>, Passwort DEMO_PASSWORD.
+  # Start: docker compose --profile demo run --rm keycloak-demo-users
   keycloak-demo-users:
     image: quay.io/keycloak/keycloak:26.0.7
     profiles: ["demo"]

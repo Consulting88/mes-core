@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Tedex
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Gegen den laufenden Stack: docker compose --profile demo up
+// Gegen den laufenden Stack mit Demo-Benutzern (siehe README, "--profile demo run")
 // Start: DEMO_PASSWORD=… pnpm e2e:stack
 
 import { expect, test, type Page } from "@playwright/test";
