@@ -24,6 +24,6 @@ for role in admin planer werker qualitaet; do
       -s email="${username}@demo.invalid" -s emailVerified=true
   fi
   "$KCADM" set-password -r "$REALM" --username "$username" --new-password "${DEMO_PASSWORD}"
-  "$KCADM" add-roles -r "$REALM" --uname "$username" --rolename "$role"
+  "$KCADM" add-roles -r "$REALM" --uusername "$username" --rolename "$role"
   echo "Demo-Benutzer ${username} (Rolle ${role}) bereit"
 done
