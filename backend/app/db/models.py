@@ -20,6 +20,7 @@ from sqlalchemy import (
     func,
     text,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import AuditedEntity, Base, check_array_subset, check_in
@@ -83,12 +84,18 @@ class OperationsDefinition(AuditedEntity):
         UniqueConstraint("material_id", "version_nr"),
         check_in("status", OperationsDefinitionStatus),
         CheckConstraint("version_nr >= 1", name="version_nr_positiv"),
-        # Höchstens eine freigegebene Version je Material.
+        # Höchstens eine freigegebene Version und höchstens ein Entwurf je Material.
         Index(
             "uq_operations_definition_freigegeben",
             "material_id",
             unique=True,
             postgresql_where=text("status = 'freigegeben'"),
+        ),
+        Index(
+            "uq_operations_definition_entwurf",
+            "material_id",
+            unique=True,
+            postgresql_where=text("status = 'entwurf'"),
         ),
     )
 
@@ -116,7 +123,10 @@ class Segment(AuditedEntity):
     reihenfolge: Mapped[int]
     bezeichnung: Mapped[str] = mapped_column(String(255))
     anweisung: Mapped[str] = mapped_column(Text, server_default="")
-    sollparameter: Mapped[dict[str, Any]] = mapped_column(server_default=_EMPTY_JSON)
+    sollparameter: Mapped[list[dict[str, Any]]] = mapped_column(
+        JSONB, server_default=text("'[]'::jsonb")
+    )
+    """Liste von {name, sollwert, einheit, toleranz_min, toleranz_max}; Zahlen als Strings."""
     quittierpflicht: Mapped[bool] = mapped_column(server_default=text("false"))
 
 
@@ -138,6 +148,8 @@ class MaterialSpec(AuditedEntity):
     material_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("material.id"))
     rolle: Mapped[str] = mapped_column(String(16))
     menge: Mapped[Decimal]
+    position: Mapped[int] = mapped_column(server_default=text("0"))
+    """Reihenfolge in der Stückliste, wie erfasst."""
 
 
 class Equipment(AuditedEntity):
