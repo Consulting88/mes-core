@@ -46,7 +46,8 @@ services:
   keycloak:
     image: quay.io/keycloak/keycloak:26.0.7
     restart: unless-stopped
-    command: ["start-dev"]
+    # Realm "mes" wird beim ersten Start importiert (vorhandener Realm bleibt unverändert).
+    command: ["start-dev", "--import-realm"]
     environment:
       KC_DB: postgres
       KC_DB_URL: jdbc:postgresql://db:5432/keycloak
@@ -56,6 +57,15 @@ services:
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?KEYCLOAK_ADMIN_PASSWORD fehlt in .env}
       KC_HEALTH_ENABLED: "true"
       KC_HTTP_PORT: "8080"
+      # Öffentliche Adresse (steht als "iss" im Token); intern bleibt keycloak:8080 erreichbar.
+      KC_HOSTNAME: ${MES_KEYCLOAK_URL:-http://localhost:8081}
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      # Platzhalter in realm-mes.json
+      MES_PUBLIC_URL: ${MES_PUBLIC_URL:-http://localhost:8080}
+      MES_API_URL: ${MES_API_URL:-http://localhost:8000}
+      MES_DEV_URL: ${MES_DEV_URL:-http://localhost:5173}
+    volumes:
+      - ./keycloak/realm-mes.json:/opt/keycloak/data/import/realm-mes.json:ro
     ports:
       - "${KEYCLOAK_PORT:-8081}:8080"
     depends_on:
@@ -73,6 +83,26 @@ services:
       timeout: 5s
       retries: 20
       start_period: 30s
+
+  # Nur mit "--profile demo": je Rolle ein Benutzer demo-<rolle>, Passwort DEMO_PASSWORD.
+  keycloak-demo-users:
+    image: quay.io/keycloak/keycloak:26.0.7
+    profiles: ["demo"]
+    restart: "no"
+    entrypoint: ["bash", "/demo-users.sh"]
+    environment:
+      KEYCLOAK_URL: http://keycloak:8080
+      KEYCLOAK_ADMIN: ${KEYCLOAK_ADMIN}
+      KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
+      # Kein ":?" – sonst bräuchte auch eine Installation ohne Demo-Profil die Variable.
+      DEMO_PASSWORD: ${DEMO_PASSWORD:-}
+    volumes:
+      - ./keycloak/demo-users.sh:/demo-users.sh:ro
+    healthcheck:
+      disable: true
+    depends_on:
+      keycloak:
+        condition: service_healthy
 
   # Einmal-Dienst: bringt das Schema auf den neuesten Stand und beendet sich.
   migrate:
@@ -96,6 +126,8 @@ services:
       MES_MQTT_HOST: mqtt
       MES_MQTT_PORT: "1883"
       MES_LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      MES_OIDC_ISSUER: ${MES_KEYCLOAK_URL:-http://localhost:8081}/realms/mes
+      MES_OIDC_JWKS_URL: http://keycloak:8080/realms/mes/protocol/openid-connect/certs
     ports:
       - "${BACKEND_PORT:-8000}:8000"
     depends_on:
@@ -120,6 +152,10 @@ services:
   frontend:
     build: ../frontend
     restart: unless-stopped
+    environment:
+      # Wird zur Laufzeit als /config.json ausgeliefert – ein Image für jede Installation.
+      MES_OIDC_AUTHORITY: ${MES_KEYCLOAK_URL:-http://localhost:8081}/realms/mes
+      MES_OIDC_CLIENT_ID: mes-frontend
     ports:
       - "${FRONTEND_PORT:-8080}:8080"
     depends_on:

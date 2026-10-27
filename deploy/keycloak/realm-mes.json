@@ -1,0 +1,78 @@
+{
+  "realm": "mes",
+  "displayName": "MES",
+  "enabled": true,
+  "sslRequired": "external",
+  "registrationAllowed": false,
+  "resetPasswordAllowed": false,
+  "rememberMe": false,
+  "editUsernameAllowed": false,
+  "loginWithEmailAllowed": false,
+  "duplicateEmailsAllowed": true,
+  "internationalizationEnabled": true,
+  "supportedLocales": ["de", "en"],
+  "defaultLocale": "de",
+  "bruteForceProtected": true,
+  "permanentLockout": false,
+  "failureFactor": 5,
+  "waitIncrementSeconds": 60,
+  "maxFailureWaitSeconds": 900,
+  "passwordPolicy": "length(12) and notUsername and maxLength(128)",
+  "accessTokenLifespan": 300,
+  "ssoSessionIdleTimeout": 1800,
+  "ssoSessionMaxLifespan": 43200,
+  "roles": {
+    "realm": [
+      { "name": "admin", "description": "Administration: alle Berechtigungen" },
+      { "name": "planer", "description": "Stammdaten und Auftragsplanung" },
+      { "name": "werker", "description": "Auftragsausführung am Terminal" },
+      { "name": "qualitaet", "description": "Freigaben von Rezepturen und Chargen" }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "mes-backend",
+      "name": "MES Backend (Audience)",
+      "enabled": true,
+      "bearerOnly": true,
+      "publicClient": false,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false
+    },
+    {
+      "clientId": "mes-frontend",
+      "name": "MES Frontend",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "frontchannelLogout": true,
+      "redirectUris": [
+        "${MES_PUBLIC_URL}/*",
+        "${MES_API_URL}/docs/oauth2-redirect",
+        "${MES_DEV_URL}/*"
+      ],
+      "webOrigins": ["${MES_PUBLIC_URL}", "${MES_API_URL}", "${MES_DEV_URL}"],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "${MES_PUBLIC_URL}/*##${MES_DEV_URL}/*"
+      },
+      "protocolMappers": [
+        {
+          "name": "audience-mes-backend",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.client.audience": "mes-backend",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    }
+  ]
+}
