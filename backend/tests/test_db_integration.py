@@ -8,7 +8,7 @@ import pytest
 from pydantic import SecretStr
 from sqlalchemy import text
 
-from app.config import Settings
+from app.config import DatabaseSettings
 from app.db.session import create_engine, database_probe
 
 DATABASE_URL = os.environ.get("MES_TEST_DATABASE_URL")
@@ -21,7 +21,7 @@ pytestmark = [
 
 async def test_database_probe_and_timescaledb_available() -> None:
     assert DATABASE_URL is not None
-    engine = create_engine(Settings(database_url=SecretStr(DATABASE_URL)))
+    engine = create_engine(DatabaseSettings(database_url=SecretStr(DATABASE_URL)))
     try:
         await database_probe(engine)()
         async with engine.connect() as conn:

@@ -13,13 +13,13 @@ from sqlalchemy.ext.asyncio import (
     create_async_engine,
 )
 
-from app.config import Settings
+from app.config import DatabaseSettings
 
 SYSTEM_USER = "system"
-"""Benutzerkennung für Schreibvorgänge ohne angemeldeten Benutzer (bis Schritt 3: Auth)."""
+"""Benutzerkennung für Schreibvorgänge ohne angemeldeten Benutzer (z. B. Importe)."""
 
 
-def create_engine(settings: Settings) -> AsyncEngine:
+def create_engine(settings: DatabaseSettings) -> AsyncEngine:
     return create_async_engine(
         settings.database_url.get_secret_value(),
         pool_pre_ping=True,

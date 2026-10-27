@@ -14,7 +14,7 @@ from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import create_async_engine
 
 import app.db.models  # noqa: F401 – registriert alle Tabellen in der Metadata
-from app.config import Settings
+from app.config import DatabaseSettings
 from app.db.base import Base
 
 config = context.config
@@ -28,7 +28,7 @@ def _database_url() -> str:
     url = config.attributes.get("database_url")
     if isinstance(url, str):
         return url
-    return Settings().database_url.get_secret_value()
+    return DatabaseSettings().database_url.get_secret_value()
 
 
 def _configure(**kwargs: object) -> None:
