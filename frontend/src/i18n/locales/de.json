@@ -1,0 +1,13 @@
+{
+  "app": { "name": "MES" },
+  "nav": {
+    "label": "Hauptnavigation",
+    "terminal": "Werkerterminal",
+    "admin": "Stammdaten",
+    "dashboard": "OEE-Dashboard"
+  },
+  "terminal": { "title": "Werkerterminal" },
+  "admin": { "title": "Stammdaten" },
+  "dashboard": { "title": "OEE-Dashboard" },
+  "common": { "comingSoon": "Dieser Bereich wird gerade aufgebaut." }
+}

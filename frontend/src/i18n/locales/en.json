@@ -1,0 +1,13 @@
+{
+  "app": { "name": "MES" },
+  "nav": {
+    "label": "Main navigation",
+    "terminal": "Operator terminal",
+    "admin": "Master data",
+    "dashboard": "OEE dashboard"
+  },
+  "terminal": { "title": "Operator terminal" },
+  "admin": { "title": "Master data" },
+  "dashboard": { "title": "OEE dashboard" },
+  "common": { "comingSoon": "This area is under construction." }
+}
