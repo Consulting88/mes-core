@@ -15,6 +15,7 @@ dependencies = [
   "sqlalchemy[asyncio]>=2.0.36",
   "asyncpg>=0.30",
   "aiomqtt>=2.3",
+  "alembic>=1.14",
 ]
 
 [dependency-groups]
@@ -41,7 +42,9 @@ select = ["E", "W", "F", "I", "UP", "B", "SIM", "ASYNC", "S", "DTZ", "RUF"]
 ignore = ["RUF001", "RUF002", "RUF003"]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S101", "S105", "S106"]
+"tests/**" = ["S101", "S105", "S106", "S608"]
+# Migrationen: SQL mit validierten Bezeichnern, lange generierte Zeilen.
+"migrations/versions/**" = ["E501", "S608"]
 
 [tool.mypy]
 strict = true
