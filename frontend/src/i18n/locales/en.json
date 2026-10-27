@@ -9,5 +9,25 @@
   "terminal": { "title": "Operator terminal" },
   "admin": { "title": "Master data" },
   "dashboard": { "title": "OEE dashboard" },
-  "common": { "comingSoon": "This area is under construction." }
+  "auth": {
+    "redirecting": "Opening sign-in …",
+    "error": "Sign-in failed",
+    "logout": "Sign out",
+    "forbidden": {
+      "title": "Access denied",
+      "text": "You are not authorized for this area. Please contact your administrator."
+    }
+  },
+  "roles": {
+    "admin": "Administration",
+    "planer": "Planning",
+    "werker": "Operator",
+    "qualitaet": "Quality"
+  },
+  "common": {
+    "comingSoon": "This area is under construction.",
+    "loading": "Loading …",
+    "loadError": "Data could not be loaded",
+    "configError": "Configuration could not be loaded"
+  }
 }
