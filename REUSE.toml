@@ -13,6 +13,7 @@ path = [
   "**/uv.lock",
   "**/.python-version",
   "frontend/pnpm-lock.yaml",
+  "frontend/src/api/schema.ts",
 ]
 precedence = "aggregate"
 SPDX-FileCopyrightText = "2026 Tedex"

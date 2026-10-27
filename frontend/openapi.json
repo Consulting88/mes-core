@@ -1,0 +1,3377 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "MES Core",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/health/live": {
+      "get": {
+        "tags": [
+          "health"
+        ],
+        "summary": "Prozess läuft",
+        "operationId": "live_health_live_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthStatus"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health/ready": {
+      "get": {
+        "tags": [
+          "health"
+        ],
+        "summary": "Abhängigkeiten (Datenbank, MQTT) erreichbar",
+        "operationId": "ready_health_ready_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthStatus"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthStatus"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me": {
+      "get": {
+        "tags": [
+          "benutzer"
+        ],
+        "summary": "Angemeldeter Benutzer",
+        "description": "Legt die Person beim ersten Aufruf im Personalstamm an bzw. gleicht sie ab.",
+        "operationId": "me_api_v1_me_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Me"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "keycloak": []
+          }
+        ]
+      }
+    },
+    "/api/v1/materialien": {
+      "get": {
+        "tags": [
+          "stammdaten: materialien"
+        ],
+        "summary": "Materialien suchen",
+        "operationId": "list_materialien_api_v1_materialien_get",
+        "security": [
+          {
+            "keycloak": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "suche",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "in Nummer/Bezeichnung",
+              "title": "Suche"
+            },
+            "description": "in Nummer/Bezeichnung"
+          },
+          {
+            "name": "aktiv",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Aktiv"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "description": "Max. Anzahl Einträge",
+              "default": 50,
+              "title": "Limit"
+            },
+            "description": "Max. Anzahl Einträge"
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Anzahl übersprungener Einträge",
+              "default": 0,
+              "title": "Offset"
+            },
+            "description": "Anzahl übersprungener Einträge"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_MaterialOut_"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "stammdaten: materialien"
+        ],
+        "summary": "Material anlegen",
+        "operationId": "create_material_api_v1_materialien_post",
+        "security": [
+          {
+            "keycloak": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MaterialCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MaterialOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Konflikt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Zwischenzeitlich geändert",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ungültig",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "If-Match fehlt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/materialien/{material_id}": {
+      "get": {
+        "tags": [
+          "stammdaten: materialien"
+        ],
+        "summary": "Material lesen",
+        "operationId": "get_material_api_v1_materialien__material_id__get",
+        "security": [
+          {
+            "keycloak": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "material_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Material Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MaterialOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "stammdaten: materialien"
+        ],
+        "summary": "Material ändern oder deaktivieren",
+        "operationId": "update_material_api_v1_materialien__material_id__patch",
+        "security": [
+          {
+            "keycloak": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "material_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Material Id"
+            }
+          },
+          {
+            "name": "if-match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "ETag aus dem letzten Lesen – schützt vor Überschreiben",
+              "title": "If-Match"
+            },
+            "description": "ETag aus dem letzten Lesen – schützt vor Überschreiben"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MaterialUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MaterialOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Konflikt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Zwischenzeitlich geändert",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ungültig",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "If-Match fehlt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/equipment": {
+      "get": {
+        "tags": [
+          "stammdaten: equipment"
+        ],
+        "summary": "Alle Equipments (flach, nach UNS-Pfad sortiert)",
+        "description": "Der Baum ergibt sich über parent_id.",
+        "operationId": "list_equipment_api_v1_equipment_get",
+        "security": [
+          {
+            "keycloak": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "aktiv",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Aktiv"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/EquipmentOut"
+                  },
+                  "title": "Response List Equipment Api V1 Equipment Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "stammdaten: equipment"
+        ],
+        "summary": "Equipment anlegen",
+        "operationId": "create_equipment_api_v1_equipment_post",
+        "security": [
+          {
+            "keycloak": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EquipmentCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EquipmentOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Konflikt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Zwischenzeitlich geändert",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ungültig",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "If-Match fehlt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/equipment/{equipment_id}": {
+      "get": {
+        "tags": [
+          "stammdaten: equipment"
+        ],
+        "summary": "Equipment lesen",
+        "operationId": "get_equipment_api_v1_equipment__equipment_id__get",
+        "security": [
+          {
+            "keycloak": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "equipment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Equipment Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EquipmentOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "stammdaten: equipment"
+        ],
+        "summary": "Equipment umbenennen oder deaktivieren",
+        "operationId": "update_equipment_api_v1_equipment__equipment_id__patch",
+        "security": [
+          {
+            "keycloak": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "equipment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Equipment Id"
+            }
+          },
+          {
+            "name": "if-match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "ETag aus dem letzten Lesen – schützt vor Überschreiben",
+              "title": "If-Match"
+            },
+            "description": "ETag aus dem letzten Lesen – schützt vor Überschreiben"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EquipmentUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EquipmentOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Konflikt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Zwischenzeitlich geändert",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ungültig",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "If-Match fehlt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/rezepturen": {
+      "get": {
+        "tags": [
+          "stammdaten: rezepturen"
+        ],
+        "summary": "Rezepturen auflisten",
+        "operationId": "list_rezepturen_api_v1_rezepturen_get",
+        "security": [
+          {
+            "keycloak": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "material_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Material Id"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/OperationsDefinitionStatus"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "description": "Max. Anzahl Einträge",
+              "default": 50,
+              "title": "Limit"
+            },
+            "description": "Max. Anzahl Einträge"
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Anzahl übersprungener Einträge",
+              "default": 0,
+              "title": "Offset"
+            },
+            "description": "Anzahl übersprungener Einträge"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_RezepturSummary_"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "stammdaten: rezepturen"
+        ],
+        "summary": "Rezeptur anlegen (nächste Version als Entwurf)",
+        "operationId": "create_rezeptur_api_v1_rezepturen_post",
+        "security": [
+          {
+            "keycloak": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RezepturCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RezepturOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Konflikt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Zwischenzeitlich geändert",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ungültig",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "If-Match fehlt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/rezepturen/{rezeptur_id}": {
+      "get": {
+        "tags": [
+          "stammdaten: rezepturen"
+        ],
+        "summary": "Rezeptur mit Inhalt lesen",
+        "operationId": "get_rezeptur_api_v1_rezepturen__rezeptur_id__get",
+        "security": [
+          {
+            "keycloak": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "rezeptur_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Rezeptur Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RezepturOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "stammdaten: rezepturen"
+        ],
+        "summary": "Bezeichnung ändern (nur Entwurf)",
+        "operationId": "update_rezeptur_api_v1_rezepturen__rezeptur_id__patch",
+        "security": [
+          {
+            "keycloak": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "rezeptur_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Rezeptur Id"
+            }
+          },
+          {
+            "name": "if-match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "ETag aus dem letzten Lesen – schützt vor Überschreiben",
+              "title": "If-Match"
+            },
+            "description": "ETag aus dem letzten Lesen – schützt vor Überschreiben"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RezepturUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RezepturOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Konflikt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Zwischenzeitlich geändert",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ungültig",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "If-Match fehlt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/rezepturen/{rezeptur_id}/inhalt": {
+      "put": {
+        "tags": [
+          "stammdaten: rezepturen"
+        ],
+        "summary": "Arbeitsschritte und Stückliste ersetzen (nur Entwurf)",
+        "description": "Schritte und Stückliste werden gemeinsam und vollständig gespeichert.",
+        "operationId": "replace_inhalt_api_v1_rezepturen__rezeptur_id__inhalt_put",
+        "security": [
+          {
+            "keycloak": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "rezeptur_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Rezeptur Id"
+            }
+          },
+          {
+            "name": "if-match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "ETag aus dem letzten Lesen – schützt vor Überschreiben",
+              "title": "If-Match"
+            },
+            "description": "ETag aus dem letzten Lesen – schützt vor Überschreiben"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InhaltSchema-Input"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RezepturOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Konflikt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Zwischenzeitlich geändert",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ungültig",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "If-Match fehlt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/rezepturen/{rezeptur_id}/freigeben": {
+      "post": {
+        "tags": [
+          "stammdaten: rezepturen"
+        ],
+        "summary": "Entwurf freigeben",
+        "description": "Prüft die Freigabefähigkeit; die bisher freigegebene Version wird archiviert.",
+        "operationId": "release_api_v1_rezepturen__rezeptur_id__freigeben_post",
+        "security": [
+          {
+            "keycloak": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "rezeptur_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Rezeptur Id"
+            }
+          },
+          {
+            "name": "if-match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "ETag aus dem letzten Lesen – schützt vor Überschreiben",
+              "title": "If-Match"
+            },
+            "description": "ETag aus dem letzten Lesen – schützt vor Überschreiben"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RezepturOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Konflikt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Zwischenzeitlich geändert",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ungültig",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "If-Match fehlt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/rezepturen/{rezeptur_id}/archivieren": {
+      "post": {
+        "tags": [
+          "stammdaten: rezepturen"
+        ],
+        "summary": "Freigegebene Version archivieren",
+        "operationId": "archive_api_v1_rezepturen__rezeptur_id__archivieren_post",
+        "security": [
+          {
+            "keycloak": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "rezeptur_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Rezeptur Id"
+            }
+          },
+          {
+            "name": "if-match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "ETag aus dem letzten Lesen – schützt vor Überschreiben",
+              "title": "If-Match"
+            },
+            "description": "ETag aus dem letzten Lesen – schützt vor Überschreiben"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RezepturOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Konflikt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Zwischenzeitlich geändert",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ungültig",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "If-Match fehlt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/rezepturen/{rezeptur_id}/neue-version": {
+      "post": {
+        "tags": [
+          "stammdaten: rezepturen"
+        ],
+        "summary": "Neue Version als Entwurf aus dieser Version ableiten",
+        "operationId": "new_version_api_v1_rezepturen__rezeptur_id__neue_version_post",
+        "security": [
+          {
+            "keycloak": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "rezeptur_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Rezeptur Id"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RezepturOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Konflikt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Zwischenzeitlich geändert",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ungültig",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "If-Match fehlt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/personal": {
+      "get": {
+        "tags": [
+          "stammdaten: personal"
+        ],
+        "summary": "Personal auflisten",
+        "operationId": "list_personal_api_v1_personal_get",
+        "security": [
+          {
+            "keycloak": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "aktiv",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Aktiv"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PersonalOut"
+                  },
+                  "title": "Response List Personal Api V1 Personal Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/personal/{personnel_id}": {
+      "patch": {
+        "tags": [
+          "stammdaten: personal"
+        ],
+        "summary": "Qualifikationen pflegen, deaktivieren",
+        "operationId": "update_personal_api_v1_personal__personnel_id__patch",
+        "security": [
+          {
+            "keycloak": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "personnel_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Personnel Id"
+            }
+          },
+          {
+            "name": "if-match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "ETag aus dem letzten Lesen – schützt vor Überschreiben",
+              "title": "If-Match"
+            },
+            "description": "ETag aus dem letzten Lesen – schützt vor Überschreiben"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PersonalUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonalOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Konflikt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Zwischenzeitlich geändert",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ungültig",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "If-Match fehlt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "EquipmentCreate": {
+        "properties": {
+          "parent_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Id",
+            "description": "Leer nur für ein Werk"
+          },
+          "typ": {
+            "$ref": "#/components/schemas/EquipmentType"
+          },
+          "kennung": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[a-z0-9][a-z0-9_-]*$",
+            "title": "Kennung",
+            "description": "Pfadsegment im UNS/MQTT, nach dem Anlegen unveränderlich",
+            "examples": [
+              "mischer1"
+            ]
+          },
+          "bezeichnung": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Bezeichnung",
+            "examples": [
+              "Mischer 1"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "typ",
+          "kennung",
+          "bezeichnung"
+        ],
+        "title": "EquipmentCreate"
+      },
+      "EquipmentOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "parent_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Id"
+          },
+          "typ": {
+            "$ref": "#/components/schemas/EquipmentType"
+          },
+          "kennung": {
+            "type": "string",
+            "title": "Kennung"
+          },
+          "bezeichnung": {
+            "type": "string",
+            "title": "Bezeichnung"
+          },
+          "uns_pfad": {
+            "type": "string",
+            "title": "Uns Pfad"
+          },
+          "aktiv": {
+            "type": "boolean",
+            "title": "Aktiv"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "erstellt_am": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Erstellt Am"
+          },
+          "geaendert_am": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Geaendert Am"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "parent_id",
+          "typ",
+          "kennung",
+          "bezeichnung",
+          "uns_pfad",
+          "aktiv",
+          "version",
+          "erstellt_am",
+          "geaendert_am"
+        ],
+        "title": "EquipmentOut"
+      },
+      "EquipmentType": {
+        "type": "string",
+        "enum": [
+          "werk",
+          "bereich",
+          "linie",
+          "maschine"
+        ],
+        "title": "EquipmentType"
+      },
+      "EquipmentUpdate": {
+        "properties": {
+          "bezeichnung": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bezeichnung"
+          },
+          "aktiv": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Aktiv"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "EquipmentUpdate"
+      },
+      "FieldError": {
+        "properties": {
+          "feld": {
+            "type": "string",
+            "title": "Feld"
+          },
+          "meldung": {
+            "type": "string",
+            "title": "Meldung"
+          }
+        },
+        "type": "object",
+        "required": [
+          "feld",
+          "meldung"
+        ],
+        "title": "FieldError"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "HealthStatus": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "error"
+            ],
+            "title": "Status"
+          },
+          "checks": {
+            "additionalProperties": {
+              "type": "string",
+              "enum": [
+                "ok",
+                "error"
+              ]
+            },
+            "type": "object",
+            "title": "Checks"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "HealthStatus"
+      },
+      "InhaltSchema-Input": {
+        "properties": {
+          "schritte": {
+            "items": {
+              "$ref": "#/components/schemas/SchrittSchema-Input"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Schritte"
+          },
+          "stueckliste": {
+            "items": {
+              "$ref": "#/components/schemas/PositionSchema-Input"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "title": "Stueckliste"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "InhaltSchema"
+      },
+      "InhaltSchema-Output": {
+        "properties": {
+          "schritte": {
+            "items": {
+              "$ref": "#/components/schemas/SchrittSchema-Output"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Schritte"
+          },
+          "stueckliste": {
+            "items": {
+              "$ref": "#/components/schemas/PositionSchema-Output"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "title": "Stueckliste"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "InhaltSchema"
+      },
+      "MaterialCreate": {
+        "properties": {
+          "nummer": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Nummer",
+            "examples": [
+              "200-1001"
+            ]
+          },
+          "bezeichnung": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Bezeichnung",
+            "examples": [
+              "Paprika edelsüß gemahlen"
+            ]
+          },
+          "einheit": {
+            "type": "string",
+            "maxLength": 16,
+            "minLength": 1,
+            "title": "Einheit",
+            "examples": [
+              "kg"
+            ]
+          },
+          "chargenpflichtig": {
+            "type": "boolean",
+            "title": "Chargenpflichtig",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "nummer",
+          "bezeichnung",
+          "einheit"
+        ],
+        "title": "MaterialCreate"
+      },
+      "MaterialOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "nummer": {
+            "type": "string",
+            "title": "Nummer"
+          },
+          "bezeichnung": {
+            "type": "string",
+            "title": "Bezeichnung"
+          },
+          "einheit": {
+            "type": "string",
+            "title": "Einheit"
+          },
+          "chargenpflichtig": {
+            "type": "boolean",
+            "title": "Chargenpflichtig"
+          },
+          "aktiv": {
+            "type": "boolean",
+            "title": "Aktiv"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version",
+            "description": "Für If-Match beim Ändern"
+          },
+          "erstellt_am": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Erstellt Am"
+          },
+          "geaendert_am": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Geaendert Am"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "nummer",
+          "bezeichnung",
+          "einheit",
+          "chargenpflichtig",
+          "aktiv",
+          "version",
+          "erstellt_am",
+          "geaendert_am"
+        ],
+        "title": "MaterialOut"
+      },
+      "MaterialRole": {
+        "type": "string",
+        "enum": [
+          "verbrauch",
+          "erzeugnis"
+        ],
+        "title": "MaterialRole",
+        "description": "Rolle eines Materials in der Stückliste einer Rezeptur."
+      },
+      "MaterialUpdate": {
+        "properties": {
+          "bezeichnung": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bezeichnung"
+          },
+          "einheit": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 16,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Einheit"
+          },
+          "chargenpflichtig": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chargenpflichtig"
+          },
+          "aktiv": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Aktiv",
+            "description": "false = deaktivieren (statt löschen)"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "MaterialUpdate"
+      },
+      "Me": {
+        "properties": {
+          "username": {
+            "type": "string",
+            "title": "Username"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "roles": {
+            "items": {
+              "$ref": "#/components/schemas/Role"
+            },
+            "type": "array",
+            "title": "Roles"
+          },
+          "permissions": {
+            "items": {
+              "$ref": "#/components/schemas/Permission"
+            },
+            "type": "array",
+            "title": "Permissions"
+          },
+          "personnel_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Personnel Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "username",
+          "name",
+          "roles",
+          "permissions",
+          "personnel_id"
+        ],
+        "title": "Me"
+      },
+      "OperationsDefinitionStatus": {
+        "type": "string",
+        "enum": [
+          "entwurf",
+          "freigegeben",
+          "archiviert"
+        ],
+        "title": "OperationsDefinitionStatus"
+      },
+      "Page_MaterialOut_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MaterialOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset"
+        ],
+        "title": "Page[MaterialOut]"
+      },
+      "Page_RezepturSummary_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RezepturSummary"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset"
+        ],
+        "title": "Page[RezepturSummary]"
+      },
+      "Permission": {
+        "type": "string",
+        "enum": [
+          "lesen",
+          "stammdaten.pflegen",
+          "rezeptur.freigeben",
+          "auftrag.planen",
+          "auftrag.ausfuehren",
+          "charge.status_setzen",
+          "benutzer.verwalten"
+        ],
+        "title": "Permission"
+      },
+      "PersonalOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "rollen": {
+            "items": {
+              "$ref": "#/components/schemas/Role"
+            },
+            "type": "array",
+            "title": "Rollen",
+            "description": "Aus Keycloak, hier nur lesbar"
+          },
+          "qualifikationen": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Qualifikationen"
+          },
+          "aktiv": {
+            "type": "boolean",
+            "title": "Aktiv"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "geaendert_am": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Geaendert Am"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "rollen",
+          "qualifikationen",
+          "aktiv",
+          "version",
+          "geaendert_am"
+        ],
+        "title": "PersonalOut"
+      },
+      "PersonalUpdate": {
+        "properties": {
+          "qualifikationen": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "maxLength": 64,
+                  "minLength": 1
+                },
+                "type": "array",
+                "maxItems": 50
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Qualifikationen",
+            "examples": [
+              [
+                "Staplerschein",
+                "Waage kalibrieren"
+              ]
+            ]
+          },
+          "aktiv": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Aktiv"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "PersonalUpdate"
+      },
+      "PositionSchema-Input": {
+        "properties": {
+          "material_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Material Id"
+          },
+          "rolle": {
+            "$ref": "#/components/schemas/MaterialRole"
+          },
+          "menge": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Menge",
+            "description": "Dezimalzahl als String, z. B. \"50.25\" – ohne Rundungsfehler",
+            "examples": [
+              "50"
+            ]
+          },
+          "schritt": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Schritt",
+            "description": "1-basierte Schrittnummer, optional"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "material_id",
+          "rolle",
+          "menge"
+        ],
+        "title": "PositionSchema"
+      },
+      "PositionSchema-Output": {
+        "properties": {
+          "material_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Material Id"
+          },
+          "rolle": {
+            "$ref": "#/components/schemas/MaterialRole"
+          },
+          "menge": {
+            "type": "string",
+            "title": "Menge",
+            "description": "Dezimalzahl als String, z. B. \"50.25\" – ohne Rundungsfehler",
+            "examples": [
+              "50"
+            ]
+          },
+          "schritt": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Schritt",
+            "description": "1-basierte Schrittnummer, optional"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "material_id",
+          "rolle",
+          "menge"
+        ],
+        "title": "PositionSchema"
+      },
+      "ProblemDetails": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "title": "Type",
+            "default": "about:blank"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "status": {
+            "type": "integer",
+            "title": "Status"
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail"
+          },
+          "errors": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/FieldError"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Errors"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "status"
+        ],
+        "title": "ProblemDetails"
+      },
+      "RezepturCreate": {
+        "properties": {
+          "material_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Material Id"
+          },
+          "bezeichnung": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Bezeichnung"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "material_id",
+          "bezeichnung"
+        ],
+        "title": "RezepturCreate"
+      },
+      "RezepturOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "material_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Material Id"
+          },
+          "material_nummer": {
+            "type": "string",
+            "title": "Material Nummer"
+          },
+          "material_bezeichnung": {
+            "type": "string",
+            "title": "Material Bezeichnung"
+          },
+          "version_nr": {
+            "type": "integer",
+            "title": "Version Nr"
+          },
+          "bezeichnung": {
+            "type": "string",
+            "title": "Bezeichnung"
+          },
+          "status": {
+            "$ref": "#/components/schemas/OperationsDefinitionStatus"
+          },
+          "freigegeben_am": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Freigegeben Am"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version",
+            "description": "Für If-Match beim Ändern"
+          },
+          "geaendert_am": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Geaendert Am"
+          },
+          "inhalt": {
+            "$ref": "#/components/schemas/InhaltSchema-Output"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "material_id",
+          "material_nummer",
+          "material_bezeichnung",
+          "version_nr",
+          "bezeichnung",
+          "status",
+          "freigegeben_am",
+          "version",
+          "geaendert_am",
+          "inhalt"
+        ],
+        "title": "RezepturOut"
+      },
+      "RezepturSummary": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "material_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Material Id"
+          },
+          "material_nummer": {
+            "type": "string",
+            "title": "Material Nummer"
+          },
+          "material_bezeichnung": {
+            "type": "string",
+            "title": "Material Bezeichnung"
+          },
+          "version_nr": {
+            "type": "integer",
+            "title": "Version Nr"
+          },
+          "bezeichnung": {
+            "type": "string",
+            "title": "Bezeichnung"
+          },
+          "status": {
+            "$ref": "#/components/schemas/OperationsDefinitionStatus"
+          },
+          "freigegeben_am": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Freigegeben Am"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version",
+            "description": "Für If-Match beim Ändern"
+          },
+          "geaendert_am": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Geaendert Am"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "material_id",
+          "material_nummer",
+          "material_bezeichnung",
+          "version_nr",
+          "bezeichnung",
+          "status",
+          "freigegeben_am",
+          "version",
+          "geaendert_am"
+        ],
+        "title": "RezepturSummary"
+      },
+      "RezepturUpdate": {
+        "properties": {
+          "bezeichnung": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Bezeichnung"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "bezeichnung"
+        ],
+        "title": "RezepturUpdate"
+      },
+      "Role": {
+        "type": "string",
+        "enum": [
+          "admin",
+          "planer",
+          "werker",
+          "qualitaet"
+        ],
+        "title": "Role"
+      },
+      "SchrittSchema-Input": {
+        "properties": {
+          "bezeichnung": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Bezeichnung",
+            "examples": [
+              "Mischen"
+            ]
+          },
+          "anweisung": {
+            "type": "string",
+            "maxLength": 4000,
+            "title": "Anweisung",
+            "default": ""
+          },
+          "quittierpflicht": {
+            "type": "boolean",
+            "title": "Quittierpflicht",
+            "default": false
+          },
+          "sollparameter": {
+            "items": {
+              "$ref": "#/components/schemas/SollparameterSchema-Input"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Sollparameter"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "bezeichnung"
+        ],
+        "title": "SchrittSchema"
+      },
+      "SchrittSchema-Output": {
+        "properties": {
+          "bezeichnung": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Bezeichnung",
+            "examples": [
+              "Mischen"
+            ]
+          },
+          "anweisung": {
+            "type": "string",
+            "maxLength": 4000,
+            "title": "Anweisung",
+            "default": ""
+          },
+          "quittierpflicht": {
+            "type": "boolean",
+            "title": "Quittierpflicht",
+            "default": false
+          },
+          "sollparameter": {
+            "items": {
+              "$ref": "#/components/schemas/SollparameterSchema-Output"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Sollparameter"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "bezeichnung"
+        ],
+        "title": "SchrittSchema"
+      },
+      "SollparameterSchema-Input": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Name",
+            "examples": [
+              "Dauer"
+            ]
+          },
+          "sollwert": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Sollwert",
+            "description": "Dezimalzahl als String, z. B. \"50.25\" – ohne Rundungsfehler",
+            "examples": [
+              "12"
+            ]
+          },
+          "einheit": {
+            "type": "string",
+            "maxLength": 16,
+            "minLength": 1,
+            "title": "Einheit",
+            "examples": [
+              "min"
+            ]
+          },
+          "toleranz_min": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string"
+                  }
+                ],
+                "description": "Dezimalzahl als String, z. B. \"50.25\" – ohne Rundungsfehler"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Toleranz Min",
+            "examples": [
+              "11"
+            ]
+          },
+          "toleranz_max": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string"
+                  }
+                ],
+                "description": "Dezimalzahl als String, z. B. \"50.25\" – ohne Rundungsfehler"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Toleranz Max",
+            "examples": [
+              "13"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "sollwert",
+          "einheit"
+        ],
+        "title": "SollparameterSchema"
+      },
+      "SollparameterSchema-Output": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Name",
+            "examples": [
+              "Dauer"
+            ]
+          },
+          "sollwert": {
+            "type": "string",
+            "title": "Sollwert",
+            "description": "Dezimalzahl als String, z. B. \"50.25\" – ohne Rundungsfehler",
+            "examples": [
+              "12"
+            ]
+          },
+          "einheit": {
+            "type": "string",
+            "maxLength": 16,
+            "minLength": 1,
+            "title": "Einheit",
+            "examples": [
+              "min"
+            ]
+          },
+          "toleranz_min": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "Dezimalzahl als String, z. B. \"50.25\" – ohne Rundungsfehler"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Toleranz Min",
+            "examples": [
+              "11"
+            ]
+          },
+          "toleranz_max": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "Dezimalzahl als String, z. B. \"50.25\" – ohne Rundungsfehler"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Toleranz Max",
+            "examples": [
+              "13"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "sollwert",
+          "einheit"
+        ],
+        "title": "SollparameterSchema"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    },
+    "securitySchemes": {
+      "keycloak": {
+        "type": "oauth2",
+        "flows": {
+          "authorizationCode": {
+            "scopes": {},
+            "authorizationUrl": "http://localhost:8081/realms/mes/protocol/openid-connect/auth",
+            "tokenUrl": "http://localhost:8081/realms/mes/protocol/openid-connect/token"
+          }
+        }
+      }
+    }
+  }
+}

@@ -54,6 +54,13 @@ jobs:
       - run: uv run mypy .
       - run: uv run lint-imports
       - run: uv run pytest -v
+      - name: OpenAPI aktuell (frontend/openapi.json)
+        run: |
+          uv run python -m scripts.export_openapi ../frontend/openapi.json
+          git diff --exit-code ../frontend/openapi.json || {
+            echo "::error::frontend/openapi.json veraltet – im Ordner backend 'uv run python -m scripts.export_openapi ../frontend/openapi.json' ausführen"
+            exit 1
+          }
 
   edge:
     name: Edge (lint, typecheck, test)
@@ -90,6 +97,13 @@ jobs:
           cache: pnpm
           cache-dependency-path: frontend/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
+      - name: API-Typen aktuell (src/api/schema.ts)
+        run: |
+          pnpm gen:api
+          git diff --exit-code src/api/schema.ts || {
+            echo "::error::src/api/schema.ts veraltet – 'pnpm gen:api' ausführen"
+            exit 1
+          }
       - run: pnpm lint
       - run: pnpm format:check
       - run: pnpm typecheck

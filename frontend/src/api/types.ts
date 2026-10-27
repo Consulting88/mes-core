@@ -1,0 +1,26 @@
+// SPDX-FileCopyrightText: 2026 Tedex
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// Kurze Namen für die aus der OpenAPI generierten Typen (src/api/schema.ts, `pnpm gen:api`).
+
+import type { components } from "./schema";
+
+type Schemas = components["schemas"];
+
+export type Page<T> = { items: T[]; total: number; limit: number; offset: number };
+
+export type Material = Schemas["MaterialOut"];
+export type MaterialCreate = Schemas["MaterialCreate"];
+export type MaterialUpdate = Schemas["MaterialUpdate"];
+
+export type Equipment = Schemas["EquipmentOut"];
+export type EquipmentCreate = Schemas["EquipmentCreate"];
+export type EquipmentUpdate = Schemas["EquipmentUpdate"];
+export type EquipmentType = Equipment["typ"];
+
+export type RezepturSummary = Schemas["RezepturSummary"];
+export type Rezeptur = Schemas["RezepturOut"];
+export type RezepturInhalt = Rezeptur["inhalt"];
+export type RezepturStatus = Rezeptur["status"];
+
+export type Person = Schemas["PersonalOut"];
