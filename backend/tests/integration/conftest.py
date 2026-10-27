@@ -17,6 +17,8 @@ from uuid import uuid4
 import pytest
 from alembic import command
 from alembic.config import Config
+from httpx import ASGITransport, AsyncClient
+from pydantic import SecretStr
 from sqlalchemy import NullPool, make_url, text
 from sqlalchemy.ext.asyncio import (
     AsyncEngine,
@@ -25,7 +27,12 @@ from sqlalchemy.ext.asyncio import (
     create_async_engine,
 )
 
+from app.api.deps import get_sessionmaker
+from app.api.security import get_token_verifier
+from app.config import Settings
 from app.db.session import create_sessionmaker
+from app.main import create_app
+from tests.auth_helpers import ISSUER, TestIdp, verifier_for
 
 ADMIN_URL = os.environ.get("MES_TEST_DATABASE_URL")
 OWNER_ROLE = "mes_it_owner"
@@ -142,6 +149,31 @@ async def owner_engine(migrated_db: IntegrationDatabase) -> AsyncIterator[AsyncE
 @pytest.fixture
 def sessionmaker(app_engine: AsyncEngine) -> async_sessionmaker[AsyncSession]:
     return create_sessionmaker(app_engine)
+
+
+@pytest.fixture
+def idp() -> TestIdp:
+    return TestIdp()
+
+
+@pytest.fixture
+async def api(
+    migrated_db: IntegrationDatabase,
+    sessionmaker: async_sessionmaker[AsyncSession],
+    idp: TestIdp,
+) -> AsyncIterator[AsyncClient]:
+    """API-Client gegen die Testdatenbank; Tokens stellt ``idp`` aus (siehe ``as_role``)."""
+    app = create_app(Settings(database_url=SecretStr(migrated_db.app_url), oidc_issuer=ISSUER))
+    app.dependency_overrides[get_token_verifier] = lambda: verifier_for(idp)
+    app.dependency_overrides[get_sessionmaker] = lambda: sessionmaker
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        yield client
+
+
+def as_role(idp: TestIdp, role: str, username: str | None = None) -> dict[str, str]:
+    name = username or f"test-{role}"
+    token = idp.token(roles=[role], username=name, sub=f"sub-{name}")
+    return {"Authorization": f"Bearer {token}"}
 
 
 def unique(prefix: str) -> str:
