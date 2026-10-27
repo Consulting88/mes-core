@@ -4,21 +4,9 @@
 // Gegen den laufenden Stack mit Demo-Benutzern (siehe README, "--profile demo run")
 // Start: DEMO_PASSWORD=… pnpm e2e:stack
 
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
-const password = process.env.DEMO_PASSWORD ?? "";
-
-async function login(page: Page, username: string, path = "/") {
-  await page.goto(path);
-  await page.locator("#username").fill(username);
-  await page.locator("#password").fill(password);
-  await page.locator("#kc-login").click();
-  await expect(page.getByRole("navigation", { name: "Hauptnavigation" })).toBeVisible();
-}
-
-function nav(page: Page) {
-  return page.getByRole("navigation", { name: "Hauptnavigation" });
-}
+import { login, nav, password } from "./helpers";
 
 test.beforeAll(() => {
   expect(password, "DEMO_PASSWORD muss gesetzt sein").not.toBe("");
@@ -37,9 +25,9 @@ test("Werker bekommt bei direktem Aufruf der Stammdaten keine Berechtigung", asy
   await login(page, "demo-werker");
 
   // Neuladen: Token liegt nur im Speicher – die Keycloak-Sitzung meldet still wieder an.
-  await page.goto("/admin");
+  await page.goto("/stammdaten/materialien");
 
-  await expect(page).toHaveURL(/\/admin$/);
+  await expect(page).toHaveURL(/\/stammdaten\/materialien$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Keine Berechtigung");
 });
 

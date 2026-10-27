@@ -1,44 +1,17 @@
 // SPDX-FileCopyrightText: 2026 Tedex
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { fireEvent, render, screen, within } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { fireEvent, screen, within } from "@testing-library/react";
+import { http, HttpResponse } from "msw";
 import { describe, expect, it, vi } from "vitest";
 
 import { App } from "./App";
-import type { Me, Permission, Role } from "./auth/me";
-
-const PERMISSIONS: Record<Role, Permission[]> = {
-  admin: [
-    "lesen",
-    "stammdaten.pflegen",
-    "rezeptur.freigeben",
-    "auftrag.planen",
-    "auftrag.ausfuehren",
-    "charge.status_setzen",
-    "benutzer.verwalten",
-  ],
-  planer: ["lesen", "stammdaten.pflegen", "auftrag.planen"],
-  werker: ["lesen", "auftrag.ausfuehren"],
-  qualitaet: ["lesen", "rezeptur.freigeben", "charge.status_setzen"],
-};
-
-function me(role: Role): Me {
-  return {
-    username: `demo-${role}`,
-    name: `Demo ${role}`,
-    roles: [role],
-    permissions: PERMISSIONS[role],
-    personnel_id: "00000000-0000-0000-0000-000000000001",
-  };
-}
+import type { Role } from "./auth/me";
+import { server } from "./test/server";
+import { me, renderWith } from "./test/render";
 
 function renderAt(path: string, role: Role, onLogout = vi.fn()) {
-  render(
-    <MemoryRouter initialEntries={[path]}>
-      <App me={me(role)} onLogout={onLogout} />
-    </MemoryRouter>,
-  );
+  renderWith(<App me={me(role)} onLogout={onLogout} />, { role, path });
   return { onLogout };
 }
 
@@ -53,21 +26,37 @@ describe("App", () => {
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Werkerterminal");
   });
 
-  it("zeigt einem Werker nur Terminal und Dashboard", () => {
+  it("zeigt einem Werker keine Stammdaten", () => {
     renderAt("/terminal", "werker");
 
     expect(within(nav()).getByText("Werkerterminal")).toBeInTheDocument();
-    expect(within(nav()).getByText("OEE-Dashboard")).toBeInTheDocument();
     expect(within(nav()).queryByText("Stammdaten")).not.toBeInTheDocument();
   });
 
   it("verweigert einem Werker die Stammdaten bei direktem Aufruf", () => {
-    renderAt("/admin", "werker");
+    renderAt("/stammdaten/materialien", "werker");
 
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Keine Berechtigung");
   });
 
+  it("zeigt der Qualität die Stammdaten – zum Freigeben von Rezepturen", () => {
+    server.use(
+      http.get("*/api/v1/rezepturen", () =>
+        HttpResponse.json({ items: [], total: 0, limit: 200, offset: 0 }),
+      ),
+    );
+    renderAt("/stammdaten/rezepturen", "qualitaet");
+
+    expect(within(nav()).getByText("Stammdaten")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Stammdaten");
+  });
+
   it("leitet einen Planer auf die Stammdaten", () => {
+    server.use(
+      http.get("*/api/v1/materialien", () =>
+        HttpResponse.json({ items: [], total: 0, limit: 25, offset: 0 }),
+      ),
+    );
     renderAt("/", "planer");
 
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Stammdaten");
@@ -83,7 +72,7 @@ describe("App", () => {
   });
 
   it("zeigt Name und Rolle und meldet ab", () => {
-    const { onLogout } = renderAt("/terminal", "qualitaet");
+    const { onLogout } = renderAt("/dashboard", "qualitaet");
 
     expect(screen.getByText("Demo qualitaet")).toBeInTheDocument();
     expect(screen.getByText("Qualität")).toBeInTheDocument();

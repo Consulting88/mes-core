@@ -1,0 +1,54 @@
+// SPDX-FileCopyrightText: 2026 Tedex
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { render } from "@testing-library/react";
+import type { ReactNode } from "react";
+import { MemoryRouter } from "react-router-dom";
+
+import { AccessTokenContext } from "../api/client";
+import { MeContext, type Me, type Permission, type Role } from "../auth/me";
+
+export const PERMISSIONS: Record<Role, Permission[]> = {
+  admin: [
+    "lesen",
+    "stammdaten.pflegen",
+    "rezeptur.freigeben",
+    "auftrag.planen",
+    "auftrag.ausfuehren",
+    "charge.status_setzen",
+    "benutzer.verwalten",
+  ],
+  planer: ["lesen", "stammdaten.pflegen", "auftrag.planen"],
+  werker: ["lesen", "auftrag.ausfuehren"],
+  qualitaet: ["lesen", "rezeptur.freigeben", "charge.status_setzen"],
+};
+
+export function me(role: Role): Me {
+  return {
+    username: `demo-${role}`,
+    name: `Demo ${role}`,
+    roles: [role],
+    permissions: PERMISSIONS[role],
+    personnel_id: "00000000-0000-0000-0000-000000000001",
+  };
+}
+
+/** Rendert mit Router, Query-Client, Token und angemeldetem Benutzer. */
+export function renderWith(
+  ui: ReactNode,
+  { role = "admin", path = "/" }: { role?: Role; path?: string } = {},
+) {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <AccessTokenContext.Provider value="test-token">
+        <MeContext.Provider value={me(role)}>
+          <MemoryRouter initialEntries={[path]}>{ui}</MemoryRouter>
+        </MeContext.Provider>
+      </AccessTokenContext.Provider>
+    </QueryClientProvider>,
+  );
+}
