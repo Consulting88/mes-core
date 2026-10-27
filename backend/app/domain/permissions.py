@@ -1,0 +1,60 @@
+# SPDX-FileCopyrightText: 2026 Tedex
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""Berechtigungen je Rolle.
+
+Endpunkte prüfen Berechtigungen, nie Rollen direkt – ändert sich die Zuordnung,
+wird nur ``ROLE_PERMISSIONS`` angepasst.
+"""
+
+from collections.abc import Iterable, Mapping
+from dataclasses import dataclass
+from enum import StrEnum
+
+from app.domain.enums import Role
+
+
+class Permission(StrEnum):
+    LESEN = "lesen"
+    STAMMDATEN_PFLEGEN = "stammdaten.pflegen"
+    REZEPTUR_FREIGEBEN = "rezeptur.freigeben"
+    AUFTRAG_PLANEN = "auftrag.planen"
+    AUFTRAG_AUSFUEHREN = "auftrag.ausfuehren"
+    CHARGE_STATUS_SETZEN = "charge.status_setzen"
+    BENUTZER_VERWALTEN = "benutzer.verwalten"
+
+
+ROLE_PERMISSIONS: Mapping[Role, frozenset[Permission]] = {
+    Role.ADMIN: frozenset(Permission),
+    Role.PLANER: frozenset(
+        {Permission.LESEN, Permission.STAMMDATEN_PFLEGEN, Permission.AUFTRAG_PLANEN}
+    ),
+    Role.WERKER: frozenset({Permission.LESEN, Permission.AUFTRAG_AUSFUEHREN}),
+    # Vier-Augen-Prinzip: Freigaben liegen bei der Qualität, nicht bei der Planung.
+    Role.QUALITAET: frozenset(
+        {Permission.LESEN, Permission.REZEPTUR_FREIGEBEN, Permission.CHARGE_STATUS_SETZEN}
+    ),
+}
+
+
+def permissions_for(roles: Iterable[Role]) -> frozenset[Permission]:
+    result: set[Permission] = set()
+    for role in roles:
+        result |= ROLE_PERMISSIONS[role]
+    return frozenset(result)
+
+
+@dataclass(frozen=True, slots=True)
+class Principal:
+    """Angemeldeter Benutzer, wie ihn der Identity Provider bestätigt."""
+
+    subject: str
+    username: str
+    name: str
+    roles: frozenset[Role]
+
+    @property
+    def permissions(self) -> frozenset[Permission]:
+        return permissions_for(self.roles)
+
+    def can(self, permission: Permission) -> bool:
+        return permission in self.permissions
