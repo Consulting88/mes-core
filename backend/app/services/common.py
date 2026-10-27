@@ -1,0 +1,100 @@
+# SPDX-FileCopyrightText: 2026 Tedex
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""Gemeinsame Bausteine der Anwendungsfälle: Schreib-Transaktion, Versionen, Events."""
+
+import uuid
+from collections.abc import AsyncIterator, Mapping
+from contextlib import asynccontextmanager
+from datetime import date, datetime
+from decimal import Decimal
+from enum import Enum
+from typing import Any
+
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+from sqlalchemy.orm.exc import StaleDataError
+
+from app.db.base import AuditedEntity
+from app.db.models import Event, Personnel
+from app.db.session import unit_of_work
+from app.domain.permissions import Principal
+from app.services.errors import ConflictError, InvalidReferenceError, VersionConflictError
+
+Sessionmaker = async_sessionmaker[AsyncSession]
+
+CONSTRAINT_MESSAGES: Mapping[str, str] = {
+    "uq_material_nummer": "Diese Materialnummer existiert bereits",
+    "uq_equipment_uns_pfad": "Unter diesem Elternelement gibt es die Kennung bereits",
+    "uq_operations_definition_entwurf": "Für dieses Material gibt es bereits einen Entwurf",
+    "uq_operations_definition_freigegeben": (
+        "Für dieses Material ist bereits eine Version freigegeben"
+    ),
+    "uq_operations_definition_material_id_version_nr": "Diese Versionsnummer ist bereits vergeben",
+}
+
+
+def _constraint_name(exc: IntegrityError) -> str | None:
+    for candidate in (exc.orig, getattr(exc.orig, "__cause__", None)):
+        name = getattr(candidate, "constraint_name", None)
+        if isinstance(name, str):
+            return name
+    return None
+
+
+@asynccontextmanager
+async def write(sessionmaker: Sessionmaker, principal: Principal) -> AsyncIterator[AsyncSession]:
+    """Unit of Work für Schreibvorgänge; übersetzt DB-Konflikte in Service-Fehler."""
+    try:
+        async with unit_of_work(sessionmaker, principal.username) as session:
+            yield session
+    except IntegrityError as exc:
+        name = _constraint_name(exc) or ""
+        if name.startswith("fk_"):
+            raise InvalidReferenceError("Ein referenzierter Datensatz existiert nicht") from exc
+        raise ConflictError(
+            CONSTRAINT_MESSAGES.get(name, "Konflikt mit vorhandenen Daten")
+        ) from exc
+    except StaleDataError as exc:
+        raise VersionConflictError() from exc
+
+
+def check_version(entity: AuditedEntity, expected: int) -> None:
+    if entity.version != expected:
+        raise VersionConflictError()
+
+
+def _jsonable(value: Any) -> Any:
+    if isinstance(value, uuid.UUID | Decimal):
+        return str(value)
+    if isinstance(value, datetime | date):
+        return value.isoformat()
+    if isinstance(value, Enum):
+        return value.value
+    if isinstance(value, Mapping):
+        return {str(k): _jsonable(v) for k, v in value.items()}
+    if isinstance(value, list | tuple):
+        return [_jsonable(v) for v in value]
+    return value
+
+
+async def record_event(
+    session: AsyncSession,
+    principal: Principal,
+    typ: str,
+    payload: Mapping[str, Any],
+    *,
+    equipment_id: uuid.UUID | None = None,
+) -> None:
+    """Domain-Event in derselben Transaktion (Transactional Outbox)."""
+    personnel_id = await session.scalar(
+        select(Personnel.id).where(Personnel.keycloak_sub == principal.subject)
+    )
+    session.add(
+        Event(
+            typ=typ,
+            equipment_id=equipment_id,
+            user_id=personnel_id,
+            payload={"benutzer": principal.username, **_jsonable(payload)},
+        )
+    )

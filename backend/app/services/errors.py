@@ -1,0 +1,31 @@
+# SPDX-FileCopyrightText: 2026 Tedex
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""Fehler der Anwendungsfälle; die API übersetzt sie in HTTP-Statuscodes."""
+
+
+class ServiceError(Exception):
+    pass
+
+
+class NotFoundError(ServiceError):
+    """404 – der adressierte Datensatz existiert nicht."""
+
+    def __init__(self, what: str, key: object) -> None:
+        super().__init__(f"{what} {key} nicht gefunden")
+
+
+class InvalidReferenceError(ServiceError):
+    """422 – ein Verweis im Request (z. B. material_id) zeigt ins Leere."""
+
+
+class ConflictError(ServiceError):
+    """409 – widerspricht dem aktuellen Zustand (Duplikat, Status, Abhängigkeiten)."""
+
+
+class VersionConflictError(ServiceError):
+    """412 – der Datensatz wurde zwischenzeitlich geändert (If-Match veraltet)."""
+
+    def __init__(self) -> None:
+        super().__init__(
+            "Der Datensatz wurde zwischenzeitlich geändert. Bitte neu laden und erneut speichern."
+        )

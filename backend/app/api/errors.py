@@ -2,11 +2,27 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Einheitliche Fehlerantworten nach RFC 9457 (``application/problem+json``)."""
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, status
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
+from sqlalchemy.orm.exc import StaleDataError
+
+from app.domain.rezeptur import InvalidRecipeError, ReleaseNotPossibleError
+from app.domain.rules import DomainError, InvalidHierarchy, InvalidQuantity
+from app.services.errors import (
+    ConflictError,
+    InvalidReferenceError,
+    NotFoundError,
+    VersionConflictError,
+)
 
 PROBLEM_JSON = "application/problem+json"
+
+
+class FieldError(BaseModel):
+    feld: str
+    meldung: str
 
 
 class ProblemDetails(BaseModel):
@@ -14,6 +30,7 @@ class ProblemDetails(BaseModel):
     title: str
     status: int
     detail: str | None = None
+    errors: list[FieldError] | None = None
 
 
 class ProblemError(Exception):
@@ -23,9 +40,10 @@ class ProblemError(Exception):
         title: str,
         detail: str | None = None,
         headers: dict[str, str] | None = None,
+        errors: list[FieldError] | None = None,
     ) -> None:
         super().__init__(title)
-        self.problem = ProblemDetails(title=title, status=status, detail=detail)
+        self.problem = ProblemDetails(title=title, status=status, detail=detail, errors=errors)
         self.headers = headers
 
 
@@ -34,16 +52,80 @@ def problem_response(status: int, title: str) -> dict[int | str, dict[str, objec
     return {status: {"model": ProblemDetails, "description": title}}
 
 
-async def _handle_problem(_: Request, exc: Exception) -> JSONResponse:
-    if not isinstance(exc, ProblemError):  # pragma: no cover – nur für ProblemError registriert
-        raise exc
+def _response(problem: ProblemDetails, headers: dict[str, str] | None = None) -> JSONResponse:
     return JSONResponse(
-        exc.problem.model_dump(exclude_none=True),
-        status_code=exc.problem.status,
+        problem.model_dump(exclude_none=True),
+        status_code=problem.status,
         media_type=PROBLEM_JSON,
-        headers=exc.headers,
+        headers=headers,
+    )
+
+
+def _to_problem(exc: Exception) -> ProblemError:
+    """Service- und Domänenfehler → HTTP-Problem."""
+    match exc:
+        case ProblemError():
+            return exc
+        case NotFoundError():
+            return ProblemError(status.HTTP_404_NOT_FOUND, "Nicht gefunden", str(exc))
+        case VersionConflictError() | StaleDataError():
+            return ProblemError(
+                status.HTTP_412_PRECONDITION_FAILED,
+                "Zwischenzeitlich geändert",
+                str(VersionConflictError()),
+            )
+        case ReleaseNotPossibleError():
+            return ProblemError(
+                status.HTTP_409_CONFLICT,
+                "Freigabe nicht möglich",
+                "; ".join(exc.issues),
+                errors=[FieldError(feld="inhalt", meldung=i) for i in exc.issues],
+            )
+        case (
+            InvalidReferenceError() | InvalidHierarchy() | InvalidQuantity() | InvalidRecipeError()
+        ):
+            return ProblemError(
+                status.HTTP_422_UNPROCESSABLE_CONTENT, "Ungültige Eingabe", str(exc)
+            )
+        case ConflictError() | DomainError():
+            return ProblemError(status.HTTP_409_CONFLICT, "Konflikt", str(exc))
+    raise exc
+
+
+async def _handle(_: Request, exc: Exception) -> JSONResponse:
+    error = _to_problem(exc)
+    return _response(error.problem, error.headers)
+
+
+async def _handle_validation(_: Request, exc: Exception) -> JSONResponse:
+    if not isinstance(exc, RequestValidationError):  # pragma: no cover
+        raise exc
+    errors = [
+        FieldError(
+            feld=".".join(str(part) for part in err["loc"] if part != "body"),
+            meldung=str(err["msg"]),
+        )
+        for err in exc.errors()
+    ]
+    return _response(
+        ProblemDetails(
+            title="Ungültige Eingabe",
+            status=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail=f"{len(errors)} Feld(er) ungültig",
+            errors=errors,
+        )
     )
 
 
 def register_error_handlers(app: FastAPI) -> None:
-    app.add_exception_handler(ProblemError, _handle_problem)
+    for exc_type in (
+        ProblemError,
+        NotFoundError,
+        InvalidReferenceError,
+        ConflictError,
+        VersionConflictError,
+        StaleDataError,
+        DomainError,
+    ):
+        app.add_exception_handler(exc_type, _handle)
+    app.add_exception_handler(RequestValidationError, _handle_validation)
