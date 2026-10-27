@@ -1,0 +1,35 @@
+# SPDX-FileCopyrightText: 2026 Tedex
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# Tag-Mapping des Edge-Konnektors.
+# MQTT-Topic je Tag: <equipment>/<name>, z. B. werk1/mischerei/linie1/mischer1/temperatur
+# Verbindungsdaten zum Broker kommen aus der Umgebung (MES_EDGE_MQTT_HOST, MES_EDGE_MQTT_PORT).
+
+edge_id: edge01
+uns_root: werk1
+heartbeat_interval_s: 10
+
+drivers:
+  - id: mischer_sps
+    type: opcua
+    params:
+      endpoint: opc.tcp://192.168.10.20:4840
+  - id: waage1
+    type: mettler_sics
+    params:
+      port: /dev/ttyUSB0
+      baudrate: 9600
+
+tags:
+  - name: temperatur
+    driver: mischer_sps
+    address: ns=2;s=Mischer1.Temperatur
+    equipment: werk1/mischerei/linie1/mischer1
+    unit: °C
+    interval_ms: 1000
+  - name: gewicht
+    driver: waage1
+    address: SI
+    equipment: werk1/mischerei/linie1/waage1
+    unit: kg
+    interval_ms: 500
