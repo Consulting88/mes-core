@@ -22,7 +22,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.db.base import AuditedEntity, Base, check_in
+from app.db.base import AuditedEntity, Base, check_array_subset, check_in
 from app.domain.enums import (
     ChangeAction,
     EquipmentType,
@@ -159,12 +159,17 @@ class Equipment(AuditedEntity):
 
 
 class Personnel(AuditedEntity):
+    """Spiegel der Keycloak-Benutzer plus MES-eigene Daten (Qualifikationen).
+
+    Maßgeblich für Rollen und Passwörter bleibt Keycloak.
+    """
+
     __tablename__ = "personnel"
-    __table_args__ = (check_in("rolle", Role),)
+    __table_args__ = (check_array_subset("rollen", Role, "rollen_gueltig"),)
 
     name: Mapped[str] = mapped_column(String(255))
     keycloak_sub: Mapped[str | None] = mapped_column(String(255), unique=True)
-    rolle: Mapped[str] = mapped_column(String(16))
+    rollen: Mapped[list[str]] = mapped_column(ARRAY(Text), server_default=text("'{}'"))
     qualifikationen: Mapped[list[str]] = mapped_column(ARRAY(Text), server_default=text("'{}'"))
     aktiv: Mapped[bool] = mapped_column(server_default=text("true"))
 

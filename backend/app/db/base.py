@@ -48,7 +48,15 @@ class AuditedEntity(Base):
         return {"version_id_col": cls.__table__.c.version}
 
 
+def _sql_values(values: type[StrEnum]) -> str:
+    return ", ".join(f"'{v.value}'" for v in values)
+
+
 def check_in(column: str, values: type[StrEnum], name: str | None = None) -> CheckConstraint:
     """CHECK-Constraint ``column IN (...)`` aus einem Domänen-Enum."""
-    allowed = ", ".join(f"'{v.value}'" for v in values)
-    return CheckConstraint(f"{column} IN ({allowed})", name=name or column)
+    return CheckConstraint(f"{column} IN ({_sql_values(values)})", name=name or column)
+
+
+def check_array_subset(column: str, values: type[StrEnum], name: str) -> CheckConstraint:
+    """CHECK-Constraint: jedes Element des Text-Arrays ``column`` stammt aus dem Enum."""
+    return CheckConstraint(f"{column} <@ ARRAY[{_sql_values(values)}]::text[]", name=name)
