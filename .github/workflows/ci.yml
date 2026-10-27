@@ -115,7 +115,9 @@ jobs:
       - name: CI-.env erzeugen
         run: |
           sed -e "s/bitte-aendern/ci-$(openssl rand -hex 8)/" .env.example > .env
-          grep '^DEMO_PASSWORD=' .env | sed 's/^/E2E_/' >> "$GITHUB_ENV"
+          demo_password="$(grep '^DEMO_PASSWORD=' .env | cut -d= -f2-)"
+          echo "::add-mask::${demo_password}"
+          echo "E2E_DEMO_PASSWORD=${demo_password}" >> "$GITHUB_ENV"
       - run: docker compose --profile demo up -d --build --wait --wait-timeout 300
       - name: Endpunkte prüfen
         run: |
