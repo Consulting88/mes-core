@@ -16,6 +16,8 @@ RUN useradd --system --uid 10001 --no-create-home mes
 COPY --from=build /opt/venv /opt/venv
 WORKDIR /srv
 COPY app ./app
+COPY alembic.ini ./
+COPY migrations ./migrations
 ENV PATH=/opt/venv/bin:$PATH \
     PYTHONUNBUFFERED=1
 USER mes
