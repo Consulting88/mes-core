@@ -1,0 +1,52 @@
+# SPDX-FileCopyrightText: 2026 Tedex
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+import pytest
+
+from app.domain.enums import Role
+from app.domain.permissions import ROLE_PERMISSIONS, Permission, Principal, permissions_for
+
+
+def _principal(*roles: Role) -> Principal:
+    return Principal(subject="sub-1", username="anna", name="Anna", roles=frozenset(roles))
+
+
+def test_every_role_has_permissions() -> None:
+    assert set(ROLE_PERMISSIONS) == set(Role)
+
+
+def test_everyone_can_read() -> None:
+    for role in Role:
+        assert _principal(role).can(Permission.LESEN)
+
+
+def test_admin_can_everything() -> None:
+    assert _principal(Role.ADMIN).permissions == frozenset(Permission)
+
+
+@pytest.mark.parametrize(
+    ("role", "permission", "allowed"),
+    [
+        (Role.WERKER, Permission.AUFTRAG_AUSFUEHREN, True),
+        (Role.WERKER, Permission.STAMMDATEN_PFLEGEN, False),
+        (Role.PLANER, Permission.STAMMDATEN_PFLEGEN, True),
+        (Role.PLANER, Permission.REZEPTUR_FREIGEBEN, False),
+        (Role.QUALITAET, Permission.REZEPTUR_FREIGEBEN, True),
+        (Role.QUALITAET, Permission.AUFTRAG_AUSFUEHREN, False),
+        (Role.PLANER, Permission.BENUTZER_VERWALTEN, False),
+    ],
+)
+def test_matrix(role: Role, permission: Permission, allowed: bool) -> None:
+    assert _principal(role).can(permission) is allowed
+
+
+def test_permissions_of_multiple_roles_are_combined() -> None:
+    combined = permissions_for([Role.PLANER, Role.QUALITAET])
+
+    assert Permission.STAMMDATEN_PFLEGEN in combined
+    assert Permission.REZEPTUR_FREIGEBEN in combined
+    assert Permission.AUFTRAG_AUSFUEHREN not in combined
+
+
+def test_no_roles_no_permissions() -> None:
+    assert _principal().permissions == frozenset()
