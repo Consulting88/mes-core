@@ -10,7 +10,7 @@ COPY . .
 # Die Entwicklungs-Config aus public/ ersetzt im Container nginx (/config.json aus Umgebung).
 RUN pnpm build && rm dist/config.json
 
-FROM nginxinc/nginx-unprivileged:1.27-alpine
+FROM nginxinc/nginx-unprivileged:1.31-alpine
 # Standardwerte für lokalen Betrieb; Compose überschreibt sie.
 ENV MES_OIDC_AUTHORITY=http://localhost:8081/realms/mes \
     MES_OIDC_CLIENT_ID=mes-frontend
