@@ -1,0 +1,128 @@
+# SPDX-FileCopyrightText: 2026 Tedex
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  reuse:
+    name: Lizenz-Header (REUSE)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: fsfe/reuse-action@v5
+
+  backend:
+    name: Backend (lint, typecheck, test)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      db:
+        image: timescale/timescaledb:2.17.2-pg16
+        env:
+          POSTGRES_USER: mes
+          POSTGRES_PASSWORD: ci-only
+          POSTGRES_DB: mes_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U mes -d mes_test"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      MES_TEST_DATABASE_URL: postgresql+asyncpg://mes:ci-only@localhost:5432/mes_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v4
+        with:
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+      - run: uv sync --frozen
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run mypy .
+      - run: uv run lint-imports
+      - run: uv run pytest -v
+
+  edge:
+    name: Edge (lint, typecheck, test)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: edge
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v4
+        with:
+          enable-cache: true
+          cache-dependency-glob: edge/uv.lock
+      - run: uv sync --frozen
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run mypy .
+      - run: uv run pytest -v
+
+  frontend:
+    name: Frontend (lint, typecheck, test, e2e)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: frontend/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm format:check
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: frontend/playwright-report
+          retention-days: 7
+
+  compose:
+    name: Docker Compose Smoke-Test
+    runs-on: ubuntu-latest
+    needs: [backend, edge, frontend]
+    defaults:
+      run:
+        working-directory: deploy
+    steps:
+      - uses: actions/checkout@v4
+      - name: CI-.env erzeugen
+        run: |
+          sed -e "s/bitte-aendern/ci-$(openssl rand -hex 8)/" .env.example > .env
+      - run: docker compose up -d --build --wait --wait-timeout 300
+      - name: Endpunkte prüfen
+        run: |
+          curl -fsS http://localhost:8000/health/ready
+          curl -fsS http://localhost:8080/ | grep -q '<title>MES</title>'
+          curl -fsS http://localhost:8080/manifest.webmanifest
+      - name: Logs bei Fehler
+        if: failure()
+        run: docker compose logs --no-color
+      - if: always()
+        run: docker compose down -v
