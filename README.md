@@ -16,6 +16,16 @@ cp .env.example .env   # Passwörter in .env anpassen!
 docker compose up -d --build --wait
 ```
 
+Zum Ausprobieren mit Demo-Benutzern je Rolle (`demo-admin`, `demo-planer`, `demo-werker`,
+`demo-qualitaet`, Passwort = `DEMO_PASSWORD` aus `.env`):
+
+```bash
+docker compose --profile demo up -d --build --wait
+```
+
+Produktiv werden Benutzer in Keycloak (Realm `mes`) angelegt und einer der Rollen
+`admin`, `planer`, `werker`, `qualitaet` zugeordnet.
+
 | Dienst    | URL                              |
 |-----------|----------------------------------|
 | Frontend  | http://localhost:8080            |
