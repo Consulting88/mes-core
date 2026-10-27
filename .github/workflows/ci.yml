@@ -115,14 +115,40 @@ jobs:
       - name: CI-.env erzeugen
         run: |
           sed -e "s/bitte-aendern/ci-$(openssl rand -hex 8)/" .env.example > .env
-      - run: docker compose up -d --build --wait --wait-timeout 300
+          grep '^DEMO_PASSWORD=' .env | sed 's/^/E2E_/' >> "$GITHUB_ENV"
+      - run: docker compose --profile demo up -d --build --wait --wait-timeout 300
       - name: Endpunkte prüfen
         run: |
           curl -fsS http://localhost:8000/health/ready
           curl -fsS http://localhost:8080/ | grep -q '<title>MES</title>'
           curl -fsS http://localhost:8080/manifest.webmanifest
+          curl -fsS http://localhost:8080/config.json | grep -q '"oidcAuthority":"http://localhost:8081/realms/mes"'
+          curl -fsS http://localhost:8081/realms/mes/.well-known/openid-configuration > /dev/null
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8000/api/v1/me)" = 401
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: frontend/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+      - name: E2E gegen den Stack (Login, Rollen, Abmelden)
+        working-directory: frontend
+        env:
+          DEMO_PASSWORD: ${{ env.E2E_DEMO_PASSWORD }}
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm exec playwright install --with-deps chromium
+          pnpm e2e:stack
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-stack-report
+          path: frontend/playwright-report
+          retention-days: 7
       - name: Logs bei Fehler
         if: failure()
-        run: docker compose logs --no-color
+        run: docker compose --profile demo logs --no-color
       - if: always()
-        run: docker compose down -v
+        run: docker compose --profile demo down -v
