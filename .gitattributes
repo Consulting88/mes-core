@@ -1,0 +1,9 @@
+# SPDX-FileCopyrightText: 2026 Tedex
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+# LF überall erzwingen – Shell-Skripte und Configs laufen in Linux-Containern.
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.ico binary

@@ -1,0 +1,19 @@
+# SPDX-FileCopyrightText: 2026 Tedex
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+# Lizenzangaben für Dateien, die keinen Kommentar-Header tragen können.
+# Alle übrigen Dateien brauchen einen eigenen SPDX-Header (geprüft per `reuse lint`).
+version = 1
+
+[[annotations]]
+path = [
+  "**/*.json",
+  "**/*.md",
+  "**/*.svg",
+  "**/uv.lock",
+  "**/.python-version",
+  "frontend/pnpm-lock.yaml",
+]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 Tedex"
+SPDX-License-Identifier = "AGPL-3.0-or-later"
