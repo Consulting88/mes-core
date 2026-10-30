@@ -139,6 +139,8 @@ class Settings(PluginSettings):
     erp_mock_fehlerquote: float = Field(0.0, ge=0.0, le=1.0)
     """SAP-Mock: Anteil simulierter Ausfälle."""
 
+    signatur_max_alter_s: int = Field(120, ge=10)
+    """Elektronische Signatur: so alt darf die Anmeldung dahinter höchstens sein."""
     plugin_event_intervall_s: float = 1.0
     """Wie oft ``on_event``-Plugins nach neuen Events sehen."""
 

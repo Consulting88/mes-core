@@ -89,6 +89,10 @@ class TokenVerifier:
         self._leeway_s = leeway_s
 
     async def verify(self, token: str) -> Principal:
+        return principal_from_claims(await self.claims(token))
+
+    async def claims(self, token: str) -> dict[str, Any]:
+        """Geprüfte Claims (Signatur, Aussteller, Audience, Ablauf)."""
         try:
             header = jwt.get_unverified_header(token)
         except jwt.PyJWTError as exc:
@@ -110,7 +114,7 @@ class TokenVerifier:
             )
         except jwt.PyJWTError as exc:
             raise InvalidTokenError(str(exc)) from exc
-        return principal_from_claims(claims)
+        return claims
 
 
 def principal_from_claims(claims: dict[str, Any]) -> Principal:

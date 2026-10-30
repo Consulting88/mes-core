@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session
 from app.db.models import Event
 from app.domain.permissions import Principal
 from app.plugins.typen import (
+    AKTUELLE_SIGNATUR,
     NAME,
     Aenderung,
     EventDaten,
@@ -136,7 +137,10 @@ class Schreibvorgang:
         """Ruft ``before_write``; liefert den Aufruf von ``after_write`` für nach dem Commit."""
         await self.session.flush()
         events = tuple(EventDaten.aus(e) for e in sorted(self._events, key=lambda e: e.nr or 0))
-        ctx = SchreibKontext(principal=principal, session=self.session, events=events)
+        signatur = AKTUELLE_SIGNATUR.get()
+        ctx = SchreibKontext(
+            principal=principal, session=self.session, events=events, signatur=signatur
+        )
         for plugin in self.registry._vorher:
             try:
                 await plugin.before_write(ctx)
@@ -146,7 +150,10 @@ class Schreibvorgang:
         if not self.registry._nachher:
             return None
         nach = NachSchreibKontext(
-            principal=principal, events=events, aenderungen=await ctx.aenderungen()
+            principal=principal,
+            events=events,
+            aenderungen=await ctx.aenderungen(),
+            signatur=signatur,
         )
 
         async def nach_commit() -> None:

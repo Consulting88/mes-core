@@ -2014,6 +2014,8 @@ export interface components {
             detail?: string | null;
             /** Errors */
             errors?: components["schemas"]["FieldError"][] | null;
+            /** @description Nur bei 428: die verlangte Signatur */
+            signatur?: components["schemas"]["SignaturAnforderung"] | null;
         };
         /** QuittierenAnfrage */
         QuittierenAnfrage: {
@@ -2312,6 +2314,18 @@ export interface components {
             quittierpflicht: boolean;
             /** Sollparameter */
             sollparameter?: components["schemas"]["SollparameterSchema-Output"][];
+        };
+        /** SignaturAnforderung */
+        SignaturAnforderung: {
+            /**
+             * Bedeutung
+             * @description Wofür unterschrieben wird, z. B. „Freigabe“
+             */
+            bedeutung: string;
+            /** Hinweis */
+            hinweis: string;
+            /** Plugin */
+            plugin?: string | null;
         };
         /** SollparameterSchema */
         "SollparameterSchema-Input": {

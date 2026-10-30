@@ -12,7 +12,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 import httpx
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 
 from app import __version__
 from app.api import (
@@ -35,6 +35,7 @@ from app.api import (
 )
 from app.api.errors import register_error_handlers
 from app.api.security import configure_oauth2_urls
+from app.api.signatur import signatur_lesen
 from app.auth.oidc import JwksCache, TokenVerifier
 from app.config import Settings
 from app.db.session import create_engine, create_sessionmaker, database_probe
@@ -187,6 +188,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         title="MES Core",
         version=__version__,
         lifespan=lifespan,
+        dependencies=[Depends(signatur_lesen)],
         swagger_ui_init_oauth={
             "clientId": settings.oidc_client_id,
             "usePkceWithAuthorizationCodeGrant": True,

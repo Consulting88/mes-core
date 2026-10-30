@@ -8917,6 +8917,17 @@
               }
             ],
             "title": "Errors"
+          },
+          "signatur": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SignaturAnforderung"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Nur bei 428: die verlangte Signatur"
           }
         },
         "type": "object",
@@ -9605,6 +9616,36 @@
           "bezeichnung"
         ],
         "title": "SchrittSchema"
+      },
+      "SignaturAnforderung": {
+        "properties": {
+          "bedeutung": {
+            "type": "string",
+            "title": "Bedeutung",
+            "description": "Wofür unterschrieben wird, z. B. „Freigabe“"
+          },
+          "hinweis": {
+            "type": "string",
+            "title": "Hinweis"
+          },
+          "plugin": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plugin"
+          }
+        },
+        "type": "object",
+        "required": [
+          "bedeutung",
+          "hinweis"
+        ],
+        "title": "SignaturAnforderung"
       },
       "SollparameterSchema-Input": {
         "properties": {

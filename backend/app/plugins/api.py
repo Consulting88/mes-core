@@ -23,8 +23,9 @@ from app.plugins.typen import (
     NachSchreibKontext,
     Plugin,
     SchreibKontext,
+    Signatur,
 )
-from app.services.errors import PluginAbgelehnt
+from app.services.errors import PluginAbgelehnt, SignaturErforderlich
 
 __all__ = [
     "Aenderung",
@@ -36,6 +37,8 @@ __all__ = [
     "Principal",
     "SchreibKontext",
     "Sessionmaker",
+    "Signatur",
+    "SignaturErforderlich",
     "aenderungslog",
     "app_rolle",
     "berechtigung",

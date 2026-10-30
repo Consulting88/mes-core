@@ -13,6 +13,7 @@ Ein Plugin erbt von :class:`Plugin` und überschreibt die Hooks, die es braucht:
 
 import re
 import uuid
+from contextvars import ContextVar
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any, ClassVar
@@ -77,6 +78,25 @@ async def aenderungen_der_transaktion(session: AsyncSession) -> tuple[Aenderung,
     )
 
 
+@dataclass(frozen=True, slots=True)
+class Signatur:
+    """Elektronische Signatur zur laufenden Anfrage, vom Core geprüft (frische Anmeldung).
+
+    Der Unterzeichner kann ein anderer Benutzer sein als der Angemeldete (Vier-Augen-Prinzip);
+    ob das zulässig ist, entscheidet das Plugin.
+    """
+
+    unterzeichner: Principal
+    bedeutung: str
+    kommentar: str
+    angemeldet_um: datetime
+    zeitpunkt: datetime
+
+
+AKTUELLE_SIGNATUR: ContextVar[Signatur | None] = ContextVar("mes_signatur", default=None)
+"""Von der API je Anfrage gesetzt (``app.api.signatur``), beim Commit an die Plugins gereicht."""
+
+
 @dataclass
 class SchreibKontext:
     """Kontext für ``before_write``. ``session`` ist die laufende Transaktion – nur lesen."""
@@ -84,6 +104,9 @@ class SchreibKontext:
     principal: Principal
     session: AsyncSession
     events: tuple[EventDaten, ...]
+    signatur: Signatur | None = None
+    """Mit der Anfrage geleistete Signatur; fehlt sie, kann das Plugin
+    :class:`SignaturErforderlich` werfen."""
     _aenderungen: tuple[Aenderung, ...] | None = field(default=None, repr=False)
 
     async def aenderungen(self) -> tuple[Aenderung, ...]:
@@ -100,6 +123,7 @@ class NachSchreibKontext:
     principal: Principal
     events: tuple[EventDaten, ...]
     aenderungen: tuple[Aenderung, ...]
+    signatur: Signatur | None = None
 
 
 class Plugin:

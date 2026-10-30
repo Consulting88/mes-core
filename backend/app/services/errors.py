@@ -38,3 +38,15 @@ class PluginAbgelehnt(ServiceError):
         super().__init__(meldung)
         self.feld = feld
         self.plugin: str | None = None
+
+
+class SignaturErforderlich(PluginAbgelehnt):
+    """428 – ein Plugin verlangt für diesen Schreibvorgang eine elektronische Signatur.
+
+    Der Client wiederholt die Anfrage mit den Headern ``X-MES-Signatur`` (Token einer frischen
+    Anmeldung), ``X-MES-Signatur-Bedeutung`` und ``X-MES-Signatur-Kommentar`` (URL-kodiert).
+    """
+
+    def __init__(self, bedeutung: str, hinweis: str) -> None:
+        super().__init__(hinweis)
+        self.bedeutung = bedeutung

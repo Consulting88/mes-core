@@ -5,7 +5,7 @@
 from fastapi import FastAPI, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy.orm.exc import StaleDataError
 
 from app.domain.ausfuehrung import (
@@ -29,6 +29,7 @@ from app.services.errors import (
     InvalidReferenceError,
     NotFoundError,
     PluginAbgelehnt,
+    SignaturErforderlich,
     VersionConflictError,
 )
 from app.services.maschinendaten import UngueltigerZeitraumError
@@ -41,12 +42,21 @@ class FieldError(BaseModel):
     meldung: str
 
 
+class SignaturAnforderung(BaseModel):
+    bedeutung: str = Field(description="Wofür unterschrieben wird, z. B. „Freigabe“")
+    hinweis: str
+    plugin: str | None = None
+
+
 class ProblemDetails(BaseModel):
     type: str = "about:blank"
     title: str
     status: int
     detail: str | None = None
     errors: list[FieldError] | None = None
+    signatur: SignaturAnforderung | None = Field(
+        None, description="Nur bei 428: die verlangte Signatur"
+    )
 
 
 class ProblemError(Exception):
@@ -57,9 +67,12 @@ class ProblemError(Exception):
         detail: str | None = None,
         headers: dict[str, str] | None = None,
         errors: list[FieldError] | None = None,
+        signatur: SignaturAnforderung | None = None,
     ) -> None:
         super().__init__(title)
-        self.problem = ProblemDetails(title=title, status=status, detail=detail, errors=errors)
+        self.problem = ProblemDetails(
+            title=title, status=status, detail=detail, errors=errors, signatur=signatur
+        )
         self.headers = headers
 
 
@@ -122,6 +135,15 @@ def _to_problem(exc: Exception) -> ProblemError:
                 "Abweichung begründen",
                 str(exc),
                 errors=[FieldError(feld="kommentar", meldung=str(exc))],
+            )
+        case SignaturErforderlich():
+            return ProblemError(
+                status.HTTP_428_PRECONDITION_REQUIRED,
+                "Signatur erforderlich",
+                str(exc),
+                signatur=SignaturAnforderung(
+                    bedeutung=exc.bedeutung, hinweis=str(exc), plugin=exc.plugin
+                ),
             )
         case PluginAbgelehnt():
             return ProblemError(
