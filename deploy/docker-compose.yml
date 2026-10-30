@@ -64,6 +64,7 @@ services:
       MES_PUBLIC_URL: ${MES_PUBLIC_URL:-http://localhost:8080}
       MES_API_URL: ${MES_API_URL:-http://localhost:8000}
       MES_DEV_URL: ${MES_DEV_URL:-http://localhost:5173}
+      MES_ERP_CLIENT_SECRET: ${MES_ERP_CLIENT_SECRET:?MES_ERP_CLIENT_SECRET fehlt in .env}
     volumes:
       - ./keycloak/realm-mes.json:/opt/keycloak/data/import/realm-mes.json:ro
     ports:
@@ -129,6 +130,9 @@ services:
       MES_LOG_LEVEL: ${LOG_LEVEL:-INFO}
       MES_OIDC_ISSUER: ${MES_KEYCLOAK_URL:-http://localhost:8081}/realms/mes
       MES_OIDC_JWKS_URL: http://keycloak:8080/realms/mes/protocol/openid-connect/certs
+      # ERP-Anbindung: keiner | mock (SAP-Beispieldaten). Abruf-Intervall leer = nur per Knopf.
+      MES_ERP_ADAPTER: ${MES_ERP_ADAPTER:-keiner}
+      MES_ERP_ABRUF_INTERVALL_S: ${MES_ERP_ABRUF_INTERVALL_S:-}
     ports:
       - "${BACKEND_PORT:-8000}:8000"
     depends_on:

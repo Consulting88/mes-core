@@ -143,6 +143,20 @@ jobs:
           curl -fsS http://localhost:8080/config.json | grep -q '"oidcAuthority":"http://localhost:8081/realms/mes"'
           curl -fsS http://localhost:8081/realms/mes/.well-known/openid-configuration > /dev/null
           test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8000/api/v1/me)" = 401
+      - name: ERP-Middleware (Client-Credentials) darf importieren, aber nicht lesen
+        run: |
+          secret="$(grep '^MES_ERP_CLIENT_SECRET=' .env | cut -d= -f2-)"
+          echo "::add-mask::${secret}"
+          token="$(curl -fsS http://localhost:8081/realms/mes/protocol/openid-connect/token \
+            -d grant_type=client_credentials -d client_id=mes-erp -d "client_secret=${secret}" \
+            | jq -r .access_token)"
+          echo "::add-mask::${token}"
+          curl -fsS -X POST "http://localhost:8000/api/v1/auftraege/import?probelauf=true" \
+            -H "Authorization: Bearer ${token}" -H 'Content-Type: application/json' \
+            -d '{"zeilen":[{"erp_nr":"CI-1","material":"gibt-es-nicht","menge":"1","einheit":"kg"}]}' \
+            | jq -e '.probelauf == true and .zaehler.fehler == 1'
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer ${token}" \
+            http://localhost:8000/api/v1/materialien)" = 403
       - uses: pnpm/action-setup@v4
         with:
           package_json_file: frontend/package.json

@@ -10,7 +10,10 @@
   "loginWithEmailAllowed": false,
   "duplicateEmailsAllowed": true,
   "internationalizationEnabled": true,
-  "supportedLocales": ["de", "en"],
+  "supportedLocales": [
+    "de",
+    "en"
+  ],
   "defaultLocale": "de",
   "bruteForceProtected": true,
   "permanentLockout": false,
@@ -23,10 +26,26 @@
   "ssoSessionMaxLifespan": 43200,
   "roles": {
     "realm": [
-      { "name": "admin", "description": "Administration: alle Berechtigungen" },
-      { "name": "planer", "description": "Stammdaten und Auftragsplanung" },
-      { "name": "werker", "description": "Auftragsausführung am Terminal" },
-      { "name": "qualitaet", "description": "Freigaben von Rezepturen und Chargen" }
+      {
+        "name": "admin",
+        "description": "Administration: alle Berechtigungen"
+      },
+      {
+        "name": "planer",
+        "description": "Stammdaten und Auftragsplanung"
+      },
+      {
+        "name": "werker",
+        "description": "Auftragsausführung am Terminal"
+      },
+      {
+        "name": "qualitaet",
+        "description": "Freigaben von Rezepturen und Chargen"
+      },
+      {
+        "name": "erp_import",
+        "description": "Technisch: ERP-Middleware darf nur Aufträge importieren"
+      }
     ]
   },
   "clients": [
@@ -54,7 +73,11 @@
         "${MES_API_URL}/docs/oauth2-redirect",
         "${MES_DEV_URL}/*"
       ],
-      "webOrigins": ["${MES_PUBLIC_URL}", "${MES_API_URL}", "${MES_DEV_URL}"],
+      "webOrigins": [
+        "${MES_PUBLIC_URL}",
+        "${MES_API_URL}",
+        "${MES_DEV_URL}"
+      ],
       "attributes": {
         "pkce.code.challenge.method": "S256",
         "post.logout.redirect.uris": "${MES_PUBLIC_URL}/*##${MES_DEV_URL}/*"
@@ -72,6 +95,41 @@
             "introspection.token.claim": "true"
           }
         }
+      ]
+    },
+    {
+      "clientId": "mes-erp",
+      "name": "ERP-Middleware (Maschine-zu-Maschine)",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "${MES_ERP_CLIENT_SECRET}",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "protocolMappers": [
+        {
+          "name": "audience-mes-backend",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.client.audience": "mes-backend",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "service-account-mes-erp",
+      "enabled": true,
+      "serviceAccountClientId": "mes-erp",
+      "realmRoles": [
+        "erp_import"
       ]
     }
   ]
