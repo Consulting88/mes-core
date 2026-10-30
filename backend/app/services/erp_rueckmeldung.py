@@ -4,6 +4,7 @@
 
 import logging
 import uuid
+from dataclasses import dataclass
 from decimal import Decimal
 from typing import Any
 
@@ -25,7 +26,8 @@ from app.domain import erp_rueckmeldung as erp
 from app.domain.enums import RueckmeldeArt, RueckmeldeStatus
 from app.domain.permissions import Principal
 from app.integrations.erp import RueckmeldeZiel
-from app.services.common import Sessionmaker, record_event
+from app.services.common import Sessionmaker, record_event, write
+from app.services.errors import ConflictError, NotFoundError
 
 logger = logging.getLogger(__name__)
 
@@ -113,19 +115,12 @@ ZUSTELLBAR = (RueckmeldeStatus.OFFEN.value, RueckmeldeStatus.FEHLER.value)
 
 def _faellig(batch: int) -> Any:
     """Fällige Einträge; je Auftrag nur der älteste noch nicht gesendete (Reihenfolge)."""
-    frueher = aliased(ErpRueckmeldung)
     return (
         select(ErpRueckmeldung)
         .where(
             ErpRueckmeldung.status.in_(ZUSTELLBAR),
             ErpRueckmeldung.naechster_versuch <= func.now(),
-            ~select(frueher.id)
-            .where(
-                frueher.job_order_id == ErpRueckmeldung.job_order_id,
-                frueher.nr < ErpRueckmeldung.nr,
-                frueher.status != RueckmeldeStatus.GESENDET.value,
-            )
-            .exists(),
+            ~_vorgaenger_offen(),
         )
         .order_by(ErpRueckmeldung.nr)
         .limit(batch)
@@ -174,3 +169,110 @@ async def zustellen(
             e.gesendet_am = func.now()
             e.letzter_fehler = None
         return len(eintraege)
+
+
+# ---------- Einsicht und erneut senden ----------
+
+
+@dataclass(frozen=True)
+class Eintrag:
+    rueckmeldung: ErpRueckmeldung
+    erp_nr: str
+    wartet: bool
+    """Ein älterer Eintrag desselben Auftrags ist noch nicht gesendet."""
+
+
+def _vorgaenger_offen() -> Any:
+    frueher = aliased(ErpRueckmeldung)
+    return (
+        select(frueher.id)
+        .where(
+            frueher.job_order_id == ErpRueckmeldung.job_order_id,
+            frueher.nr < ErpRueckmeldung.nr,
+            frueher.status != RueckmeldeStatus.GESENDET.value,
+        )
+        .exists()
+    )
+
+
+def _eintrag_query() -> Any:
+    return select(ErpRueckmeldung, JobOrder.erp_nr, _vorgaenger_offen()).join(
+        JobOrder, JobOrder.id == ErpRueckmeldung.job_order_id
+    )
+
+
+async def liste(
+    sessionmaker: Sessionmaker,
+    *,
+    status: RueckmeldeStatus | None,
+    art: RueckmeldeArt | None,
+    suche: str | None,
+    limit: int,
+    offset: int,
+) -> tuple[list[Eintrag], int]:
+    bedingungen = []
+    if status:
+        bedingungen.append(ErpRueckmeldung.status == status.value)
+    if art:
+        bedingungen.append(ErpRueckmeldung.art == art.value)
+    if suche:
+        bedingungen.append(JobOrder.erp_nr.ilike(f"%{suche.strip()}%"))
+    async with sessionmaker() as session:
+        total = await session.scalar(
+            select(func.count())
+            .select_from(ErpRueckmeldung)
+            .join(JobOrder, JobOrder.id == ErpRueckmeldung.job_order_id)
+            .where(*bedingungen)
+        )
+        rows = await session.execute(
+            _eintrag_query()
+            .where(*bedingungen)
+            .order_by(ErpRueckmeldung.nr.desc())
+            .limit(limit)
+            .offset(offset)
+        )
+        return [Eintrag(r, nr, w) for r, nr, w in rows.all()], total or 0
+
+
+async def zusammenfassung(sessionmaker: Sessionmaker) -> dict[str, int]:
+    async with sessionmaker() as session:
+        rows = await session.execute(
+            select(ErpRueckmeldung.status, func.count()).group_by(ErpRueckmeldung.status)
+        )
+        zaehler = {s.value: 0 for s in RueckmeldeStatus}
+        zaehler.update({status: anzahl for status, anzahl in rows.all()})
+        return zaehler
+
+
+async def _eintrag(session: AsyncSession, rueckmeldung_id: uuid.UUID) -> Eintrag:
+    row = (
+        await session.execute(_eintrag_query().where(ErpRueckmeldung.id == rueckmeldung_id))
+    ).one_or_none()
+    if row is None:
+        raise NotFoundError("ERP-Rückmeldung", rueckmeldung_id)
+    return Eintrag(*row)
+
+
+async def erneut_senden(
+    sessionmaker: Sessionmaker, principal: Principal, rueckmeldung_id: uuid.UUID
+) -> Eintrag:
+    """Setzt eine gescheiterte Rückmeldung zurück; der Worker sendet sie beim nächsten Lauf."""
+    async with write(sessionmaker, principal) as session:
+        r = await session.get(ErpRueckmeldung, rueckmeldung_id, with_for_update=True)
+        if r is None:
+            raise NotFoundError("ERP-Rückmeldung", rueckmeldung_id)
+        if r.status not in (RueckmeldeStatus.FEHLER, RueckmeldeStatus.AUFGEGEBEN):
+            raise ConflictError("Nur fehlgeschlagene Rückmeldungen können erneut gesendet werden")
+        await record_event(
+            session,
+            principal,
+            "erp_rueckmeldung.erneut_gesendet",
+            {"schluessel": r.schluessel, "art": r.art, "versuche": r.versuche},
+            job_order_id=r.job_order_id,
+        )
+        r.status = RueckmeldeStatus.OFFEN
+        r.versuche = 0
+        r.naechster_versuch = func.now()
+        await session.flush()
+        session.expire(r)
+        return await _eintrag(session, rueckmeldung_id)

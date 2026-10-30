@@ -33,6 +33,10 @@ export type ImportErgebnis = Schemas["ImportErgebnis"];
 export type ImportLauf = Schemas["ImportLaufOut"];
 export type ErpInfo = Schemas["ErpInfo"];
 
+export type ErpRueckmeldung = Schemas["RueckmeldungOut"];
+export type ErpRueckmeldungStatus = Schemas["RueckmeldeStatus"];
+export type ErpRueckmeldungZusammenfassung = Schemas["Zusammenfassung"];
+
 export type Ausfuehrung = Schemas["AusfuehrungOut"];
 export type Schritt = Schemas["SchrittOut"];
 export type Sollparameter = Schemas["SollparameterSchema-Output"];

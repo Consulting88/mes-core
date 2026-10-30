@@ -36,6 +36,9 @@ describe("App", () => {
         }),
       ),
       http.get("*/api/v1/oee/pareto", () => HttpResponse.json({ von: "", bis: "", eintraege: [] })),
+      http.get("*/api/v1/erp-rueckmeldungen/zusammenfassung", () =>
+        HttpResponse.json({ ziel: null, offen: 0, gesendet: 0, fehler: 1, aufgegeben: 1 }),
+      ),
     );
   });
 
@@ -118,5 +121,11 @@ describe("App", () => {
     renderAt("/gibts-nicht", "werker");
 
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Werkerterminal");
+  });
+
+  it("zeigt der Planung die ERP-Rückmeldung mit Fehlerzahl, dem Werker nicht", async () => {
+    renderAt("/dashboard", "planer");
+    const link = within(nav()).getByRole("link", { name: /ERP-Rückmeldung/ });
+    expect(await within(link).findByText("2")).toBeInTheDocument();
   });
 });

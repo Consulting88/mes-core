@@ -8,7 +8,8 @@
     "admin": "Stammdaten",
     "dashboard": "OEE-Dashboard",
     "auftraege": "Aufträge",
-    "chargen": "Chargen"
+    "chargen": "Chargen",
+    "erp": "ERP-Rückmeldung"
   },
   "terminal": {
     "title": "Werkerterminal",
@@ -368,5 +369,40 @@
     "vorwaerts": "Wo steckt sie drin?",
     "leer_rueckwaerts": "Keine Rohstoff-Chargen erfasst (zugekaufte Ware).",
     "leer_vorwaerts": "Noch in keinem Erzeugnis verarbeitet."
+  },
+  "erp": {
+    "title": "ERP-Rückmeldungen",
+    "ziel": "Ziel: {{ziel}}",
+    "keinZiel": "Keine ERP-Anbindung konfiguriert – Rückmeldungen bleiben offen",
+    "status": {
+      "offen": "Offen",
+      "gesendet": "Gesendet",
+      "fehler": "Fehler",
+      "aufgegeben": "Aufgegeben"
+    },
+    "arten": {
+      "menge": "Menge",
+      "verbrauch": "Verbrauch",
+      "abschluss": "Endrückmeldung"
+    },
+    "suchePlatzhalter": "ERP-Auftragsnummer",
+    "angelegt": "Angelegt",
+    "auftrag": "Auftrag",
+    "art": "Art",
+    "inhalt": "Inhalt",
+    "versuche": "Versuche",
+    "beleg": "ERP-Beleg",
+    "ausschuss": "Ausschuss",
+    "abschlussInhalt": "Ist {{menge}} {{einheit}} mit Zeiten",
+    "wartet": "wartet",
+    "wartetLang": "Wartet, bis ältere Rückmeldungen dieses Auftrags gesendet sind.",
+    "leer": "Keine Rückmeldungen",
+    "detail": "Rückmeldung {{nr}}",
+    "schluessel": "Idempotenzschlüssel",
+    "naechsterVersuch": "Nächster Versuch",
+    "gesendet": "Gesendet am",
+    "letzterFehler": "Letzter Fehler",
+    "payload": "Inhalt (an den Adapter)",
+    "erneutSenden": "Erneut senden"
   }
 }

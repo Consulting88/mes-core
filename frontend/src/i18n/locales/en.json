@@ -8,7 +8,8 @@
     "admin": "Master data",
     "dashboard": "OEE dashboard",
     "auftraege": "Orders",
-    "chargen": "Lots"
+    "chargen": "Lots",
+    "erp": "ERP confirmation"
   },
   "terminal": {
     "title": "Operator terminal",
@@ -368,5 +369,40 @@
     "vorwaerts": "Where was it used?",
     "leer_rueckwaerts": "No input lots recorded (purchased goods).",
     "leer_vorwaerts": "Not used in any product yet."
+  },
+  "erp": {
+    "title": "ERP confirmations",
+    "ziel": "Target: {{ziel}}",
+    "keinZiel": "No ERP connection configured – confirmations stay pending",
+    "status": {
+      "offen": "Pending",
+      "gesendet": "Sent",
+      "fehler": "Failed",
+      "aufgegeben": "Given up"
+    },
+    "arten": {
+      "menge": "Quantity",
+      "verbrauch": "Consumption",
+      "abschluss": "Final confirmation"
+    },
+    "suchePlatzhalter": "ERP order number",
+    "angelegt": "Created",
+    "auftrag": "Order",
+    "art": "Type",
+    "inhalt": "Content",
+    "versuche": "Attempts",
+    "beleg": "ERP document",
+    "ausschuss": "Scrap",
+    "abschlussInhalt": "Actual {{menge}} {{einheit}} with times",
+    "wartet": "waiting",
+    "wartetLang": "Waiting until older confirmations of this order have been sent.",
+    "leer": "No confirmations",
+    "detail": "Confirmation {{nr}}",
+    "schluessel": "Idempotency key",
+    "naechsterVersuch": "Next attempt",
+    "gesendet": "Sent at",
+    "letzterFehler": "Last error",
+    "payload": "Content (sent to the adapter)",
+    "erneutSenden": "Send again"
   }
 }

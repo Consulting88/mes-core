@@ -9,6 +9,7 @@ import { AuftraegePage } from "./auftraege/AuftraegePage";
 import { ChargenPage } from "./chargen/ChargenPage";
 import { MeContext, type Me, type Permission } from "./auth/me";
 import { DashboardPage } from "./dashboard/DashboardPage";
+import { ErpFehlerBadge, ErpRueckmeldungenPage } from "./erp/ErpRueckmeldungenPage";
 import { StammdatenPage } from "./stammdaten/StammdatenPage";
 import { TerminalPage } from "./terminal/TerminalPage";
 
@@ -18,6 +19,8 @@ interface Area {
   /** Sichtbar, wenn mindestens eine dieser Berechtigungen vorliegt. */
   permissions: Permission[];
   element: ReactNode;
+  /** Zusatz hinter dem Menüpunkt, z. B. Anzahl gescheiterter Rückmeldungen. */
+  badge?: ReactNode;
 }
 
 const areas: Area[] = [
@@ -45,6 +48,13 @@ const areas: Area[] = [
     // Auch die Qualität braucht den Bereich – zum Freigeben von Rezepturen.
     permissions: ["stammdaten.pflegen", "rezeptur.freigeben", "benutzer.verwalten"],
     element: <StammdatenPage />,
+  },
+  {
+    path: "/erp",
+    labelKey: "nav.erp",
+    permissions: ["erp_rueckmeldung.senden", "auftrag.planen"],
+    element: <ErpRueckmeldungenPage />,
+    badge: <ErpFehlerBadge />,
   },
   {
     path: "/dashboard",
@@ -81,7 +91,7 @@ export function App({ me, onLogout }: AppProps) {
         <header className="flex flex-wrap items-center gap-6 bg-slate-900 px-6 py-3 text-white">
           <span className="text-lg font-bold">{t("app.name")}</span>
           <nav aria-label={t("nav.label")} className="flex gap-2">
-            {allowed.map(({ path, labelKey }) => (
+            {allowed.map(({ path, labelKey, badge }) => (
               <NavLink
                 key={path}
                 to={path}
@@ -90,6 +100,7 @@ export function App({ me, onLogout }: AppProps) {
                 }
               >
                 {t(labelKey)}
+                {badge}
               </NavLink>
             ))}
           </nav>

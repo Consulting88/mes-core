@@ -21,6 +21,7 @@ class Permission(StrEnum):
     AUFTRAG_IMPORTIEREN = "auftrag.importieren"
     AUFTRAG_AUSFUEHREN = "auftrag.ausfuehren"
     CHARGE_STATUS_SETZEN = "charge.status_setzen"
+    ERP_RUECKMELDUNG_SENDEN = "erp_rueckmeldung.senden"
     BENUTZER_VERWALTEN = "benutzer.verwalten"
 
 
@@ -32,6 +33,7 @@ ROLE_PERMISSIONS: Mapping[Role, frozenset[Permission]] = {
             Permission.STAMMDATEN_PFLEGEN,
             Permission.AUFTRAG_PLANEN,
             Permission.AUFTRAG_IMPORTIEREN,
+            Permission.ERP_RUECKMELDUNG_SENDEN,
         }
     ),
     Role.WERKER: frozenset({Permission.LESEN, Permission.AUFTRAG_AUSFUEHREN}),

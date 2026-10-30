@@ -251,3 +251,38 @@ async def test_parallel_workers_send_each_entry_once(
     await asyncio.gather(*(_alles_zustellen(sessionmaker, ziel) for _ in range(3)))
 
     assert sorted(s for s in ziel.versuche if s in schluessel) == sorted(schluessel)
+
+
+async def test_api_lists_summarizes_and_resends(
+    api: AsyncClient, idp: TestIdp, setup: dict[str, Any], sessionmaker: Sm
+) -> None:
+    a, b = await _zwei_buchungen(api, idp, setup)
+    await _jetzt_faellig(sessionmaker, a, status="aufgegeben", versuche=10, letzter_fehler="503")
+    url = "/api/v1/erp-rueckmeldungen"
+    leser = _werker(idp)
+
+    seite = ok(await api.get(url, params={"suche": setup["auftrag"]["erp_nr"]}, headers=leser))
+    assert seite["total"] == 2
+    zweiter, erster = seite["items"]
+    assert (erster["schluessel"], erster["status"], erster["wartet"]) == (a, "aufgegeben", False)
+    assert (zweiter["schluessel"], zweiter["status"], zweiter["wartet"]) == (b, "offen", True)
+    assert erster["payload"]["menge"] == "5"
+    gefiltert = ok(
+        await api.get(
+            url,
+            params={"suche": setup["auftrag"]["erp_nr"], "status": "aufgegeben", "art": "menge"},
+            headers=leser,
+        )
+    )
+    assert [e["schluessel"] for e in gefiltert["items"]] == [a]
+
+    zaehler = ok(await api.get(f"{url}/zusammenfassung", headers=leser))
+    assert zaehler["aufgegeben"] >= 1
+    assert set(zaehler) == {"ziel", "offen", "gesendet", "fehler", "aufgegeben"}
+
+    problem(await api.post(f"{url}/{erster['id']}/erneut-senden", headers=leser), 403)
+    planer = as_role(idp, "planer")
+    problem(await api.post(f"{url}/{zweiter['id']}/erneut-senden", headers=planer), 409)
+    problem(await api.post(f"{url}/{uuid.uuid4()}/erneut-senden", headers=planer), 404)
+    neu = ok(await api.post(f"{url}/{erster['id']}/erneut-senden", headers=planer))
+    assert (neu["status"], neu["versuche"], neu["letzter_fehler"]) == ("offen", 0, "503")

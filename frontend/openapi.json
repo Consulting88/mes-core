@@ -5976,6 +5976,316 @@
           }
         ]
       }
+    },
+    "/api/v1/erp-rueckmeldungen": {
+      "get": {
+        "tags": [
+          "erp-rückmeldung"
+        ],
+        "summary": "Rückmeldungen auflisten (neueste zuerst)",
+        "operationId": "list_rueckmeldungen_api_v1_erp_rueckmeldungen_get",
+        "security": [
+          {
+            "keycloak": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/RueckmeldeStatus"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "name": "art",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/RueckmeldeArt"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Art"
+            }
+          },
+          {
+            "name": "suche",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "ERP-Auftragsnr.",
+              "title": "Suche"
+            },
+            "description": "ERP-Auftragsnr."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "description": "Max. Anzahl Einträge",
+              "default": 50,
+              "title": "Limit"
+            },
+            "description": "Max. Anzahl Einträge"
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Anzahl übersprungener Einträge",
+              "default": 0,
+              "title": "Offset"
+            },
+            "description": "Anzahl übersprungener Einträge"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_RueckmeldungOut_"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/erp-rueckmeldungen/zusammenfassung": {
+      "get": {
+        "tags": [
+          "erp-rückmeldung"
+        ],
+        "summary": "Anzahl je Status",
+        "operationId": "get_zusammenfassung_api_v1_erp_rueckmeldungen_zusammenfassung_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Zusammenfassung"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "keycloak": []
+          }
+        ]
+      }
+    },
+    "/api/v1/erp-rueckmeldungen/{rueckmeldung_id}/erneut-senden": {
+      "post": {
+        "tags": [
+          "erp-rückmeldung"
+        ],
+        "summary": "Fehlgeschlagene Rückmeldung erneut senden",
+        "operationId": "erneut_senden_api_v1_erp_rueckmeldungen__rueckmeldung_id__erneut_senden_post",
+        "security": [
+          {
+            "keycloak": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "rueckmeldung_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Rueckmeldung Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RueckmeldungOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Konflikt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Zwischenzeitlich geändert",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ungültig",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "If-Match fehlt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -8051,6 +8361,37 @@
         ],
         "title": "Page[RezepturSummary]"
       },
+      "Page_RueckmeldungOut_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RueckmeldungOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset"
+        ],
+        "title": "Page[RueckmeldungOut]"
+      },
       "ParetoEintragOut": {
         "properties": {
           "grund_code": {
@@ -8127,6 +8468,7 @@
           "auftrag.importieren",
           "auftrag.ausfuehren",
           "charge.status_setzen",
+          "erp_rueckmeldung.senden",
           "benutzer.verwalten"
         ],
         "title": "Permission"
@@ -8762,6 +9104,134 @@
           "erp_import"
         ],
         "title": "Role"
+      },
+      "RueckmeldeArt": {
+        "type": "string",
+        "enum": [
+          "menge",
+          "verbrauch",
+          "abschluss"
+        ],
+        "title": "RueckmeldeArt",
+        "description": "Art einer ERP-Rückmeldung in der Outbox."
+      },
+      "RueckmeldeStatus": {
+        "type": "string",
+        "enum": [
+          "offen",
+          "gesendet",
+          "fehler",
+          "aufgegeben"
+        ],
+        "title": "RueckmeldeStatus"
+      },
+      "RueckmeldungOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "nr": {
+            "type": "integer",
+            "title": "Nr"
+          },
+          "schluessel": {
+            "type": "string",
+            "title": "Schluessel"
+          },
+          "auftrag_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Auftrag Id"
+          },
+          "erp_nr": {
+            "type": "string",
+            "title": "Erp Nr"
+          },
+          "art": {
+            "$ref": "#/components/schemas/RueckmeldeArt"
+          },
+          "status": {
+            "$ref": "#/components/schemas/RueckmeldeStatus"
+          },
+          "versuche": {
+            "type": "integer",
+            "title": "Versuche"
+          },
+          "naechster_versuch": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Naechster Versuch"
+          },
+          "letzter_fehler": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Letzter Fehler"
+          },
+          "erp_beleg": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Erp Beleg"
+          },
+          "angelegt_am": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Angelegt Am"
+          },
+          "gesendet_am": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gesendet Am"
+          },
+          "wartet": {
+            "type": "boolean",
+            "title": "Wartet"
+          },
+          "payload": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Payload"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "nr",
+          "schluessel",
+          "auftrag_id",
+          "erp_nr",
+          "art",
+          "status",
+          "versuche",
+          "naechster_versuch",
+          "letzter_fehler",
+          "erp_beleg",
+          "angelegt_am",
+          "gesendet_am",
+          "wartet",
+          "payload"
+        ],
+        "title": "RueckmeldungOut"
       },
       "RueckrufAnfrage": {
         "properties": {
@@ -9614,6 +10084,46 @@
           "ergebnis"
         ],
         "title": "ZeilenErgebnisOut"
+      },
+      "Zusammenfassung": {
+        "properties": {
+          "ziel": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ziel"
+          },
+          "offen": {
+            "type": "integer",
+            "title": "Offen"
+          },
+          "gesendet": {
+            "type": "integer",
+            "title": "Gesendet"
+          },
+          "fehler": {
+            "type": "integer",
+            "title": "Fehler"
+          },
+          "aufgegeben": {
+            "type": "integer",
+            "title": "Aufgegeben"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ziel",
+          "offen",
+          "gesendet",
+          "fehler",
+          "aufgegeben"
+        ],
+        "title": "Zusammenfassung"
       }
     },
     "securitySchemes": {

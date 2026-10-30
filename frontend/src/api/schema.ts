@@ -879,6 +879,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/erp-rueckmeldungen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rückmeldungen auflisten (neueste zuerst) */
+        get: operations["list_rueckmeldungen_api_v1_erp_rueckmeldungen_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/erp-rueckmeldungen/zusammenfassung": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Anzahl je Status */
+        get: operations["get_zusammenfassung_api_v1_erp_rueckmeldungen_zusammenfassung_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/erp-rueckmeldungen/{rueckmeldung_id}/erneut-senden": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Fehlgeschlagene Rückmeldung erneut senden */
+        post: operations["erneut_senden_api_v1_erp_rueckmeldungen__rueckmeldung_id__erneut_senden_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1743,6 +1794,17 @@ export interface components {
             /** Offset */
             offset: number;
         };
+        /** Page[RueckmeldungOut] */
+        Page_RueckmeldungOut_: {
+            /** Items */
+            items: components["schemas"]["RueckmeldungOut"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+        };
         /** ParetoEintragOut */
         ParetoEintragOut: {
             /** Grund Code */
@@ -1777,7 +1839,7 @@ export interface components {
          * Permission
          * @enum {string}
          */
-        Permission: "lesen" | "stammdaten.pflegen" | "rezeptur.freigeben" | "auftrag.planen" | "auftrag.importieren" | "auftrag.ausfuehren" | "charge.status_setzen" | "benutzer.verwalten";
+        Permission: "lesen" | "stammdaten.pflegen" | "rezeptur.freigeben" | "auftrag.planen" | "auftrag.importieren" | "auftrag.ausfuehren" | "charge.status_setzen" | "erp_rueckmeldung.senden" | "benutzer.verwalten";
         /** PersonalOut */
         PersonalOut: {
             /**
@@ -2056,6 +2118,62 @@ export interface components {
          * @enum {string}
          */
         Role: "admin" | "planer" | "werker" | "qualitaet" | "erp_import";
+        /**
+         * RueckmeldeArt
+         * @description Art einer ERP-Rückmeldung in der Outbox.
+         * @enum {string}
+         */
+        RueckmeldeArt: "menge" | "verbrauch" | "abschluss";
+        /**
+         * RueckmeldeStatus
+         * @enum {string}
+         */
+        RueckmeldeStatus: "offen" | "gesendet" | "fehler" | "aufgegeben";
+        /** RueckmeldungOut */
+        RueckmeldungOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Nr */
+            nr: number;
+            /** Schluessel */
+            schluessel: string;
+            /**
+             * Auftrag Id
+             * Format: uuid
+             */
+            auftrag_id: string;
+            /** Erp Nr */
+            erp_nr: string;
+            art: components["schemas"]["RueckmeldeArt"];
+            status: components["schemas"]["RueckmeldeStatus"];
+            /** Versuche */
+            versuche: number;
+            /**
+             * Naechster Versuch
+             * Format: date-time
+             */
+            naechster_versuch: string;
+            /** Letzter Fehler */
+            letzter_fehler: string | null;
+            /** Erp Beleg */
+            erp_beleg: string | null;
+            /**
+             * Angelegt Am
+             * Format: date-time
+             */
+            angelegt_am: string;
+            /** Gesendet Am */
+            gesendet_am: string | null;
+            /** Wartet */
+            wartet: boolean;
+            /** Payload */
+            payload: {
+                [key: string]: unknown;
+            };
+        };
         /** RueckrufAnfrage */
         RueckrufAnfrage: {
             /**
@@ -2415,6 +2533,19 @@ export interface components {
              * @default
              */
             meldung: string;
+        };
+        /** Zusammenfassung */
+        Zusammenfassung: {
+            /** Ziel */
+            ziel: string | null;
+            /** Offen */
+            offen: number;
+            /** Gesendet */
+            gesendet: number;
+            /** Fehler */
+            fehler: number;
+            /** Aufgegeben */
+            aufgegeben: number;
         };
     };
     responses: never;
@@ -6483,6 +6614,203 @@ export interface operations {
             };
             /** @description Nicht gefunden */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    list_rueckmeldungen_api_v1_erp_rueckmeldungen_get: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["RueckmeldeStatus"] | null;
+                art?: components["schemas"]["RueckmeldeArt"] | null;
+                /** @description ERP-Auftragsnr. */
+                suche?: string | null;
+                /** @description Max. Anzahl Einträge */
+                limit?: number;
+                /** @description Anzahl übersprungener Einträge */
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_RueckmeldungOut_"];
+                };
+            };
+            /** @description Nicht angemeldet */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Keine Berechtigung */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Nicht gefunden */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_zusammenfassung_api_v1_erp_rueckmeldungen_zusammenfassung_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Zusammenfassung"];
+                };
+            };
+            /** @description Nicht angemeldet */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Keine Berechtigung */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Nicht gefunden */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    erneut_senden_api_v1_erp_rueckmeldungen__rueckmeldung_id__erneut_senden_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rueckmeldung_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RueckmeldungOut"];
+                };
+            };
+            /** @description Nicht angemeldet */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Keine Berechtigung */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Nicht gefunden */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Konflikt */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Zwischenzeitlich geändert */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Ungültig */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description If-Match fehlt */
+            428: {
                 headers: {
                     [name: string]: unknown;
                 };
