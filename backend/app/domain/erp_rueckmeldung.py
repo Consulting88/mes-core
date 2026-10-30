@@ -107,3 +107,13 @@ def abschluss_payload(
         "stillstand_geplant_s": round(geplant),
         "stillstand_ungeplant_s": round(ungeplant),
     }
+
+
+@dataclass(frozen=True)
+class Zustellung:
+    """Was der ERP-Adapter zum Senden bekommt."""
+
+    schluessel: str
+    art: str
+    payload: dict[str, Any]
+    angelegt_am: datetime

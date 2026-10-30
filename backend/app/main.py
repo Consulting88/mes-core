@@ -37,8 +37,15 @@ from app.db.session import create_engine, create_sessionmaker, database_probe
 from app.domain.enums import Role
 from app.domain.permissions import Principal
 from app.events.mqtt import Bridge, event_schleife, mqtt_probe
-from app.integrations.erp import BEISPIEL_DATEI, AuftragsQuelle, SapMockQuelle
+from app.integrations.erp import (
+    BEISPIEL_DATEI,
+    AuftragsQuelle,
+    RueckmeldeZiel,
+    SapMockQuelle,
+    SapMockZiel,
+)
 from app.services import auftraege as auftrag_service
+from app.services import erp_rueckmeldung as rueckmeldung_service
 from app.services.common import Sessionmaker
 
 logger = logging.getLogger(__name__)
@@ -59,6 +66,39 @@ def build_erp_quelle(settings: Settings) -> AuftragsQuelle | None:
     return None
 
 
+ERP_RUECKMELDUNG = Principal(
+    subject="system:erp-rueckmeldung",
+    username="erp-rueckmeldung",
+    name="ERP-Rückmeldung",
+    roles=frozenset(),
+)
+
+
+def build_erp_ziel(settings: Settings) -> RueckmeldeZiel | None:
+    if settings.erp_adapter == "mock":
+        return SapMockZiel(settings.erp_mock_rueckmeldung_datei, settings.erp_mock_fehlerquote)
+    return None
+
+
+async def erp_rueckmelde_schleife(
+    sessionmaker: Sessionmaker, ziel: RueckmeldeZiel, settings: Settings
+) -> None:
+    """Stellt fällige Rückmeldungen zu; volle Durchgänge laufen ohne Pause weiter."""
+    while True:
+        try:
+            versucht = await rueckmeldung_service.zustellen(
+                sessionmaker,
+                ziel,
+                ERP_RUECKMELDUNG,
+                max_versuche=settings.erp_rueckmeldung_max_versuche,
+            )
+        except Exception:
+            logger.exception("ERP-Rückmeldung (%s): Durchgang fehlgeschlagen", ziel.name)
+            versucht = 0
+        if not versucht:
+            await asyncio.sleep(settings.erp_rueckmeldung_intervall_s)
+
+
 async def erp_abruf_schleife(
     sessionmaker: Sessionmaker, quelle: AuftragsQuelle, intervall_s: float
 ) -> None:
@@ -77,6 +117,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     logging.basicConfig(level=settings.log_level)
 
     erp_quelle = build_erp_quelle(settings)
+    erp_ziel = build_erp_ziel(settings)
     http = httpx.AsyncClient(timeout=5.0)
     token_verifier = TokenVerifier(
         JwksCache(settings.jwks_url, http, ttl_s=settings.jwks_cache_ttl_s),
@@ -100,6 +141,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     erp_abruf_schleife(
                         app.state.sessionmaker, erp_quelle, settings.erp_abruf_intervall_s
                     )
+                )
+            )
+        if erp_ziel is not None:
+            hintergrund.append(
+                asyncio.create_task(
+                    erp_rueckmelde_schleife(app.state.sessionmaker, erp_ziel, settings)
                 )
             )
         if settings.mqtt_bridge:
@@ -131,6 +178,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.token_verifier = token_verifier
     app.state.settings = settings
     app.state.erp_quelle = erp_quelle
+    app.state.erp_ziel = erp_ziel
     register_error_handlers(app)
     app.include_router(health.router)
     app.include_router(me.router)

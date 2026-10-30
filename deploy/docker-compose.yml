@@ -145,6 +145,8 @@ services:
       # ERP-Anbindung: keiner | mock (SAP-Beispieldaten). Abruf-Intervall leer = nur per Knopf.
       MES_ERP_ADAPTER: ${MES_ERP_ADAPTER:-keiner}
       MES_ERP_ABRUF_INTERVALL_S: ${MES_ERP_ABRUF_INTERVALL_S:-}
+      # Rückmeldungen: SAP-Mock mit simulierten Ausfällen (0 … 1) zum Vorführen der Wiederholung.
+      MES_ERP_MOCK_FEHLERQUOTE: ${MES_ERP_MOCK_FEHLERQUOTE:-0}
       # Werkszeitzone und Schichtmodell für die OEE (leer = Europe/Berlin, Früh/Spät/Nacht).
       MES_ZEITZONE: ${MES_ZEITZONE:-}
       MES_SCHICHTEN: ${MES_SCHICHTEN:-}

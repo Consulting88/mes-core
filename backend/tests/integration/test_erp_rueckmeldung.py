@@ -2,18 +2,30 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """ERP-Rückmeldung: Outbox-Einträge entstehen in der Transaktion der Buchung."""
 
+import asyncio
 import uuid
 from typing import Any
 
 from httpx import AsyncClient
-from sqlalchemy import select
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.db.models import ErpRueckmeldung
+from app.db.models import ErpRueckmeldung, Event
+from app.domain.erp_rueckmeldung import Zustellung
+from app.domain.permissions import Principal
+from app.services.erp_rueckmeldung import zustellen
 from tests.auth_helpers import TestIdp
-from tests.integration.api_helpers import create_material, ok, problem
+from tests.integration.api_helpers import create_linie, create_material, ok, problem
 from tests.integration.conftest import as_role
-from tests.integration.test_api_ausfuehrung import AUFTRAEGE, _grund, _starten, _v, _werker
+from tests.integration.test_api_ausfuehrung import (
+    AUFTRAEGE,
+    _freigegebener_auftrag,
+    _grund,
+    _material_mit_rezeptur,
+    _starten,
+    _v,
+    _werker,
+)
 from tests.integration.test_api_ausfuehrung import setup as setup
 from tests.integration.test_api_chargen import (
     freigeben,
@@ -122,3 +134,120 @@ async def test_consumption_is_queued_with_material_and_lot(
         "menge": "30",
         "einheit": rohstoff["einheit"],
     }
+
+
+class FakeZiel:
+    """Schlägt für Schlüssel in ``stoerung`` fehl und protokolliert jeden Versuch."""
+
+    name = "Fake"
+
+    def __init__(self, verzoegerung: float = 0.0) -> None:
+        self.stoerung: set[str] = set()
+        self.versuche: list[str] = []
+        self._verzoegerung = verzoegerung
+
+    async def senden(self, zustellung: Zustellung) -> str:
+        self.versuche.append(zustellung.schluessel)
+        await asyncio.sleep(self._verzoegerung)
+        if zustellung.schluessel in self.stoerung:
+            raise ConnectionError("ERP nicht erreichbar")
+        return f"B-{zustellung.schluessel[:8]}"
+
+
+SYSTEM = Principal(subject="system:test", username="erp-test", name="Test", roles=frozenset())
+
+
+async def _alles_zustellen(sm: Sm, ziel: FakeZiel, max_versuche: int = 3) -> None:
+    while await zustellen(sm, ziel, SYSTEM, max_versuche=max_versuche):
+        pass
+
+
+async def _jetzt_faellig(sm: Sm, schluessel: str, **werte: Any) -> None:
+    async with sm() as session, session.begin():
+        await session.execute(
+            update(ErpRueckmeldung)
+            .where(ErpRueckmeldung.schluessel == schluessel)
+            .values(naechster_versuch=func.now(), **werte)
+        )
+
+
+async def _zwei_buchungen(api: AsyncClient, idp: TestIdp, setup: dict[str, Any]) -> tuple[str, str]:
+    await _starten(api, idp, setup["auftrag"])
+    url = f"{AUFTRAEGE}/{setup['auftrag']['id']}/buchungen"
+    a, b = str(uuid.uuid4()), str(uuid.uuid4())
+    for schluessel in (a, b):
+        ok(await api.post(url, json={"id": schluessel, "menge": "5"}, headers=_werker(idp)))
+    return a, b
+
+
+async def test_worker_retries_with_backoff_keeps_order_and_gives_up(
+    api: AsyncClient, idp: TestIdp, setup: dict[str, Any], sessionmaker: Sm
+) -> None:
+    sm = sessionmaker
+    a, b = await _zwei_buchungen(api, idp, setup)
+    ziel = FakeZiel()
+    ziel.stoerung.add(a)
+
+    await _alles_zustellen(sm, ziel)
+    erster, zweiter = await _outbox(sm, setup["auftrag"]["id"])
+    assert (erster.status, erster.versuche, zweiter.status) == ("fehler", 1, "offen")
+    assert erster.letzter_fehler == "ConnectionError: ERP nicht erreichbar"
+    assert erster.naechster_versuch > erster.angelegt_am, "Backoff verschiebt den Versuch"
+    assert b not in ziel.versuche, "die spätere Buchung überholt nicht"
+
+    # Bis zum Höchstwert wiederholen → aufgegeben, mit Domain-Event
+    for _ in range(2):
+        await _jetzt_faellig(sm, a)
+        await _alles_zustellen(sm, ziel)
+    erster, zweiter = await _outbox(sm, setup["auftrag"]["id"])
+    assert (erster.status, erster.versuche, zweiter.status) == ("aufgegeben", 3, "offen")
+    async with sm() as session:
+        typen = list(
+            await session.scalars(
+                select(Event.typ).where(Event.job_order_id == uuid.UUID(setup["auftrag"]["id"]))
+            )
+        )
+    assert "erp_rueckmeldung.aufgegeben" in typen
+
+    # Aufgegebene bleiben liegen, bis sie manuell zurückgesetzt werden
+    await _jetzt_faellig(sm, a)
+    await _alles_zustellen(sm, ziel)
+    assert ziel.versuche.count(a) == 3
+
+    ziel.stoerung.clear()
+    await _jetzt_faellig(sm, a, status="offen", versuche=0)
+    await _alles_zustellen(sm, ziel)
+    erster, zweiter = await _outbox(sm, setup["auftrag"]["id"])
+    assert (erster.status, erster.erp_beleg, erster.letzter_fehler) == (
+        "gesendet",
+        f"B-{a[:8]}",
+        None,
+    )
+    assert erster.gesendet_am is not None
+    assert (zweiter.status, zweiter.versuche) == ("gesendet", 1)
+    assert [s for s in ziel.versuche if s in (a, b)] == [a, a, a, a, b]
+
+
+async def test_parallel_workers_send_each_entry_once(
+    api: AsyncClient, idp: TestIdp, sessionmaker: Sm
+) -> None:
+    # Je Auftrag eine Buchung, damit beide Worker etwas zu tun haben.
+    schluessel = []
+    for _ in range(3):
+        material = await _material_mit_rezeptur(api, idp)
+        auftrag = await _freigegebener_auftrag(api, idp, material, await create_linie(api, idp))
+        await _starten(api, idp, auftrag)
+        s = str(uuid.uuid4())
+        ok(
+            await api.post(
+                f"{AUFTRAEGE}/{auftrag['id']}/buchungen",
+                json={"id": s, "menge": "1"},
+                headers=_werker(idp),
+            )
+        )
+        schluessel.append(s)
+    ziel = FakeZiel(verzoegerung=0.1)
+
+    await asyncio.gather(*(_alles_zustellen(sessionmaker, ziel) for _ in range(3)))
+
+    assert sorted(s for s in ziel.versuche if s in schluessel) == sorted(schluessel)

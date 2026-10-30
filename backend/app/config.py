@@ -121,6 +121,14 @@ class Settings(DatabaseSettings):
     """SAP-Arbeitsplatz → UNS-Pfad der Linie, z. B. {"MISCH01": "werk1/mischerei/linie1"}."""
     erp_abruf_intervall_s: float | None = None
     """Automatischer Abruf; ``None`` = nur per Knopf/API."""
+    erp_rueckmeldung_intervall_s: float = 5.0
+    """Wie oft die Outbox auf fällige Rückmeldungen geprüft wird."""
+    erp_rueckmeldung_max_versuche: int = Field(10, ge=1)
+    """Danach gilt eine Rückmeldung als aufgegeben (nur noch manuell erneut senden)."""
+    erp_mock_rueckmeldung_datei: Path | None = None
+    """SAP-Mock: gesendete Belege als JSONL; ``None`` = nur im Speicher."""
+    erp_mock_fehlerquote: float = Field(0.0, ge=0.0, le=1.0)
+    """SAP-Mock: Anteil simulierter Ausfälle."""
 
     @field_validator("zeitzone")
     @classmethod
