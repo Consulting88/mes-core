@@ -1,0 +1,308 @@
+# SPDX-FileCopyrightText: 2026 Tedex
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""Werkerterminal: Aufträge der Linie, Starten/Unterbrechen/Beenden, Quittieren, Buchen."""
+
+import uuid
+from datetime import datetime
+from decimal import Decimal
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Path, Response
+from pydantic import BaseModel, ConfigDict, Field
+
+from app.api.auftraege import AuftragOut, _auftrag
+from app.api.common import READ_RESPONSES, WRITE_RESPONSES, IfMatch, Menge, set_etag
+from app.api.deps import Sessionmaker
+from app.api.rezepturen import SollparameterSchema
+from app.api.security import require
+from app.domain.permissions import Permission, Principal
+from app.services import ausfuehrung as service
+
+router = APIRouter(tags=["werkerterminal"])
+
+Leser = Annotated[Principal, Depends(require(Permission.LESEN))]
+Werker = Annotated[Principal, Depends(require(Permission.AUFTRAG_AUSFUEHREN))]
+Kommentar = Annotated[str, Field(max_length=2000)]
+
+
+# ---------- Schemas ----------
+
+
+class QuittungOut(BaseModel):
+    quittiert_am: datetime
+    benutzer: str
+    istwerte: dict[str, str]
+    abweichung: bool
+    kommentar: str
+
+
+class SchrittOut(BaseModel):
+    nr: int
+    bezeichnung: str
+    anweisung: str
+    quittierpflicht: bool
+    sollparameter: list[SollparameterSchema]
+    quittung: QuittungOut | None
+
+
+class BuchungOut(BaseModel):
+    id: uuid.UUID
+    zeitpunkt: datetime
+    benutzer: str
+    menge: Menge
+    ausschuss: Menge
+    kommentar: str
+
+
+class StillstandOut(BaseModel):
+    id: uuid.UUID
+    grund_code: str
+    grund_bezeichnung: str
+    geplant: bool
+    beginn: datetime
+    ende: datetime | None
+    benutzer: str
+    kommentar: str
+
+
+class AusfuehrungOut(BaseModel):
+    auftrag: AuftragOut
+    start: datetime | None
+    ende: datetime | None
+    istmenge: Menge
+    ausschuss: Menge
+    schritte: list[SchrittOut]
+    offene_pflichtschritte: list[int]
+    buchungen: list[BuchungOut]
+    stillstaende: list[StillstandOut]
+
+
+class StartenAnfrage(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    equipment_id: uuid.UUID | None = Field(
+        None, description="Linie des Terminals – nötig, wenn der Auftrag noch keine Linie hat"
+    )
+
+
+class UnterbrechenAnfrage(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    grund_id: uuid.UUID
+    kommentar: Kommentar = ""
+
+
+class QuittierenAnfrage(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    istwerte: dict[str, Menge] = Field(
+        default_factory=dict, examples=[{"Dauer": "12.5", "Drehzahl": "42"}]
+    )
+    kommentar: Kommentar = Field(
+        "", description="Pflicht, wenn ein Istwert außerhalb der Toleranz liegt"
+    )
+
+
+class BuchungAnfrage(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    id: uuid.UUID = Field(description="Vom Terminal erzeugt – schützt vor Doppelbuchungen")
+    menge: Menge = Field(Decimal(0), examples=["120"])
+    ausschuss: Menge = Field(Decimal(0), examples=["2"])
+    kommentar: Kommentar = Field("", description="Pflicht bei Korrekturen (negative Werte)")
+
+
+def _out(a: service.Ausfuehrung, response: Response) -> AusfuehrungOut:
+    set_etag(response, a.uebersicht.auftrag.version)
+    r = a.rueckmeldung
+    return AusfuehrungOut(
+        auftrag=_auftrag(a.uebersicht),
+        start=r.start if r else None,
+        ende=r.ende if r else None,
+        istmenge=r.istmenge if r else Decimal(0),
+        ausschuss=r.ausschuss if r else Decimal(0),
+        schritte=[
+            SchrittOut(
+                nr=s.segment.reihenfolge,
+                bezeichnung=s.segment.bezeichnung,
+                anweisung=s.segment.anweisung,
+                quittierpflicht=s.segment.quittierpflicht,
+                sollparameter=[
+                    SollparameterSchema(
+                        name=p.name,
+                        sollwert=p.sollwert,
+                        einheit=p.einheit,
+                        toleranz_min=p.toleranz_min,
+                        toleranz_max=p.toleranz_max,
+                    )
+                    for p in s.sollparameter
+                ],
+                quittung=QuittungOut(
+                    quittiert_am=s.quittung.quittiert_am,
+                    benutzer=s.quittung.benutzer,
+                    istwerte={k: str(v) for k, v in s.quittung.istwerte.items()},
+                    abweichung=s.quittung.abweichung,
+                    kommentar=s.quittung.kommentar,
+                )
+                if s.quittung
+                else None,
+            )
+            for s in a.schritte
+        ],
+        offene_pflichtschritte=a.offene_pflichtschritte,
+        buchungen=[
+            BuchungOut(
+                id=b.id,
+                zeitpunkt=b.zeitpunkt,
+                benutzer=b.benutzer,
+                menge=b.menge,
+                ausschuss=b.ausschuss,
+                kommentar=b.kommentar,
+            )
+            for b in a.buchungen
+        ],
+        stillstaende=[
+            StillstandOut(
+                id=s.stillstand.id,
+                grund_code=s.grund.code,
+                grund_bezeichnung=s.grund.bezeichnung,
+                geplant=s.grund.geplant,
+                beginn=s.stillstand.beginn,
+                ende=s.stillstand.ende,
+                benutzer=s.stillstand.benutzer,
+                kommentar=s.stillstand.kommentar,
+            )
+            for s in a.stillstaende
+        ],
+    )
+
+
+AuftragId = Annotated[uuid.UUID, Path(description="ID des Auftrags")]
+
+
+# ---------- Endpunkte ----------
+
+
+@router.get(
+    "/api/v1/terminal/linien/{equipment_id}/auftraege",
+    summary="Aufträge für das Terminal einer Linie",
+    description="Aktive Aufträge zuerst, dann freigegebene (auch ohne Linie) nach Termin.",
+    responses=READ_RESPONSES,
+)
+async def auftraege_der_linie(
+    equipment_id: uuid.UUID, _: Werker, sessionmaker: Sessionmaker
+) -> list[AuftragOut]:
+    return [_auftrag(u) for u in await service.auftraege_der_linie(sessionmaker, equipment_id)]
+
+
+@router.get(
+    "/api/v1/auftraege/{auftrag_id}/ausfuehrung",
+    summary="Ausführungsstand: Schritte, Mengen, Stillstände",
+    responses=READ_RESPONSES,
+)
+async def ausfuehrung(
+    auftrag_id: AuftragId, _: Leser, sessionmaker: Sessionmaker, response: Response
+) -> AusfuehrungOut:
+    return _out(await service.ausfuehrung(sessionmaker, auftrag_id), response)
+
+
+@router.post(
+    "/api/v1/auftraege/{auftrag_id}/starten", summary="Auftrag starten", responses=WRITE_RESPONSES
+)
+async def starten(
+    auftrag_id: AuftragId,
+    body: StartenAnfrage,
+    principal: Werker,
+    version: IfMatch,
+    sessionmaker: Sessionmaker,
+    response: Response,
+) -> AusfuehrungOut:
+    a = await service.starten(sessionmaker, principal, auftrag_id, version, body.equipment_id)
+    return _out(a, response)
+
+
+@router.post(
+    "/api/v1/auftraege/{auftrag_id}/unterbrechen",
+    summary="Auftrag mit Stillstandsgrund unterbrechen",
+    responses=WRITE_RESPONSES,
+)
+async def unterbrechen(
+    auftrag_id: AuftragId,
+    body: UnterbrechenAnfrage,
+    principal: Werker,
+    version: IfMatch,
+    sessionmaker: Sessionmaker,
+    response: Response,
+) -> AusfuehrungOut:
+    a = await service.unterbrechen(
+        sessionmaker, principal, auftrag_id, version, body.grund_id, body.kommentar
+    )
+    return _out(a, response)
+
+
+@router.post(
+    "/api/v1/auftraege/{auftrag_id}/fortsetzen",
+    summary="Unterbrochenen Auftrag fortsetzen",
+    responses=WRITE_RESPONSES,
+)
+async def fortsetzen(
+    auftrag_id: AuftragId,
+    principal: Werker,
+    version: IfMatch,
+    sessionmaker: Sessionmaker,
+    response: Response,
+) -> AusfuehrungOut:
+    return _out(await service.fortsetzen(sessionmaker, principal, auftrag_id, version), response)
+
+
+@router.post(
+    "/api/v1/auftraege/{auftrag_id}/beenden",
+    summary="Auftrag beenden (alle Pflichtschritte quittiert)",
+    responses=WRITE_RESPONSES,
+)
+async def beenden(
+    auftrag_id: AuftragId,
+    principal: Werker,
+    version: IfMatch,
+    sessionmaker: Sessionmaker,
+    response: Response,
+) -> AusfuehrungOut:
+    return _out(await service.beenden(sessionmaker, principal, auftrag_id, version), response)
+
+
+@router.post(
+    "/api/v1/auftraege/{auftrag_id}/schritte/{nr}/quittieren",
+    summary="Arbeitsschritt quittieren (mit Istwerten)",
+    responses=WRITE_RESPONSES,
+)
+async def quittieren(
+    auftrag_id: AuftragId,
+    nr: Annotated[int, Path(ge=1, description="Schrittnummer")],
+    body: QuittierenAnfrage,
+    principal: Werker,
+    sessionmaker: Sessionmaker,
+    response: Response,
+) -> AusfuehrungOut:
+    a = await service.quittieren(
+        sessionmaker, principal, auftrag_id, nr, body.istwerte, body.kommentar
+    )
+    return _out(a, response)
+
+
+@router.post(
+    "/api/v1/auftraege/{auftrag_id}/buchungen",
+    summary="Gutmenge und Ausschuss buchen",
+    description="Idempotent über die Buchungs-ID: Wiederholungen buchen nicht doppelt.",
+    responses=WRITE_RESPONSES,
+)
+async def buchen(
+    auftrag_id: AuftragId,
+    body: BuchungAnfrage,
+    principal: Werker,
+    sessionmaker: Sessionmaker,
+    response: Response,
+) -> AusfuehrungOut:
+    a = await service.buchen(
+        sessionmaker, principal, auftrag_id, body.id, body.menge, body.ausschuss, body.kommentar
+    )
+    return _out(a, response)

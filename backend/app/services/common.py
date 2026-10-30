@@ -31,6 +31,10 @@ CONSTRAINT_MESSAGES: Mapping[str, str] = {
         "Für dieses Material ist bereits eine Version freigegeben"
     ),
     "uq_operations_definition_material_id_version_nr": "Diese Versionsnummer ist bereits vergeben",
+    "uq_job_order_aktiv_je_linie": "An dieser Linie ist bereits ein Auftrag aktiv",
+    "uq_stillstand_offen_je_linie": "An dieser Linie ist bereits ein Stillstand offen",
+    "uq_stillstandsgrund_code": "Diesen Code gibt es bereits",
+    "uq_schritt_quittung_job_order_id_segment_id": "Dieser Schritt ist bereits quittiert",
 }
 
 

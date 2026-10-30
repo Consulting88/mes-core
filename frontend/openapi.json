@@ -2111,6 +2111,334 @@
         }
       }
     },
+    "/api/v1/stillstandsgruende": {
+      "get": {
+        "tags": [
+          "stammdaten: stillstandsgründe"
+        ],
+        "summary": "Stillstandsgründe",
+        "operationId": "list_gruende_api_v1_stillstandsgruende_get",
+        "security": [
+          {
+            "keycloak": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "aktiv",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Aktiv"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/GrundOut"
+                  },
+                  "title": "Response List Gruende Api V1 Stillstandsgruende Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "stammdaten: stillstandsgründe"
+        ],
+        "summary": "Stillstandsgrund anlegen",
+        "operationId": "create_grund_api_v1_stillstandsgruende_post",
+        "security": [
+          {
+            "keycloak": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GrundCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GrundOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Konflikt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Zwischenzeitlich geändert",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ungültig",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "If-Match fehlt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/stillstandsgruende/{grund_id}": {
+      "patch": {
+        "tags": [
+          "stammdaten: stillstandsgründe"
+        ],
+        "summary": "Stillstandsgrund ändern oder deaktivieren",
+        "operationId": "update_grund_api_v1_stillstandsgruende__grund_id__patch",
+        "security": [
+          {
+            "keycloak": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "grund_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Grund Id"
+            }
+          },
+          {
+            "name": "if-match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "ETag aus dem letzten Lesen – schützt vor Überschreiben",
+              "title": "If-Match"
+            },
+            "description": "ETag aus dem letzten Lesen – schützt vor Überschreiben"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GrundUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GrundOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Konflikt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Zwischenzeitlich geändert",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ungültig",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "If-Match fehlt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/auftraege/import": {
       "post": {
         "tags": [
@@ -3088,6 +3416,954 @@
           }
         }
       }
+    },
+    "/api/v1/terminal/linien/{equipment_id}/auftraege": {
+      "get": {
+        "tags": [
+          "werkerterminal"
+        ],
+        "summary": "Aufträge für das Terminal einer Linie",
+        "description": "Aktive Aufträge zuerst, dann freigegebene (auch ohne Linie) nach Termin.",
+        "operationId": "auftraege_der_linie_api_v1_terminal_linien__equipment_id__auftraege_get",
+        "security": [
+          {
+            "keycloak": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "equipment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Equipment Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AuftragOut"
+                  },
+                  "title": "Response Auftraege Der Linie Api V1 Terminal Linien  Equipment Id  Auftraege Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auftraege/{auftrag_id}/ausfuehrung": {
+      "get": {
+        "tags": [
+          "werkerterminal"
+        ],
+        "summary": "Ausführungsstand: Schritte, Mengen, Stillstände",
+        "operationId": "ausfuehrung_api_v1_auftraege__auftrag_id__ausfuehrung_get",
+        "security": [
+          {
+            "keycloak": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "auftrag_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "ID des Auftrags",
+              "title": "Auftrag Id"
+            },
+            "description": "ID des Auftrags"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AusfuehrungOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auftraege/{auftrag_id}/starten": {
+      "post": {
+        "tags": [
+          "werkerterminal"
+        ],
+        "summary": "Auftrag starten",
+        "operationId": "starten_api_v1_auftraege__auftrag_id__starten_post",
+        "security": [
+          {
+            "keycloak": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "auftrag_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "ID des Auftrags",
+              "title": "Auftrag Id"
+            },
+            "description": "ID des Auftrags"
+          },
+          {
+            "name": "if-match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "ETag aus dem letzten Lesen – schützt vor Überschreiben",
+              "title": "If-Match"
+            },
+            "description": "ETag aus dem letzten Lesen – schützt vor Überschreiben"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartenAnfrage"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AusfuehrungOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Konflikt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Zwischenzeitlich geändert",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ungültig",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "If-Match fehlt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auftraege/{auftrag_id}/unterbrechen": {
+      "post": {
+        "tags": [
+          "werkerterminal"
+        ],
+        "summary": "Auftrag mit Stillstandsgrund unterbrechen",
+        "operationId": "unterbrechen_api_v1_auftraege__auftrag_id__unterbrechen_post",
+        "security": [
+          {
+            "keycloak": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "auftrag_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "ID des Auftrags",
+              "title": "Auftrag Id"
+            },
+            "description": "ID des Auftrags"
+          },
+          {
+            "name": "if-match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "ETag aus dem letzten Lesen – schützt vor Überschreiben",
+              "title": "If-Match"
+            },
+            "description": "ETag aus dem letzten Lesen – schützt vor Überschreiben"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UnterbrechenAnfrage"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AusfuehrungOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Konflikt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Zwischenzeitlich geändert",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ungültig",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "If-Match fehlt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auftraege/{auftrag_id}/fortsetzen": {
+      "post": {
+        "tags": [
+          "werkerterminal"
+        ],
+        "summary": "Unterbrochenen Auftrag fortsetzen",
+        "operationId": "fortsetzen_api_v1_auftraege__auftrag_id__fortsetzen_post",
+        "security": [
+          {
+            "keycloak": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "auftrag_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "ID des Auftrags",
+              "title": "Auftrag Id"
+            },
+            "description": "ID des Auftrags"
+          },
+          {
+            "name": "if-match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "ETag aus dem letzten Lesen – schützt vor Überschreiben",
+              "title": "If-Match"
+            },
+            "description": "ETag aus dem letzten Lesen – schützt vor Überschreiben"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AusfuehrungOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Konflikt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Zwischenzeitlich geändert",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ungültig",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "If-Match fehlt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auftraege/{auftrag_id}/beenden": {
+      "post": {
+        "tags": [
+          "werkerterminal"
+        ],
+        "summary": "Auftrag beenden (alle Pflichtschritte quittiert)",
+        "operationId": "beenden_api_v1_auftraege__auftrag_id__beenden_post",
+        "security": [
+          {
+            "keycloak": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "auftrag_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "ID des Auftrags",
+              "title": "Auftrag Id"
+            },
+            "description": "ID des Auftrags"
+          },
+          {
+            "name": "if-match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "ETag aus dem letzten Lesen – schützt vor Überschreiben",
+              "title": "If-Match"
+            },
+            "description": "ETag aus dem letzten Lesen – schützt vor Überschreiben"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AusfuehrungOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Konflikt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Zwischenzeitlich geändert",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ungültig",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "If-Match fehlt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auftraege/{auftrag_id}/schritte/{nr}/quittieren": {
+      "post": {
+        "tags": [
+          "werkerterminal"
+        ],
+        "summary": "Arbeitsschritt quittieren (mit Istwerten)",
+        "operationId": "quittieren_api_v1_auftraege__auftrag_id__schritte__nr__quittieren_post",
+        "security": [
+          {
+            "keycloak": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "auftrag_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "ID des Auftrags",
+              "title": "Auftrag Id"
+            },
+            "description": "ID des Auftrags"
+          },
+          {
+            "name": "nr",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Schrittnummer",
+              "title": "Nr"
+            },
+            "description": "Schrittnummer"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuittierenAnfrage"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AusfuehrungOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Konflikt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Zwischenzeitlich geändert",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ungültig",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "If-Match fehlt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auftraege/{auftrag_id}/buchungen": {
+      "post": {
+        "tags": [
+          "werkerterminal"
+        ],
+        "summary": "Gutmenge und Ausschuss buchen",
+        "description": "Idempotent über die Buchungs-ID: Wiederholungen buchen nicht doppelt.",
+        "operationId": "buchen_api_v1_auftraege__auftrag_id__buchungen_post",
+        "security": [
+          {
+            "keycloak": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "auftrag_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "ID des Auftrags",
+              "title": "Auftrag Id"
+            },
+            "description": "ID des Auftrags"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BuchungAnfrage"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AusfuehrungOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Konflikt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Zwischenzeitlich geändert",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ungültig",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "If-Match fehlt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -3204,6 +4480,88 @@
         ],
         "title": "AuftragOut"
       },
+      "AusfuehrungOut": {
+        "properties": {
+          "auftrag": {
+            "$ref": "#/components/schemas/AuftragOut"
+          },
+          "start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start"
+          },
+          "ende": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ende"
+          },
+          "istmenge": {
+            "type": "string",
+            "title": "Istmenge",
+            "description": "Dezimalzahl als String, z. B. \"50.25\" – ohne Rundungsfehler"
+          },
+          "ausschuss": {
+            "type": "string",
+            "title": "Ausschuss",
+            "description": "Dezimalzahl als String, z. B. \"50.25\" – ohne Rundungsfehler"
+          },
+          "schritte": {
+            "items": {
+              "$ref": "#/components/schemas/SchrittOut"
+            },
+            "type": "array",
+            "title": "Schritte"
+          },
+          "offene_pflichtschritte": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Offene Pflichtschritte"
+          },
+          "buchungen": {
+            "items": {
+              "$ref": "#/components/schemas/BuchungOut"
+            },
+            "type": "array",
+            "title": "Buchungen"
+          },
+          "stillstaende": {
+            "items": {
+              "$ref": "#/components/schemas/StillstandOut"
+            },
+            "type": "array",
+            "title": "Stillstaende"
+          }
+        },
+        "type": "object",
+        "required": [
+          "auftrag",
+          "start",
+          "ende",
+          "istmenge",
+          "ausschuss",
+          "schritte",
+          "offene_pflichtschritte",
+          "buchungen",
+          "stillstaende"
+        ],
+        "title": "AusfuehrungOut"
+      },
       "Body_import_csv_api_v1_auftraege_import_csv_post": {
         "properties": {
           "datei": {
@@ -3217,6 +4575,103 @@
           "datei"
         ],
         "title": "Body_import_csv_api_v1_auftraege_import_csv_post"
+      },
+      "BuchungAnfrage": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id",
+            "description": "Vom Terminal erzeugt – schützt vor Doppelbuchungen"
+          },
+          "menge": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Menge",
+            "description": "Dezimalzahl als String, z. B. \"50.25\" – ohne Rundungsfehler",
+            "default": "0",
+            "examples": [
+              "120"
+            ]
+          },
+          "ausschuss": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Ausschuss",
+            "description": "Dezimalzahl als String, z. B. \"50.25\" – ohne Rundungsfehler",
+            "default": "0",
+            "examples": [
+              "2"
+            ]
+          },
+          "kommentar": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Kommentar",
+            "description": "Pflicht bei Korrekturen (negative Werte)",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "title": "BuchungAnfrage"
+      },
+      "BuchungOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "zeitpunkt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Zeitpunkt"
+          },
+          "benutzer": {
+            "type": "string",
+            "title": "Benutzer"
+          },
+          "menge": {
+            "type": "string",
+            "title": "Menge",
+            "description": "Dezimalzahl als String, z. B. \"50.25\" – ohne Rundungsfehler"
+          },
+          "ausschuss": {
+            "type": "string",
+            "title": "Ausschuss",
+            "description": "Dezimalzahl als String, z. B. \"50.25\" – ohne Rundungsfehler"
+          },
+          "kommentar": {
+            "type": "string",
+            "title": "Kommentar"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "zeitpunkt",
+          "benutzer",
+          "menge",
+          "ausschuss",
+          "kommentar"
+        ],
+        "title": "BuchungOut"
       },
       "EquipmentCreate": {
         "properties": {
@@ -3429,6 +4884,123 @@
           "meldung"
         ],
         "title": "FieldError"
+      },
+      "GrundCreate": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1,
+            "pattern": "^[A-Z0-9_]+$",
+            "title": "Code",
+            "examples": [
+              "MATERIAL"
+            ]
+          },
+          "bezeichnung": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Bezeichnung",
+            "examples": [
+              "Materialmangel"
+            ]
+          },
+          "geplant": {
+            "type": "boolean",
+            "title": "Geplant",
+            "description": "Geplant (z. B. Pause) zählt nicht gegen die OEE",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "bezeichnung"
+        ],
+        "title": "GrundCreate"
+      },
+      "GrundOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "bezeichnung": {
+            "type": "string",
+            "title": "Bezeichnung"
+          },
+          "geplant": {
+            "type": "boolean",
+            "title": "Geplant"
+          },
+          "aktiv": {
+            "type": "boolean",
+            "title": "Aktiv"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "bezeichnung",
+          "geplant",
+          "aktiv",
+          "version"
+        ],
+        "title": "GrundOut"
+      },
+      "GrundUpdate": {
+        "properties": {
+          "bezeichnung": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bezeichnung"
+          },
+          "geplant": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Geplant"
+          },
+          "aktiv": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Aktiv"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "GrundUpdate"
       },
       "HTTPValidationError": {
         "properties": {
@@ -4306,6 +5878,78 @@
         ],
         "title": "ProblemDetails"
       },
+      "QuittierenAnfrage": {
+        "properties": {
+          "istwerte": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                }
+              ],
+              "description": "Dezimalzahl als String, z. B. \"50.25\" – ohne Rundungsfehler"
+            },
+            "type": "object",
+            "title": "Istwerte",
+            "examples": [
+              {
+                "Dauer": "12.5",
+                "Drehzahl": "42"
+              }
+            ]
+          },
+          "kommentar": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Kommentar",
+            "description": "Pflicht, wenn ein Istwert außerhalb der Toleranz liegt",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "QuittierenAnfrage"
+      },
+      "QuittungOut": {
+        "properties": {
+          "quittiert_am": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Quittiert Am"
+          },
+          "benutzer": {
+            "type": "string",
+            "title": "Benutzer"
+          },
+          "istwerte": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Istwerte"
+          },
+          "abweichung": {
+            "type": "boolean",
+            "title": "Abweichung"
+          },
+          "kommentar": {
+            "type": "string",
+            "title": "Kommentar"
+          }
+        },
+        "type": "object",
+        "required": [
+          "quittiert_am",
+          "benutzer",
+          "istwerte",
+          "abweichung",
+          "kommentar"
+        ],
+        "title": "QuittungOut"
+      },
       "RezepturCreate": {
         "properties": {
           "material_id": {
@@ -4496,6 +6140,53 @@
           "erp_import"
         ],
         "title": "Role"
+      },
+      "SchrittOut": {
+        "properties": {
+          "nr": {
+            "type": "integer",
+            "title": "Nr"
+          },
+          "bezeichnung": {
+            "type": "string",
+            "title": "Bezeichnung"
+          },
+          "anweisung": {
+            "type": "string",
+            "title": "Anweisung"
+          },
+          "quittierpflicht": {
+            "type": "boolean",
+            "title": "Quittierpflicht"
+          },
+          "sollparameter": {
+            "items": {
+              "$ref": "#/components/schemas/SollparameterSchema-Output"
+            },
+            "type": "array",
+            "title": "Sollparameter"
+          },
+          "quittung": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/QuittungOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "nr",
+          "bezeichnung",
+          "anweisung",
+          "quittierpflicht",
+          "sollparameter",
+          "quittung"
+        ],
+        "title": "SchrittOut"
       },
       "SchrittSchema-Input": {
         "properties": {
@@ -4729,6 +6420,105 @@
           "einheit"
         ],
         "title": "SollparameterSchema"
+      },
+      "StartenAnfrage": {
+        "properties": {
+          "equipment_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Equipment Id",
+            "description": "Linie des Terminals – nötig, wenn der Auftrag noch keine Linie hat"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "StartenAnfrage"
+      },
+      "StillstandOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "grund_code": {
+            "type": "string",
+            "title": "Grund Code"
+          },
+          "grund_bezeichnung": {
+            "type": "string",
+            "title": "Grund Bezeichnung"
+          },
+          "geplant": {
+            "type": "boolean",
+            "title": "Geplant"
+          },
+          "beginn": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Beginn"
+          },
+          "ende": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ende"
+          },
+          "benutzer": {
+            "type": "string",
+            "title": "Benutzer"
+          },
+          "kommentar": {
+            "type": "string",
+            "title": "Kommentar"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "grund_code",
+          "grund_bezeichnung",
+          "geplant",
+          "beginn",
+          "ende",
+          "benutzer",
+          "kommentar"
+        ],
+        "title": "StillstandOut"
+      },
+      "UnterbrechenAnfrage": {
+        "properties": {
+          "grund_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Grund Id"
+          },
+          "kommentar": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Kommentar",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "grund_id"
+        ],
+        "title": "UnterbrechenAnfrage"
       },
       "ValidationError": {
         "properties": {

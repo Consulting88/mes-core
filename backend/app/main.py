@@ -15,7 +15,17 @@ import httpx
 from fastapi import FastAPI
 
 from app import __version__
-from app.api import auftraege, equipment, health, materialien, me, personal, rezepturen
+from app.api import (
+    auftraege,
+    ausfuehrung,
+    equipment,
+    health,
+    materialien,
+    me,
+    personal,
+    rezepturen,
+    stillstandsgruende,
+)
 from app.api.errors import register_error_handlers
 from app.api.security import configure_oauth2_urls
 from app.auth.oidc import JwksCache, TokenVerifier
@@ -114,6 +124,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     register_error_handlers(app)
     app.include_router(health.router)
     app.include_router(me.router)
-    for modul in (materialien, equipment, rezepturen, personal, auftraege):
+    for modul in (
+        materialien,
+        equipment,
+        rezepturen,
+        personal,
+        stillstandsgruende,
+        auftraege,
+        ausfuehrung,
+    ):
         app.include_router(modul.router)
     return app

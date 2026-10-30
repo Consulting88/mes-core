@@ -277,6 +277,41 @@ export interface paths {
         patch: operations["update_personal_api_v1_personal__personnel_id__patch"];
         trace?: never;
     };
+    "/api/v1/stillstandsgruende": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Stillstandsgründe */
+        get: operations["list_gruende_api_v1_stillstandsgruende_get"];
+        put?: never;
+        /** Stillstandsgrund anlegen */
+        post: operations["create_grund_api_v1_stillstandsgruende_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stillstandsgruende/{grund_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Stillstandsgrund ändern oder deaktivieren */
+        patch: operations["update_grund_api_v1_stillstandsgruende__grund_id__patch"];
+        trace?: never;
+    };
     "/api/v1/auftraege/import": {
         parameters: {
             query?: never;
@@ -436,6 +471,148 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/terminal/linien/{equipment_id}/auftraege": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Aufträge für das Terminal einer Linie
+         * @description Aktive Aufträge zuerst, dann freigegebene (auch ohne Linie) nach Termin.
+         */
+        get: operations["auftraege_der_linie_api_v1_terminal_linien__equipment_id__auftraege_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auftraege/{auftrag_id}/ausfuehrung": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ausführungsstand: Schritte, Mengen, Stillstände */
+        get: operations["ausfuehrung_api_v1_auftraege__auftrag_id__ausfuehrung_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auftraege/{auftrag_id}/starten": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Auftrag starten */
+        post: operations["starten_api_v1_auftraege__auftrag_id__starten_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auftraege/{auftrag_id}/unterbrechen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Auftrag mit Stillstandsgrund unterbrechen */
+        post: operations["unterbrechen_api_v1_auftraege__auftrag_id__unterbrechen_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auftraege/{auftrag_id}/fortsetzen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Unterbrochenen Auftrag fortsetzen */
+        post: operations["fortsetzen_api_v1_auftraege__auftrag_id__fortsetzen_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auftraege/{auftrag_id}/beenden": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Auftrag beenden (alle Pflichtschritte quittiert) */
+        post: operations["beenden_api_v1_auftraege__auftrag_id__beenden_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auftraege/{auftrag_id}/schritte/{nr}/quittieren": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Arbeitsschritt quittieren (mit Istwerten) */
+        post: operations["quittieren_api_v1_auftraege__auftrag_id__schritte__nr__quittieren_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auftraege/{auftrag_id}/buchungen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Gutmenge und Ausschuss buchen
+         * @description Idempotent über die Buchungs-ID: Wiederholungen buchen nicht doppelt.
+         */
+        post: operations["buchen_api_v1_auftraege__auftrag_id__buchungen_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -493,10 +670,92 @@ export interface components {
              */
             geaendert_am: string;
         };
+        /** AusfuehrungOut */
+        AusfuehrungOut: {
+            auftrag: components["schemas"]["AuftragOut"];
+            /** Start */
+            start: string | null;
+            /** Ende */
+            ende: string | null;
+            /**
+             * Istmenge
+             * @description Dezimalzahl als String, z. B. "50.25" – ohne Rundungsfehler
+             */
+            istmenge: string;
+            /**
+             * Ausschuss
+             * @description Dezimalzahl als String, z. B. "50.25" – ohne Rundungsfehler
+             */
+            ausschuss: string;
+            /** Schritte */
+            schritte: components["schemas"]["SchrittOut"][];
+            /** Offene Pflichtschritte */
+            offene_pflichtschritte: number[];
+            /** Buchungen */
+            buchungen: components["schemas"]["BuchungOut"][];
+            /** Stillstaende */
+            stillstaende: components["schemas"]["StillstandOut"][];
+        };
         /** Body_import_csv_api_v1_auftraege_import_csv_post */
         Body_import_csv_api_v1_auftraege_import_csv_post: {
             /** Datei */
             datei: string;
+        };
+        /** BuchungAnfrage */
+        BuchungAnfrage: {
+            /**
+             * Id
+             * Format: uuid
+             * @description Vom Terminal erzeugt – schützt vor Doppelbuchungen
+             */
+            id: string;
+            /**
+             * Menge
+             * @description Dezimalzahl als String, z. B. "50.25" – ohne Rundungsfehler
+             * @default 0
+             * @example 120
+             */
+            menge: number | string;
+            /**
+             * Ausschuss
+             * @description Dezimalzahl als String, z. B. "50.25" – ohne Rundungsfehler
+             * @default 0
+             * @example 2
+             */
+            ausschuss: number | string;
+            /**
+             * Kommentar
+             * @description Pflicht bei Korrekturen (negative Werte)
+             * @default
+             */
+            kommentar: string;
+        };
+        /** BuchungOut */
+        BuchungOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Zeitpunkt
+             * Format: date-time
+             */
+            zeitpunkt: string;
+            /** Benutzer */
+            benutzer: string;
+            /**
+             * Menge
+             * @description Dezimalzahl als String, z. B. "50.25" – ohne Rundungsfehler
+             */
+            menge: string;
+            /**
+             * Ausschuss
+             * @description Dezimalzahl als String, z. B. "50.25" – ohne Rundungsfehler
+             */
+            ausschuss: string;
+            /** Kommentar */
+            kommentar: string;
         };
         /** EquipmentCreate */
         EquipmentCreate: {
@@ -576,6 +835,52 @@ export interface components {
             feld: string;
             /** Meldung */
             meldung: string;
+        };
+        /** GrundCreate */
+        GrundCreate: {
+            /**
+             * Code
+             * @example MATERIAL
+             */
+            code: string;
+            /**
+             * Bezeichnung
+             * @example Materialmangel
+             */
+            bezeichnung: string;
+            /**
+             * Geplant
+             * @description Geplant (z. B. Pause) zählt nicht gegen die OEE
+             * @default false
+             */
+            geplant: boolean;
+        };
+        /** GrundOut */
+        GrundOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Code */
+            code: string;
+            /** Bezeichnung */
+            bezeichnung: string;
+            /** Geplant */
+            geplant: boolean;
+            /** Aktiv */
+            aktiv: boolean;
+            /** Version */
+            version: number;
+        };
+        /** GrundUpdate */
+        GrundUpdate: {
+            /** Bezeichnung */
+            bezeichnung?: string | null;
+            /** Geplant */
+            geplant?: boolean | null;
+            /** Aktiv */
+            aktiv?: boolean | null;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -934,6 +1239,43 @@ export interface components {
             /** Errors */
             errors?: components["schemas"]["FieldError"][] | null;
         };
+        /** QuittierenAnfrage */
+        QuittierenAnfrage: {
+            /**
+             * Istwerte
+             * @example {
+             *       "Dauer": "12.5",
+             *       "Drehzahl": "42"
+             *     }
+             */
+            istwerte?: {
+                [key: string]: number | string;
+            };
+            /**
+             * Kommentar
+             * @description Pflicht, wenn ein Istwert außerhalb der Toleranz liegt
+             * @default
+             */
+            kommentar: string;
+        };
+        /** QuittungOut */
+        QuittungOut: {
+            /**
+             * Quittiert Am
+             * Format: date-time
+             */
+            quittiert_am: string;
+            /** Benutzer */
+            benutzer: string;
+            /** Istwerte */
+            istwerte: {
+                [key: string]: string;
+            };
+            /** Abweichung */
+            abweichung: boolean;
+            /** Kommentar */
+            kommentar: string;
+        };
         /** RezepturCreate */
         RezepturCreate: {
             /**
@@ -1023,6 +1365,20 @@ export interface components {
          * @enum {string}
          */
         Role: "admin" | "planer" | "werker" | "qualitaet" | "erp_import";
+        /** SchrittOut */
+        SchrittOut: {
+            /** Nr */
+            nr: number;
+            /** Bezeichnung */
+            bezeichnung: string;
+            /** Anweisung */
+            anweisung: string;
+            /** Quittierpflicht */
+            quittierpflicht: boolean;
+            /** Sollparameter */
+            sollparameter: components["schemas"]["SollparameterSchema-Output"][];
+            quittung: components["schemas"]["QuittungOut"] | null;
+        };
         /** SchrittSchema */
         "SchrittSchema-Input": {
             /**
@@ -1120,6 +1476,52 @@ export interface components {
              * @example 13
              */
             toleranz_max?: string | null;
+        };
+        /** StartenAnfrage */
+        StartenAnfrage: {
+            /**
+             * Equipment Id
+             * @description Linie des Terminals – nötig, wenn der Auftrag noch keine Linie hat
+             */
+            equipment_id?: string | null;
+        };
+        /** StillstandOut */
+        StillstandOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Grund Code */
+            grund_code: string;
+            /** Grund Bezeichnung */
+            grund_bezeichnung: string;
+            /** Geplant */
+            geplant: boolean;
+            /**
+             * Beginn
+             * Format: date-time
+             */
+            beginn: string;
+            /** Ende */
+            ende: string | null;
+            /** Benutzer */
+            benutzer: string;
+            /** Kommentar */
+            kommentar: string;
+        };
+        /** UnterbrechenAnfrage */
+        UnterbrechenAnfrage: {
+            /**
+             * Grund Id
+             * Format: uuid
+             */
+            grund_id: string;
+            /**
+             * Kommentar
+             * @default
+             */
+            kommentar: string;
         };
         /** ValidationError */
         ValidationError: {
@@ -2633,6 +3035,243 @@ export interface operations {
             };
         };
     };
+    list_gruende_api_v1_stillstandsgruende_get: {
+        parameters: {
+            query?: {
+                aktiv?: boolean | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GrundOut"][];
+                };
+            };
+            /** @description Nicht angemeldet */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Keine Berechtigung */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Nicht gefunden */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_grund_api_v1_stillstandsgruende_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GrundCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GrundOut"];
+                };
+            };
+            /** @description Nicht angemeldet */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Keine Berechtigung */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Nicht gefunden */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Konflikt */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Zwischenzeitlich geändert */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Ungültig */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description If-Match fehlt */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    update_grund_api_v1_stillstandsgruende__grund_id__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description ETag aus dem letzten Lesen – schützt vor Überschreiben */
+                "if-match"?: string | null;
+            };
+            path: {
+                grund_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GrundUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GrundOut"];
+                };
+            };
+            /** @description Nicht angemeldet */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Keine Berechtigung */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Nicht gefunden */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Konflikt */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Zwischenzeitlich geändert */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Ungültig */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description If-Match fehlt */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     import_json_api_v1_auftraege_import_post: {
         parameters: {
             query?: {
@@ -3257,6 +3896,669 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AuftragOut"];
+                };
+            };
+            /** @description Nicht angemeldet */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Keine Berechtigung */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Nicht gefunden */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Konflikt */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Zwischenzeitlich geändert */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Ungültig */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description If-Match fehlt */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    auftraege_der_linie_api_v1_terminal_linien__equipment_id__auftraege_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                equipment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuftragOut"][];
+                };
+            };
+            /** @description Nicht angemeldet */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Keine Berechtigung */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Nicht gefunden */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ausfuehrung_api_v1_auftraege__auftrag_id__ausfuehrung_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description ID des Auftrags */
+                auftrag_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AusfuehrungOut"];
+                };
+            };
+            /** @description Nicht angemeldet */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Keine Berechtigung */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Nicht gefunden */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    starten_api_v1_auftraege__auftrag_id__starten_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description ETag aus dem letzten Lesen – schützt vor Überschreiben */
+                "if-match"?: string | null;
+            };
+            path: {
+                /** @description ID des Auftrags */
+                auftrag_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartenAnfrage"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AusfuehrungOut"];
+                };
+            };
+            /** @description Nicht angemeldet */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Keine Berechtigung */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Nicht gefunden */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Konflikt */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Zwischenzeitlich geändert */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Ungültig */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description If-Match fehlt */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    unterbrechen_api_v1_auftraege__auftrag_id__unterbrechen_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description ETag aus dem letzten Lesen – schützt vor Überschreiben */
+                "if-match"?: string | null;
+            };
+            path: {
+                /** @description ID des Auftrags */
+                auftrag_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UnterbrechenAnfrage"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AusfuehrungOut"];
+                };
+            };
+            /** @description Nicht angemeldet */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Keine Berechtigung */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Nicht gefunden */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Konflikt */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Zwischenzeitlich geändert */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Ungültig */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description If-Match fehlt */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    fortsetzen_api_v1_auftraege__auftrag_id__fortsetzen_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description ETag aus dem letzten Lesen – schützt vor Überschreiben */
+                "if-match"?: string | null;
+            };
+            path: {
+                /** @description ID des Auftrags */
+                auftrag_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AusfuehrungOut"];
+                };
+            };
+            /** @description Nicht angemeldet */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Keine Berechtigung */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Nicht gefunden */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Konflikt */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Zwischenzeitlich geändert */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Ungültig */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description If-Match fehlt */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    beenden_api_v1_auftraege__auftrag_id__beenden_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description ETag aus dem letzten Lesen – schützt vor Überschreiben */
+                "if-match"?: string | null;
+            };
+            path: {
+                /** @description ID des Auftrags */
+                auftrag_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AusfuehrungOut"];
+                };
+            };
+            /** @description Nicht angemeldet */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Keine Berechtigung */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Nicht gefunden */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Konflikt */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Zwischenzeitlich geändert */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Ungültig */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description If-Match fehlt */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    quittieren_api_v1_auftraege__auftrag_id__schritte__nr__quittieren_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description ID des Auftrags */
+                auftrag_id: string;
+                /** @description Schrittnummer */
+                nr: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuittierenAnfrage"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AusfuehrungOut"];
+                };
+            };
+            /** @description Nicht angemeldet */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Keine Berechtigung */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Nicht gefunden */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Konflikt */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Zwischenzeitlich geändert */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Ungültig */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description If-Match fehlt */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    buchen_api_v1_auftraege__auftrag_id__buchungen_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description ID des Auftrags */
+                auftrag_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BuchungAnfrage"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AusfuehrungOut"];
                 };
             };
             /** @description Nicht angemeldet */

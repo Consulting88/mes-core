@@ -8,6 +8,12 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from sqlalchemy.orm.exc import StaleDataError
 
+from app.domain.ausfuehrung import (
+    AbweichungOhneKommentarError,
+    MengenkorrekturError,
+    OffenePflichtschritteError,
+    UngueltigeIstwerteError,
+)
 from app.domain.rezeptur import InvalidRecipeError, ReleaseNotPossibleError
 from app.domain.rules import DomainError, InvalidHierarchy, InvalidQuantity
 from app.services.errors import (
@@ -73,6 +79,27 @@ def _to_problem(exc: Exception) -> ProblemError:
                 status.HTTP_412_PRECONDITION_FAILED,
                 "Zwischenzeitlich geändert",
                 str(VersionConflictError()),
+            )
+        case OffenePflichtschritteError():
+            return ProblemError(
+                status.HTTP_409_CONFLICT,
+                "Pflichtschritte offen",
+                str(exc),
+                errors=[
+                    FieldError(feld=f"schritte.{nr}", meldung="nicht quittiert")
+                    for nr in exc.schritte
+                ],
+            )
+        case AbweichungOhneKommentarError():
+            return ProblemError(
+                status.HTTP_422_UNPROCESSABLE_CONTENT,
+                "Abweichung begründen",
+                str(exc),
+                errors=[FieldError(feld="kommentar", meldung=str(exc))],
+            )
+        case UngueltigeIstwerteError() | MengenkorrekturError():
+            return ProblemError(
+                status.HTTP_422_UNPROCESSABLE_CONTENT, "Ungültige Eingabe", str(exc)
             )
         case ReleaseNotPossibleError():
             return ProblemError(
