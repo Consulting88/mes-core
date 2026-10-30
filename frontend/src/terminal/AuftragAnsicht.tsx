@@ -7,7 +7,7 @@ import { useTranslation } from "react-i18next";
 
 import { useApi } from "../api/client";
 import { normalizeDecimal } from "../api/forms";
-import type { Ausfuehrung, Equipment, Schritt } from "../api/types";
+import type { Ausfuehrung, Equipment, Schritt, Sollparameter, TagWert } from "../api/types";
 import { STATUS_TONE } from "../auftraege/format";
 import { Badge, Button, Card, ErrorBanner, inputClass } from "../components/ui";
 import { BeendenDialog, MengeDialog, UnterbrechenDialog } from "./Dialoge";
@@ -15,6 +15,9 @@ import { AKTUALISIERUNG_MS } from "./TerminalPage";
 import { ausserhalbToleranz, formatZahl, istZahl, toleranzText } from "./toleranz";
 
 type Dialog = "menge" | "unterbrechen" | "beenden" | null;
+
+/** Live-Messwerte (Waage) schneller als der Rest des Terminals. */
+const LIVE_MS = 2_000;
 
 export function AuftragAnsicht({
   auftragId,
@@ -302,6 +305,8 @@ function SchrittPanel({
     ),
   );
   const [kommentar, setKommentar] = useState(schritt.quittung?.kommentar ?? "");
+  const [uebernommen, setUebernommen] = useState<Set<string>>(new Set());
+  const herkunft = schritt.quittung?.herkunft ?? {};
   const quittiert = Boolean(schritt.quittung);
   const abweichend = schritt.sollparameter.filter((p) =>
     ausserhalbToleranz(p, werte[p.name] ?? ""),
@@ -316,6 +321,7 @@ function SchrittPanel({
           Object.entries(werte).map(([k, v]) => [k, normalizeDecimal(v)]),
         ),
         kommentar,
+        uebernommen: [...uebernommen],
       }),
     onSuccess: onQuittiert,
   });
@@ -351,7 +357,11 @@ function SchrittPanel({
                       ausserhalb ? "border-red-500 bg-red-50 text-red-800" : ""
                     }`}
                     value={werte[p.name] ?? ""}
-                    onChange={(e) => setWerte({ ...werte, [p.name]: e.target.value })}
+                    onChange={(e) => {
+                      setWerte({ ...werte, [p.name]: e.target.value });
+                      // Von Hand geändert: nicht mehr als Messwert belegt.
+                      setUebernommen((alt) => new Set([...alt].filter((n) => n !== p.name)));
+                    }}
                   />
                   <span className="w-14 text-lg text-slate-600">{p.einheit}</span>
                 </span>
@@ -362,6 +372,22 @@ function SchrittPanel({
                   {toleranzText(p, i18n.language) &&
                     ` · ${t("terminal.toleranz")} ${toleranzText(p, i18n.language)}`}
                 </span>
+                {p.quelle && !quittiert && (
+                  <LiveQuelle
+                    param={p}
+                    aktiv={aktiv}
+                    uebernommen={uebernommen.has(p.name)}
+                    onUebernehmen={(wert) => {
+                      setWerte((alt) => ({ ...alt, [p.name]: formatZahl(wert, i18n.language) }));
+                      setUebernommen((alt) => new Set(alt).add(p.name));
+                    }}
+                  />
+                )}
+                {herkunft[p.name] && (
+                  <span className="col-span-2 text-sm text-emerald-700">
+                    ⚖ {t("terminal.vonQuelle", { quelle: herkunft[p.name]?.quelle })}
+                  </span>
+                )}
               </label>
             );
           })}
@@ -410,5 +436,68 @@ function SchrittPanel({
         <p className="text-sm text-slate-500">{t("terminal.erstStarten")}</p>
       )}
     </Card>
+  );
+}
+
+/** Messwert ist zu alt, um ihn zu übernehmen (Backend prüft dasselbe mit 60 s). */
+const MAX_ALTER_MS = 60_000;
+
+function LiveQuelle({
+  param,
+  aktiv,
+  uebernommen,
+  onUebernehmen,
+}: {
+  param: Sollparameter;
+  aktiv: boolean;
+  uebernommen: boolean;
+  onUebernehmen: (wert: string) => void;
+}) {
+  const { t, i18n } = useTranslation();
+  const api = useApi();
+  const live = useQuery({
+    queryKey: ["tag", param.quelle],
+    queryFn: () => api.get<TagWert>("/api/v1/tags/aktuell", { pfad: param.quelle ?? "" }),
+    refetchInterval: LIVE_MS,
+    retry: false,
+  });
+  const w = live.data;
+  const frisch = w ? Date.now() - new Date(w.zeit).getTime() < MAX_ALTER_MS : false;
+  const stabil = w?.qualitaet === "good" && w.wert != null && frisch;
+  const status = !w
+    ? t("terminal.keinMesswert")
+    : !frisch
+      ? t("terminal.messwertAlt")
+      : w.qualitaet === "good"
+        ? t("terminal.stabil")
+        : t("terminal.inBewegung");
+
+  return (
+    <span className="col-span-2 mt-1 flex flex-wrap items-center gap-3 rounded-lg bg-slate-50 px-3 py-2">
+      <span className="text-sm text-slate-500">⚖ {t("terminal.live")}</span>
+      <span
+        data-testid={`live-${param.name}`}
+        className={`text-xl font-bold tabular-nums ${stabil ? "text-slate-900" : "text-slate-400"}`}
+      >
+        {w?.wert != null ? `${formatZahl(String(w.wert), i18n.language)} ${w.einheit ?? ""}` : "–"}
+      </span>
+      <Badge tone={stabil ? "ok" : "warn"}>{status}</Badge>
+      {uebernommen ? (
+        <span className="ml-auto text-sm font-semibold text-emerald-700">
+          ✓ {t("terminal.uebernommen")}
+        </span>
+      ) : (
+        <Button
+          className="ml-auto py-3"
+          disabled={!aktiv || !stabil}
+          onClick={(e) => {
+            e.preventDefault();
+            if (w?.wert != null) onUebernehmen(String(w.wert));
+          }}
+        >
+          {t("terminal.uebernehmen")}
+        </Button>
+      )}
+    </span>
   );
 }

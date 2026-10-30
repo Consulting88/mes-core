@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Inhalt einer Rezeptur: Arbeitsschritte mit Sollparametern und Stückliste."""
 
+import re
 from dataclasses import dataclass, field
 from decimal import Decimal
 from uuid import UUID
@@ -22,6 +23,9 @@ class ReleaseNotPossibleError(DomainError):
         self.issues = issues
 
 
+QUELLE = re.compile(r"^[a-z0-9][a-z0-9_-]*(/[a-z0-9][a-z0-9_-]*)+$")
+
+
 @dataclass(frozen=True, slots=True)
 class Sollparameter:
     name: str
@@ -29,10 +33,16 @@ class Sollparameter:
     einheit: str
     toleranz_min: Decimal | None = None
     toleranz_max: Decimal | None = None
+    quelle: str | None = None
+    """Messwert, aus dem der Istwert übernommen werden kann (``<uns_pfad>/<tag>``)."""
 
     def __post_init__(self) -> None:
         if not self.name.strip():
             raise InvalidRecipeError("Sollparameter braucht einen Namen")
+        if self.quelle is not None and not QUELLE.fullmatch(self.quelle):
+            raise InvalidRecipeError(
+                f"{self.name}: Quelle {self.quelle!r} ist kein Tag-Pfad (anlage/…/tag)"
+            )
         low, high = self.toleranz_min, self.toleranz_max
         if low is not None and low > self.sollwert:
             raise InvalidRecipeError(f"{self.name}: Toleranz min liegt über dem Sollwert")

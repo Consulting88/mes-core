@@ -9,6 +9,8 @@ import { expect, test } from "@playwright/test";
 import { login } from "./helpers";
 
 test("Werker arbeitet einen Auftrag an Mischlinie 1 ab", async ({ browser }) => {
+  // Die Simulator-Waage steht pro Zyklus (50 s) nur 15 s still auf 50 kg.
+  test.setTimeout(150_000);
   // Eigener Auftrag je Lauf: Demodaten bleiben unberührt, Wiederholungen kollidieren nicht.
   const erpNr = `E2E-T${Date.now()}`;
 
@@ -51,6 +53,17 @@ ${erpNr};100-4711;600;kg;02.11.2026 06:00;werk1/mischerei/linie1
   const beenden = werker.getByRole("dialog");
   await expect(beenden.getByRole("alert")).toContainText("Schritt 4, 5");
   await beenden.getByRole("button", { name: "Schließen" }).click();
+
+  // --- Einwiegen: Istwert von der (simulierten) Waage übernehmen, nicht abtippen
+  await werker.getByRole("button", { name: /Paprika einwiegen/ }).click();
+  const live = werker.getByTestId("live-Gewicht");
+  await expect(live).toHaveText("50 kg", { timeout: 70_000 });
+  await werker.getByRole("button", { name: "Von Waage übernehmen" }).click();
+  await expect(werker.getByLabel("Gewicht", { exact: true })).toHaveValue("50");
+  await werker.getByRole("button", { name: /Quittieren/ }).click();
+  await expect(
+    werker.getByText(/Von werk1\/mischerei\/linie1\/waage1\/gewicht übernommen/),
+  ).toBeVisible();
 
   // --- Pflichtschritte quittieren: Mischen mit Abweichung, Abfüllen ohne Parameter
   await werker.getByRole("button", { name: /Mischen/ }).click();

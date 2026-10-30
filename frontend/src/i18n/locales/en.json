@@ -51,7 +51,15 @@
     "geplant": "planned",
     "kommentarOptional": "Comment (optional)",
     "beendenFrage": "Finish order {{nr}}?",
-    "pflichtOffen": "Not yet confirmed: step {{schritte}}. Please confirm first."
+    "pflichtOffen": "Not yet confirmed: step {{schritte}}. Please confirm first.",
+    "live": "Live",
+    "keinMesswert": "no reading",
+    "messwertAlt": "stale",
+    "stabil": "stable",
+    "inBewegung": "in motion",
+    "uebernehmen": "Take from scale",
+    "uebernommen": "taken over",
+    "vonQuelle": "Taken from {{quelle}}"
   },
   "admin": {
     "title": "Master data"
@@ -152,7 +160,9 @@
       "menge": "Quantity",
       "verbrauch": "Consumption",
       "erzeugnis": "Product",
-      "positionHinzufuegen": "Add item"
+      "positionHinzufuegen": "Add item",
+      "quelle": "Source (optional)",
+      "quelleHinweis": "Measurement the operator takes the actual value from, e.g. werk1/mischerei/linie1/waage1/gewicht"
     },
     "personal": {
       "hinweis": "Users, names and roles are managed in Keycloak. Maintain qualifications here.",
@@ -239,5 +249,20 @@
     "geplant": "Planned",
     "ungeplant": "Unplanned",
     "geplantFrage": "Planned downtime (e.g. break, maintenance)"
+  },
+  "live": {
+    "anzeigen": "Live values",
+    "titel": "Live values · {{anlage}}",
+    "keine": "No readings for this equipment yet.",
+    "edge": "Edge connectors",
+    "online": "online",
+    "offline": "offline",
+    "puffer": "{{anzahl}} values buffered",
+    "verlauf": "Last hour",
+    "qualitaet": {
+      "good": "good",
+      "uncertain": "uncertain",
+      "bad": "faulty"
+    }
   }
 }

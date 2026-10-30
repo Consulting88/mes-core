@@ -1,20 +1,28 @@
 # SPDX-FileCopyrightText: 2026 Tedex
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
+import json
 import uuid
+from datetime import UTC, datetime
 from typing import Any
 
 import pytest
 from httpx import AsyncClient
+from pydantic import SecretStr
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from tests.auth_helpers import TestIdp
+from app.config import Settings
+from app.events.mqtt import Bridge
+from tests.auth_helpers import ISSUER, TestIdp
 from tests.integration.api_helpers import create_linie, create_material, if_match, ok, problem
 from tests.integration.conftest import as_role, unique
 
 AUFTRAEGE = "/api/v1/auftraege"
 
 
-async def _material_mit_rezeptur(api: AsyncClient, idp: TestIdp) -> dict[str, Any]:
+async def _material_mit_rezeptur(
+    api: AsyncClient, idp: TestIdp, quelle: str | None = None
+) -> dict[str, Any]:
     """Schritt 1 mit Pflicht-Quittierung und Sollparameter, Schritt 2 optional."""
     material = await create_material(api, idp)
     planer = as_role(idp, "planer")
@@ -38,6 +46,7 @@ async def _material_mit_rezeptur(api: AsyncClient, idp: TestIdp) -> dict[str, An
                             "einheit": "kg",
                             "toleranz_min": "49.5",
                             "toleranz_max": "50.5",
+                            **({"quelle": quelle} if quelle else {}),
                         }
                     ],
                 },
@@ -336,3 +345,70 @@ def ok_list(response: Any) -> list[dict[str, Any]]:
     assert response.status_code == 200, response.text
     body: list[dict[str, Any]] = response.json()
     return body
+
+
+async def test_value_taken_from_scale_is_verified_and_recorded(
+    api: AsyncClient, idp: TestIdp, sessionmaker: async_sessionmaker[AsyncSession]
+) -> None:
+    linie = await create_linie(api, idp)
+    waage = ok(
+        await api.post(
+            "/api/v1/equipment",
+            json={
+                "typ": "maschine",
+                "kennung": "waage1",
+                "bezeichnung": "Waage 1",
+                "parent_id": linie["id"],
+            },
+            headers=as_role(idp, "planer"),
+        ),
+        201,
+    )
+    quelle = f"{waage['uns_pfad']}/gewicht"
+    material = await _material_mit_rezeptur(api, idp, quelle=quelle)
+    auftrag = await _freigegebener_auftrag(api, idp, material, linie)
+    stand = await _starten(api, idp, auftrag)
+    assert stand["schritte"][0]["sollparameter"][0]["quelle"] == quelle
+
+    settings = Settings(
+        database_url=SecretStr("postgresql+asyncpg://unbenutzt@localhost/x"),
+        oidc_issuer=ISSUER,
+        mqtt_uns_root=waage["uns_pfad"].split("/")[0],
+    )
+    bridge = Bridge(sessionmaker, settings)
+
+    async def messwert(wert: float, qualitaet: str) -> None:
+        payload = {
+            "wert": wert,
+            "einheit": "kg",
+            "qualitaet": qualitaet,
+            "ts": datetime.now(UTC).isoformat(),
+        }
+        await bridge.verarbeiten(quelle, json.dumps(payload).encode())
+        await bridge.schreiben()
+
+    url = f"{AUFTRAEGE}/{auftrag['id']}/schritte/1/quittieren"
+
+    def quittung(wert: str) -> dict[str, Any]:
+        return {"istwerte": {"Gewicht": wert}, "uebernommen": ["Gewicht"]}
+
+    await messwert(50.02, "uncertain")
+    instabil = problem(await api.post(url, json=quittung("50.02"), headers=_werker(idp)), 422)
+    assert "nicht stabil" in instabil["detail"]
+
+    await messwert(50.02, "good")
+    abgetippt = problem(await api.post(url, json=quittung("50.2"), headers=_werker(idp)), 422)
+    assert abgetippt["errors"][0]["feld"] == "uebernommen"
+
+    live = ok(await api.get("/api/v1/tags/aktuell", params={"pfad": quelle}, headers=_werker(idp)))
+    assert (live["wert"], live["qualitaet"], live["einheit"]) == (50.02, "good", "kg")
+
+    fertig = ok(await api.post(url, json=quittung("50.02"), headers=_werker(idp)))
+    q = fertig["schritte"][0]["quittung"]
+    assert q["istwerte"] == {"Gewicht": "50.02"}
+    assert q["herkunft"]["Gewicht"]["quelle"] == quelle
+
+    problem(
+        await api.get("/api/v1/tags/aktuell", params={"pfad": f"{quelle}x"}, headers=_werker(idp)),
+        404,
+    )

@@ -38,3 +38,6 @@ export type Sollparameter = Schemas["SollparameterSchema-Output"];
 export type Buchung = Schemas["BuchungOut"];
 export type Stillstand = Schemas["StillstandOut"];
 export type Stillstandsgrund = Schemas["GrundOut"];
+export type TagWert = Schemas["TagWertOut"];
+export type Verlaufspunkt = Schemas["VerlaufspunktOut"];
+export type EdgeStatus = Schemas["EdgeOut"];

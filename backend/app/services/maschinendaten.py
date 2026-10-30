@@ -12,7 +12,7 @@ from sqlalchemy import DateTime, Interval, Uuid, bindparam, func, or_, select, t
 from app.db.models import EdgeStatus, Equipment, TagAktuell
 from app.services.common import Sessionmaker
 from app.services.equipment import get_equipment
-from app.services.errors import ServiceError
+from app.services.errors import NotFoundError, ServiceError
 
 
 class UngueltigerZeitraumError(ServiceError):
@@ -72,6 +72,32 @@ async def aktuelle_werte(
             )
             for t, pfad, bez in rows
         ]
+
+
+async def wert_per_pfad(sm: Sessionmaker, pfad: str) -> AktuellerWert:
+    """Aktueller Wert zu ``<uns_pfad>/<tag>`` – so verweisen Sollparameter auf Messwerte."""
+    anlage, _, tag = pfad.rpartition("/")
+    stmt = (
+        select(TagAktuell, Equipment.uns_pfad, Equipment.bezeichnung)
+        .join(Equipment, Equipment.id == TagAktuell.equipment_id)
+        .where(Equipment.uns_pfad == anlage, TagAktuell.tag == tag)
+    )
+    async with sm() as session:
+        row = (await session.execute(stmt)).first()
+    if row is None:
+        raise NotFoundError("Messwert", pfad)
+    t, uns_pfad, bez = row
+    return AktuellerWert(
+        equipment_id=t.equipment_id,
+        uns_pfad=uns_pfad,
+        equipment_bezeichnung=bez,
+        tag=t.tag,
+        einheit=t.einheit,
+        zeit=t.zeit,
+        wert=t.wert,
+        wert_text=t.wert_text,
+        qualitaet=t.qualitaet,
+    )
 
 
 async def verlauf(

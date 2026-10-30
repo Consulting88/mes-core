@@ -52,6 +52,7 @@ def _param_to_json(p: Sollparameter) -> dict[str, Any]:
         "einheit": p.einheit,
         "toleranz_min": None if p.toleranz_min is None else str(p.toleranz_min),
         "toleranz_max": None if p.toleranz_max is None else str(p.toleranz_max),
+        **({"quelle": p.quelle} if p.quelle else {}),
     }
 
 
@@ -65,6 +66,7 @@ def _param_from_json(raw: dict[str, Any]) -> Sollparameter:
         einheit=str(raw["einheit"]),
         toleranz_min=dec(raw.get("toleranz_min")),
         toleranz_max=dec(raw.get("toleranz_max")),
+        quelle=raw.get("quelle"),
     )
 
 

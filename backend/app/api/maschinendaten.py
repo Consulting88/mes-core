@@ -65,6 +65,28 @@ async def aktuelle_werte(
 
 
 @router.get(
+    "/tags/aktuell",
+    summary="Aktueller Messwert per Pfad",
+    description="Pfad wie im Sollparameter (``quelle``): ``<uns_pfad>/<tag>``.",
+    responses=READ_RESPONSES,
+)
+async def wert_per_pfad(
+    _: Leser,
+    sessionmaker: Sessionmaker,
+    pfad: Annotated[
+        str,
+        Query(
+            max_length=255,
+            pattern=r"^[a-z0-9][a-z0-9_-]*(/[a-z0-9][a-z0-9_-]*)+$",
+            examples=["werk1/mischerei/linie1/waage1/gewicht"],
+        ),
+    ],
+) -> TagWertOut:
+    wert = await service.wert_per_pfad(sessionmaker, pfad)
+    return TagWertOut.model_validate(wert, from_attributes=True)
+
+
+@router.get(
     "/equipment/{equipment_id}/tags/{tag}/verlauf",
     summary="Verlauf eines Messwerts",
     description="Verdichtet auf höchstens ``punkte`` Intervalle (Mittel, Min, Max). "

@@ -140,7 +140,11 @@ describe("TerminalPage", () => {
     fireEvent.click(quittieren);
 
     await waitFor(() =>
-      expect(body).toEqual({ istwerte: { Drehzahl: "45.5" }, kommentar: "Lager warm" }),
+      expect(body).toEqual({
+        istwerte: { Drehzahl: "45.5" },
+        kommentar: "Lager warm",
+        uebernommen: [],
+      }),
     );
   });
 
@@ -231,5 +235,107 @@ describe("TerminalPage", () => {
 
     expect(within(dialog).getByRole("alert")).toHaveTextContent("Schritt 1");
     expect(within(dialog).getByRole("button", { name: "Auftrag beenden" })).toBeDisabled();
+  });
+});
+
+describe("Waagenübernahme", () => {
+  const quelle = "werk1/mischerei/linie1/waage1/gewicht";
+  const mitWaage = ausfuehrung({
+    schritte: [
+      {
+        nr: 1,
+        bezeichnung: "Paprika einwiegen",
+        anweisung: "",
+        quittierpflicht: true,
+        sollparameter: [
+          {
+            name: "Gewicht",
+            sollwert: "50",
+            einheit: "kg",
+            toleranz_min: "49.75",
+            toleranz_max: "50.25",
+            quelle,
+          },
+        ],
+        quittung: null,
+      },
+    ],
+  });
+
+  function waage(qualitaet: string) {
+    server.use(
+      http.get("*/api/v1/tags/aktuell", () =>
+        HttpResponse.json({
+          equipment_id: "55555555-5555-5555-5555-555555555555",
+          uns_pfad: "werk1/mischerei/linie1/waage1",
+          equipment_bezeichnung: "Waage 1",
+          tag: "gewicht",
+          einheit: "kg",
+          zeit: new Date().toISOString(),
+          wert: 50.02,
+          wert_text: null,
+          qualitaet,
+        }),
+      ),
+    );
+  }
+
+  it("übernimmt den stabilen Waagenwert und meldet ihn als übernommen", async () => {
+    let body: unknown = null;
+    linieMerken();
+    basis([auftrag], mitWaage);
+    waage("good");
+    server.use(
+      http.post("*/api/v1/auftraege/:id/schritte/1/quittieren", async ({ request }) => {
+        body = await request.json();
+        return HttpResponse.json(mitWaage);
+      }),
+    );
+    renderWith(<TerminalPage />, { role: "werker" });
+
+    const live = await screen.findByTestId("live-Gewicht");
+    await waitFor(() => expect(live).toHaveTextContent("50,02 kg"));
+    fireEvent.click(await screen.findByRole("button", { name: "Von Waage übernehmen" }));
+    expect(screen.getByLabelText("Gewicht")).toHaveValue("50,02");
+    expect(screen.getByText(/übernommen/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Quittieren/ }));
+
+    await waitFor(() =>
+      expect(body).toEqual({
+        istwerte: { Gewicht: "50.02" },
+        kommentar: "",
+        uebernommen: ["Gewicht"],
+      }),
+    );
+  });
+
+  it("sperrt die Übernahme, solange die Waage in Bewegung ist", async () => {
+    linieMerken();
+    basis([auftrag], mitWaage);
+    waage("uncertain");
+    renderWith(<TerminalPage />, { role: "werker" });
+
+    expect(await screen.findByText("in Bewegung")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Von Waage übernehmen" })).toBeDisabled();
+  });
+
+  it("vergisst die Übernahme, wenn der Werker den Wert von Hand ändert", async () => {
+    let body: unknown = null;
+    linieMerken();
+    basis([auftrag], mitWaage);
+    waage("good");
+    server.use(
+      http.post("*/api/v1/auftraege/:id/schritte/1/quittieren", async ({ request }) => {
+        body = await request.json();
+        return HttpResponse.json(mitWaage);
+      }),
+    );
+    renderWith(<TerminalPage />, { role: "werker" });
+
+    fireEvent.click(await screen.findByRole("button", { name: "Von Waage übernehmen" }));
+    fireEvent.change(screen.getByLabelText("Gewicht"), { target: { value: "50,1" } });
+    fireEvent.click(screen.getByRole("button", { name: /Quittieren/ }));
+
+    await waitFor(() => expect(body).toMatchObject({ uebernommen: [] }));
   });
 });

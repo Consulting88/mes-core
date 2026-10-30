@@ -3,7 +3,7 @@
 """Anwendungsfälle: Auftragsausführung am Werkerterminal."""
 
 import uuid
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
@@ -20,12 +20,15 @@ from app.db.models import (
     Segment,
     Stillstand,
     Stillstandsgrund,
+    TagAktuell,
 )
 from app.domain.ausfuehrung import (
+    UngueltigeIstwerteError,
     abweichungen,
     ensure_beendbar,
     ensure_quittierbar,
     neue_summen,
+    pruefe_uebernahme,
 )
 from app.domain.enums import EquipmentType, JobOrderStatus
 from app.domain.permissions import Principal
@@ -317,6 +320,8 @@ async def quittieren(
     schritt_nr: int,
     istwerte: Mapping[str, Decimal],
     kommentar: str,
+    *,
+    uebernommen: Sequence[str] = (),
 ) -> Ausfuehrung:
     async with write(sessionmaker, principal) as session:
         auftrag = await _gesperrt(session, auftrag_id)
@@ -337,8 +342,10 @@ async def quittieren(
         ):
             raise ConflictError(f"Schritt {schritt_nr} ist bereits quittiert")
 
-        ausserhalb = abweichungen([_param_from_json(p) for p in segment.sollparameter], istwerte)
+        params = [_param_from_json(p) for p in segment.sollparameter]
+        ausserhalb = abweichungen(params, istwerte)
         ensure_quittierbar(ausserhalb, kommentar)
+        herkunft = await _herkunft(session, params, istwerte, uebernommen)
         session.add(
             SchrittQuittung(
                 job_order_id=auftrag.id,
@@ -346,6 +353,7 @@ async def quittieren(
                 reihenfolge=segment.reihenfolge,
                 benutzer=principal.username,
                 istwerte={k: str(v) for k, v in istwerte.items()},
+                herkunft=herkunft,
                 abweichung=bool(ausserhalb),
                 kommentar=kommentar.strip(),
             )
@@ -359,11 +367,45 @@ async def quittieren(
                 "erp_nr": auftrag.erp_nr,
                 "schritt": schritt_nr,
                 "abweichung": ausserhalb,
+                "uebernommen": sorted(herkunft),
             },
             job_order_id=auftrag.id,
             equipment_id=auftrag.equipment_id,
         )
         return await _lade(session, auftrag_id)
+
+
+async def _herkunft(
+    session: AsyncSession,
+    params: Sequence[Sollparameter],
+    istwerte: Mapping[str, Decimal],
+    uebernommen: Sequence[str],
+) -> dict[str, dict[str, str]]:
+    """Prüft übernommene Istwerte gegen den aktuellen Messwert; Ergebnis für die Quittung."""
+    nach_name = {p.name: p for p in params}
+    herkunft: dict[str, dict[str, str]] = {}
+    for name in dict.fromkeys(uebernommen):
+        param = nach_name.get(name)
+        if param is None:
+            raise UngueltigeIstwerteError(f"Unbekannter Parameter: {name}")
+        messwert = qualitaet = alter = zeit = None
+        if param.quelle:
+            pfad, _, tag = param.quelle.rpartition("/")
+            row = (
+                await session.execute(
+                    select(TagAktuell, func.extract("epoch", func.now() - TagAktuell.zeit))
+                    .join(Equipment, Equipment.id == TagAktuell.equipment_id)
+                    .where(Equipment.uns_pfad == pfad, TagAktuell.tag == tag)
+                )
+            ).first()
+            if row is not None and row[0].wert is not None:
+                aktuell, alter_s = row
+                messwert = Decimal(str(aktuell.wert))
+                qualitaet, alter, zeit = aktuell.qualitaet, float(alter_s), aktuell.zeit
+        pruefe_uebernahme(param, istwerte[name], messwert, qualitaet, alter)
+        if param.quelle and zeit:  # nach pruefe_uebernahme immer gesetzt
+            herkunft[name] = {"quelle": param.quelle, "zeit": zeit.isoformat()}
+    return herkunft
 
 
 async def buchen(

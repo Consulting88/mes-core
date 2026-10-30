@@ -22,6 +22,7 @@ import {
   SidePanel,
   inputClass,
 } from "../components/ui";
+import { EdgeStatusLeiste, LiveWertePanel } from "./LiveWerte";
 
 const URL = "/api/v1/equipment";
 
@@ -55,6 +56,7 @@ export function AnlagenTab() {
   const api = useApi();
   const canEdit = useCan("stammdaten.pflegen");
   const [editing, setEditing] = useState<Editing | null>(null);
+  const [live, setLive] = useState<Equipment | null>(null);
   const list = useQuery({ queryKey: ["equipment"], queryFn: () => api.get<Equipment[]>(URL) });
   const tree = useMemo(() => buildTree(list.data ?? []), [list.data]);
 
@@ -73,6 +75,7 @@ export function AnlagenTab() {
         )}
       </div>
       <ErrorBanner error={list.error} />
+      <EdgeStatusLeiste />
       <Card className="p-2">
         {tree.length === 0 && !list.isPending && <Empty>{t("stammdaten.anlagen.leer")}</Empty>}
         <ul role="tree" aria-label={t("stammdaten.tabs.anlagen")}>
@@ -83,11 +86,13 @@ export function AnlagenTab() {
               depth={0}
               canEdit={canEdit}
               onEdit={setEditing}
+              onLive={setLive}
             />
           ))}
         </ul>
       </Card>
       {editing && <EquipmentForm editing={editing} onClose={() => setEditing(null)} />}
+      {live && <LiveWertePanel anlage={live} onClose={() => setLive(null)} />}
     </div>
   );
 }
@@ -97,11 +102,13 @@ function TreeNode({
   depth,
   canEdit,
   onEdit,
+  onLive,
 }: {
   node: TreeNodeData;
   depth: number;
   canEdit: boolean;
   onEdit: (editing: Editing) => void;
+  onLive: (equipment: Equipment) => void;
 }) {
   const { t } = useTranslation();
   const e = node.equipment;
@@ -120,18 +127,21 @@ function TreeNode({
         <span className="font-semibold">{e.bezeichnung}</span>
         <span className="font-mono text-xs text-slate-500">{e.uns_pfad}</span>
         {!e.aktiv && <Badge>{t("stammdaten.inaktiv")}</Badge>}
-        {canEdit && (
-          <span className="ml-auto flex gap-2">
-            {childType && e.aktiv && (
-              <Button onClick={() => onEdit({ mode: "new", parent: e })}>
-                + {t(`stammdaten.anlagen.typ.${childType}`)}
-              </Button>
-            )}
+        <span className="ml-auto flex gap-2">
+          {(e.typ === "linie" || e.typ === "maschine") && (
+            <Button onClick={() => onLive(e)}>{t("live.anzeigen")}</Button>
+          )}
+          {canEdit && childType && e.aktiv && (
+            <Button onClick={() => onEdit({ mode: "new", parent: e })}>
+              + {t(`stammdaten.anlagen.typ.${childType}`)}
+            </Button>
+          )}
+          {canEdit && (
             <Button onClick={() => onEdit({ mode: "edit", equipment: e })}>
               {t("common.bearbeiten")}
             </Button>
-          </span>
-        )}
+          )}
+        </span>
       </div>
       {node.children.length > 0 && (
         <ul role="group">
@@ -142,6 +152,7 @@ function TreeNode({
               depth={depth + 1}
               canEdit={canEdit}
               onEdit={onEdit}
+              onLive={onLive}
             />
           ))}
         </ul>

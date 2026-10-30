@@ -28,10 +28,19 @@ Kommentar = Annotated[str, Field(max_length=2000)]
 # ---------- Schemas ----------
 
 
+class HerkunftOut(BaseModel):
+    quelle: str
+    zeit: datetime
+    """Zeitstempel des übernommenen Messwerts."""
+
+
 class QuittungOut(BaseModel):
     quittiert_am: datetime
     benutzer: str
     istwerte: dict[str, str]
+    herkunft: dict[str, HerkunftOut] = Field(
+        default_factory=dict, description="Istwerte, die aus einem Messwert übernommen wurden"
+    )
     abweichung: bool
     kommentar: str
 
@@ -101,6 +110,12 @@ class QuittierenAnfrage(BaseModel):
     kommentar: Kommentar = Field(
         "", description="Pflicht, wenn ein Istwert außerhalb der Toleranz liegt"
     )
+    uebernommen: list[str] = Field(
+        default_factory=list,
+        max_length=50,
+        description="Parameter, deren Istwert aus der Messwert-Quelle übernommen wurde; "
+        "das Backend prüft ihn gegen den aktuellen, stabilen Messwert",
+    )
 
 
 class BuchungAnfrage(BaseModel):
@@ -134,6 +149,7 @@ def _out(a: service.Ausfuehrung, response: Response) -> AusfuehrungOut:
                         einheit=p.einheit,
                         toleranz_min=p.toleranz_min,
                         toleranz_max=p.toleranz_max,
+                        quelle=p.quelle,
                     )
                     for p in s.sollparameter
                 ],
@@ -141,6 +157,9 @@ def _out(a: service.Ausfuehrung, response: Response) -> AusfuehrungOut:
                     quittiert_am=s.quittung.quittiert_am,
                     benutzer=s.quittung.benutzer,
                     istwerte={k: str(v) for k, v in s.quittung.istwerte.items()},
+                    herkunft={
+                        k: HerkunftOut.model_validate(v) for k, v in s.quittung.herkunft.items()
+                    },
                     abweichung=s.quittung.abweichung,
                     kommentar=s.quittung.kommentar,
                 )
@@ -284,7 +303,13 @@ async def quittieren(
     response: Response,
 ) -> AusfuehrungOut:
     a = await service.quittieren(
-        sessionmaker, principal, auftrag_id, nr, body.istwerte, body.kommentar
+        sessionmaker,
+        principal,
+        auftrag_id,
+        nr,
+        body.istwerte,
+        body.kommentar,
+        uebernommen=body.uebernommen,
     )
     return _out(a, response)
 

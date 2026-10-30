@@ -65,8 +65,16 @@ async def _material(
     )
 
 
+WAAGE = "werk1/mischerei/linie1/waage1/gewicht"
+
+
 def _p(
-    name: str, soll: str, einheit: str, low: str | None = None, high: str | None = None
+    name: str,
+    soll: str,
+    einheit: str,
+    low: str | None = None,
+    high: str | None = None,
+    quelle: str | None = None,
 ) -> Sollparameter:
     return Sollparameter(
         name,
@@ -74,6 +82,7 @@ def _p(
         einheit,
         Decimal(low) if low else None,
         Decimal(high) if high else None,
+        quelle,
     )
 
 
@@ -120,7 +129,10 @@ async def main() -> None:
                 Arbeitsschritt(
                     "Paprika einwiegen",
                     "Auf Waage 1 einwiegen.",
-                    sollparameter=(_p("Gewicht", "50", "kg", "49.75", "50.25"),),
+                    sollparameter=(
+                        # Simulator-Waage (edge/config.demo.yaml) – Istwert per Knopf übernehmen.
+                        _p("Gewicht", "50", "kg", "49.75", "50.25", WAAGE),
+                    ),
                 ),
                 Arbeitsschritt(
                     "Salz und Öl einwiegen",

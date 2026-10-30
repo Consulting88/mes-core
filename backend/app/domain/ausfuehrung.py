@@ -33,6 +33,36 @@ class OffenePflichtschritteError(DomainError):
         self.schritte = schritte
 
 
+class UebernahmeError(DomainError):
+    """Istwert als „von der Waage übernommen“ gemeldet, passt aber nicht zum Messwert (422)."""
+
+
+MAX_MESSWERT_ALTER_S = 60.0
+
+
+def pruefe_uebernahme(
+    param: Sollparameter,
+    istwert: Decimal,
+    messwert: Decimal | None,
+    qualitaet: str | None,
+    alter_s: float | None,
+) -> None:
+    """Ein übernommener Istwert muss dem aktuellen, stabilen Messwert der Quelle entsprechen.
+
+    So bleibt im Protokoll belegbar, dass der Wert nicht abgetippt wurde.
+    """
+    if param.quelle is None:
+        raise UebernahmeError(f"{param.name}: hat keine Messwert-Quelle")
+    if messwert is None or qualitaet is None or alter_s is None:
+        raise UebernahmeError(f"{param.name}: kein Messwert von {param.quelle}")
+    if qualitaet != "good":
+        raise UebernahmeError(f"{param.name}: Messwert nicht stabil ({qualitaet})")
+    if alter_s > MAX_MESSWERT_ALTER_S:
+        raise UebernahmeError(f"{param.name}: Messwert ist {alter_s:.0f} s alt")
+    if abs(messwert - istwert) > Decimal("0.000001"):
+        raise UebernahmeError(f"{param.name}: Istwert {istwert} weicht vom Messwert {messwert} ab")
+
+
 class MengenkorrekturError(DomainError):
     """Korrekturen ohne Begründung oder mit negativer Summe (422)."""
 

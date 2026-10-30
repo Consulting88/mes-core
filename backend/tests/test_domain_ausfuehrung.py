@@ -9,13 +9,15 @@ from app.domain.ausfuehrung import (
     AbweichungOhneKommentarError,
     MengenkorrekturError,
     OffenePflichtschritteError,
+    UebernahmeError,
     UngueltigeIstwerteError,
     abweichungen,
     ensure_beendbar,
     ensure_quittierbar,
     neue_summen,
+    pruefe_uebernahme,
 )
-from app.domain.rezeptur import Sollparameter
+from app.domain.rezeptur import InvalidRecipeError, Sollparameter
 
 DAUER = Sollparameter("Dauer", Decimal(12), "min", Decimal(11), Decimal(13))
 TEMP = Sollparameter("Temperatur", Decimal(30), "°C", None, Decimal(30))
@@ -84,3 +86,40 @@ class TestMengen:
     def test_sum_never_negative(self) -> None:
         with pytest.raises(MengenkorrekturError, match="negativ"):
             neue_summen((Decimal(1), Decimal(0)), Decimal(-2), Decimal(0), "Korrektur")
+
+
+# --- Übernahme aus Messwert
+
+
+def _waage(quelle: str | None = "werk1/linie1/waage1/gewicht") -> Sollparameter:
+    return Sollparameter("Gewicht", Decimal("50"), "kg", quelle=quelle)
+
+
+def test_uebernahme_ok() -> None:
+    pruefe_uebernahme(_waage(), Decimal("50.02"), Decimal("50.02"), "good", 2.0)
+
+
+@pytest.mark.parametrize(
+    ("param", "messwert", "qualitaet", "alter", "meldung"),
+    [
+        (_waage(None), Decimal("50"), "good", 1.0, "keine Messwert-Quelle"),
+        (_waage(), None, None, None, "kein Messwert"),
+        (_waage(), Decimal("50"), "uncertain", 1.0, "nicht stabil"),
+        (_waage(), Decimal("50"), "good", 120.0, "120 s alt"),
+        (_waage(), Decimal("50.1"), "good", 1.0, "weicht"),
+    ],
+)
+def test_uebernahme_rejected(
+    param: Sollparameter,
+    messwert: Decimal | None,
+    qualitaet: str | None,
+    alter: float | None,
+    meldung: str,
+) -> None:
+    with pytest.raises(UebernahmeError, match=meldung):
+        pruefe_uebernahme(param, Decimal("50"), messwert, qualitaet, alter)
+
+
+def test_quelle_must_be_tag_path() -> None:
+    with pytest.raises(InvalidRecipeError, match="Tag-Pfad"):
+        Sollparameter("Gewicht", Decimal("50"), "kg", quelle="Waage 1")

@@ -51,7 +51,15 @@
     "geplant": "geplant",
     "kommentarOptional": "Kommentar (optional)",
     "beendenFrage": "Auftrag {{nr}} beenden?",
-    "pflichtOffen": "Noch nicht quittiert: Schritt {{schritte}}. Bitte zuerst quittieren."
+    "pflichtOffen": "Noch nicht quittiert: Schritt {{schritte}}. Bitte zuerst quittieren.",
+    "live": "Live",
+    "keinMesswert": "kein Messwert",
+    "messwertAlt": "veraltet",
+    "stabil": "stabil",
+    "inBewegung": "in Bewegung",
+    "uebernehmen": "Von Waage übernehmen",
+    "uebernommen": "übernommen",
+    "vonQuelle": "Von {{quelle}} übernommen"
   },
   "admin": {
     "title": "Stammdaten"
@@ -152,7 +160,9 @@
       "menge": "Menge",
       "verbrauch": "Verbrauch",
       "erzeugnis": "Erzeugnis",
-      "positionHinzufuegen": "Position hinzufügen"
+      "positionHinzufuegen": "Position hinzufügen",
+      "quelle": "Quelle (optional)",
+      "quelleHinweis": "Messwert, aus dem der Werker den Istwert übernimmt, z. B. werk1/mischerei/linie1/waage1/gewicht"
     },
     "personal": {
       "hinweis": "Benutzer, Namen und Rollen werden in Keycloak verwaltet. Hier pflegen Sie Qualifikationen.",
@@ -239,5 +249,20 @@
     "geplant": "Geplant",
     "ungeplant": "Ungeplant",
     "geplantFrage": "Geplanter Stillstand (z. B. Pause, Wartung)"
+  },
+  "live": {
+    "anzeigen": "Live-Werte",
+    "titel": "Live-Werte · {{anlage}}",
+    "keine": "Noch keine Messwerte für diese Anlage.",
+    "edge": "Edge-Konnektoren",
+    "online": "online",
+    "offline": "offline",
+    "puffer": "{{anzahl}} Werte im Puffer",
+    "verlauf": "Verlauf der letzten Stunde",
+    "qualitaet": {
+      "good": "gut",
+      "uncertain": "unsicher",
+      "bad": "gestört"
+    }
   }
 }

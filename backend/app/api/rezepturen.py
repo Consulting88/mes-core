@@ -49,6 +49,13 @@ class SollparameterSchema(BaseModel):
     einheit: str = Field(min_length=1, max_length=16, examples=["min"])
     toleranz_min: Menge | None = Field(None, examples=["11"])
     toleranz_max: Menge | None = Field(None, examples=["13"])
+    quelle: str | None = Field(
+        None,
+        max_length=255,
+        pattern=r"^[a-z0-9][a-z0-9_-]*(/[a-z0-9][a-z0-9_-]*)+$",
+        description="Messwert, aus dem der Werker den Istwert übernehmen kann",
+        examples=["werk1/mischerei/linie1/waage1/gewicht"],
+    )
 
 
 class SchrittSchema(BaseModel):
@@ -104,6 +111,7 @@ class InhaltSchema(BaseModel):
                             einheit=p.einheit,
                             toleranz_min=p.toleranz_min,
                             toleranz_max=p.toleranz_max,
+                            quelle=p.quelle,
                         )
                         for p in s.sollparameter
                     ],

@@ -32,6 +32,13 @@ const schema = z.object({
           einheit: z.string().trim().min(1, "Pflichtfeld"),
           toleranz_min: optionalDecimal,
           toleranz_max: optionalDecimal,
+          quelle: z
+            .string()
+            .trim()
+            .regex(
+              /^([a-z0-9][a-z0-9_-]*(\/[a-z0-9][a-z0-9_-]*)+)?$/,
+              "Tag-Pfad, z. B. werk1/linie1/waage1/gewicht",
+            ),
         }),
       ),
     }),
@@ -59,6 +66,7 @@ function toForm(inhalt: RezepturInhalt): FormValues {
         einheit: p.einheit,
         toleranz_min: p.toleranz_min ?? "",
         toleranz_max: p.toleranz_max ?? "",
+        quelle: p.quelle ?? "",
       })),
     })),
     stueckliste: (inhalt.stueckliste ?? []).map((p) => ({
@@ -81,6 +89,7 @@ function fromForm(values: FormValues) {
         sollwert: normalizeDecimal(p.sollwert),
         toleranz_min: dec(p.toleranz_min),
         toleranz_max: dec(p.toleranz_max),
+        quelle: p.quelle === "" ? null : p.quelle,
       })),
     })),
     stueckliste: values.stueckliste.map((p) => ({
@@ -404,6 +413,13 @@ function Sollparameter({
             className={`${inputClass} w-20 text-right`}
             {...register(`schritte.${index}.sollparameter.${p}.toleranz_max`)}
           />
+          <input
+            aria-label={t("stammdaten.rezepturen.quelle")}
+            placeholder={t("stammdaten.rezepturen.quelle")}
+            title={t("stammdaten.rezepturen.quelleHinweis")}
+            className={`${inputClass} w-72 font-mono`}
+            {...register(`schritte.${index}.sollparameter.${p}.quelle`)}
+          />
           {editable && (
             <Button variant="danger" onClick={() => params.remove(p)}>
               ✕
@@ -421,6 +437,7 @@ function Sollparameter({
               einheit: "",
               toleranz_min: "",
               toleranz_max: "",
+              quelle: "",
             })
           }
         >

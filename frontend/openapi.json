@@ -4458,6 +4458,89 @@
         }
       }
     },
+    "/api/v1/tags/aktuell": {
+      "get": {
+        "tags": [
+          "maschinendaten"
+        ],
+        "summary": "Aktueller Messwert per Pfad",
+        "description": "Pfad wie im Sollparameter (``quelle``): ``<uns_pfad>/<tag>``.",
+        "operationId": "wert_per_pfad_api_v1_tags_aktuell_get",
+        "security": [
+          {
+            "keycloak": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "pfad",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 255,
+              "pattern": "^[a-z0-9][a-z0-9_-]*(/[a-z0-9][a-z0-9_-]*)+$",
+              "examples": [
+                "werk1/mischerei/linie1/waage1/gewicht"
+              ],
+              "title": "Pfad"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TagWertOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/equipment/{equipment_id}/tags/{tag}/verlauf": {
       "get": {
         "tags": [
@@ -5381,6 +5464,25 @@
         ],
         "title": "HealthStatus"
       },
+      "HerkunftOut": {
+        "properties": {
+          "quelle": {
+            "type": "string",
+            "title": "Quelle"
+          },
+          "zeit": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Zeit"
+          }
+        },
+        "type": "object",
+        "required": [
+          "quelle",
+          "zeit"
+        ],
+        "title": "HerkunftOut"
+      },
       "ImportAnfrage": {
         "properties": {
           "zeilen": {
@@ -6245,6 +6347,15 @@
             "title": "Kommentar",
             "description": "Pflicht, wenn ein Istwert außerhalb der Toleranz liegt",
             "default": ""
+          },
+          "uebernommen": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Uebernommen",
+            "description": "Parameter, deren Istwert aus der Messwert-Quelle übernommen wurde; das Backend prüft ihn gegen den aktuellen, stabilen Messwert"
           }
         },
         "additionalProperties": false,
@@ -6268,6 +6379,14 @@
             },
             "type": "object",
             "title": "Istwerte"
+          },
+          "herkunft": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/HerkunftOut"
+            },
+            "type": "object",
+            "title": "Herkunft",
+            "description": "Istwerte, die aus einem Messwert übernommen wurden"
           },
           "abweichung": {
             "type": "boolean",
@@ -6680,6 +6799,23 @@
             "examples": [
               "13"
             ]
+          },
+          "quelle": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255,
+                "pattern": "^[a-z0-9][a-z0-9_-]*(/[a-z0-9][a-z0-9_-]*)+$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quelle",
+            "description": "Messwert, aus dem der Werker den Istwert übernehmen kann",
+            "examples": [
+              "werk1/mischerei/linie1/waage1/gewicht"
+            ]
           }
         },
         "additionalProperties": false,
@@ -6747,6 +6883,23 @@
             "title": "Toleranz Max",
             "examples": [
               "13"
+            ]
+          },
+          "quelle": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255,
+                "pattern": "^[a-z0-9][a-z0-9_-]*(/[a-z0-9][a-z0-9_-]*)+$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quelle",
+            "description": "Messwert, aus dem der Werker den Istwert übernehmen kann",
+            "examples": [
+              "werk1/mischerei/linie1/waage1/gewicht"
             ]
           }
         },

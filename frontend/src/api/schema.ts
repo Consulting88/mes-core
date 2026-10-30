@@ -633,6 +633,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/tags/aktuell": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Aktueller Messwert per Pfad
+         * @description Pfad wie im Sollparameter (``quelle``): ``<uns_pfad>/<tag>``.
+         */
+        get: operations["wert_per_pfad_api_v1_tags_aktuell_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/equipment/{equipment_id}/tags/{tag}/verlauf": {
         parameters: {
             query?: never;
@@ -976,6 +996,16 @@ export interface components {
             checks?: {
                 [key: string]: "ok" | "error";
             };
+        };
+        /** HerkunftOut */
+        HerkunftOut: {
+            /** Quelle */
+            quelle: string;
+            /**
+             * Zeit
+             * Format: date-time
+             */
+            zeit: string;
         };
         /** ImportAnfrage */
         ImportAnfrage: {
@@ -1335,6 +1365,11 @@ export interface components {
              * @default
              */
             kommentar: string;
+            /**
+             * Uebernommen
+             * @description Parameter, deren Istwert aus der Messwert-Quelle übernommen wurde; das Backend prüft ihn gegen den aktuellen, stabilen Messwert
+             */
+            uebernommen?: string[];
         };
         /** QuittungOut */
         QuittungOut: {
@@ -1348,6 +1383,13 @@ export interface components {
             /** Istwerte */
             istwerte: {
                 [key: string]: string;
+            };
+            /**
+             * Herkunft
+             * @description Istwerte, die aus einem Messwert übernommen wurden
+             */
+            herkunft?: {
+                [key: string]: components["schemas"]["HerkunftOut"];
             };
             /** Abweichung */
             abweichung: boolean;
@@ -1525,6 +1567,12 @@ export interface components {
              * @example 13
              */
             toleranz_max?: (number | string) | null;
+            /**
+             * Quelle
+             * @description Messwert, aus dem der Werker den Istwert übernehmen kann
+             * @example werk1/mischerei/linie1/waage1/gewicht
+             */
+            quelle?: string | null;
         };
         /** SollparameterSchema */
         "SollparameterSchema-Output": {
@@ -1554,6 +1602,12 @@ export interface components {
              * @example 13
              */
             toleranz_max?: string | null;
+            /**
+             * Quelle
+             * @description Messwert, aus dem der Werker den Istwert übernehmen kann
+             * @example werk1/mischerei/linie1/waage1/gewicht
+             */
+            quelle?: string | null;
         };
         /** StartenAnfrage */
         StartenAnfrage: {
@@ -4765,6 +4819,64 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TagWertOut"][];
+                };
+            };
+            /** @description Nicht angemeldet */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Keine Berechtigung */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Nicht gefunden */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    wert_per_pfad_api_v1_tags_aktuell_get: {
+        parameters: {
+            query: {
+                pfad: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TagWertOut"];
                 };
             };
             /** @description Nicht angemeldet */

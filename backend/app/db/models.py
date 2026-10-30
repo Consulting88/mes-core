@@ -276,6 +276,8 @@ class SchrittQuittung(AuditedEntity):
     quittiert_am: Mapped[datetime] = mapped_column(server_default=func.now())
     benutzer: Mapped[str] = mapped_column(String(255))
     istwerte: Mapped[dict[str, Any]] = mapped_column(server_default=_EMPTY_JSON)
+    herkunft: Mapped[dict[str, Any]] = mapped_column(server_default=_EMPTY_JSON)
+    """Übernommene Istwerte: Parameter → {quelle, zeit} des Messwerts."""
     abweichung: Mapped[bool] = mapped_column(server_default=text("false"))
     kommentar: Mapped[str] = mapped_column(Text, server_default="")
 

@@ -12,6 +12,7 @@ from app.domain.ausfuehrung import (
     AbweichungOhneKommentarError,
     MengenkorrekturError,
     OffenePflichtschritteError,
+    UebernahmeError,
     UngueltigeIstwerteError,
 )
 from app.domain.rezeptur import InvalidRecipeError, ReleaseNotPossibleError
@@ -97,6 +98,13 @@ def _to_problem(exc: Exception) -> ProblemError:
                 "Abweichung begründen",
                 str(exc),
                 errors=[FieldError(feld="kommentar", meldung=str(exc))],
+            )
+        case UebernahmeError():
+            return ProblemError(
+                status.HTTP_422_UNPROCESSABLE_CONTENT,
+                "Messwert passt nicht",
+                str(exc),
+                errors=[FieldError(feld="uebernommen", meldung=str(exc))],
             )
         case UngueltigeIstwerteError() | MengenkorrekturError() | UngueltigerZeitraumError():
             return ProblemError(
