@@ -24,3 +24,10 @@ export type RezepturInhalt = Rezeptur["inhalt"];
 export type RezepturStatus = Rezeptur["status"];
 
 export type Person = Schemas["PersonalOut"];
+
+export type Auftrag = Schemas["AuftragOut"];
+export type AuftragStatus = Schemas["JobOrderStatus"];
+export type ImportBericht = Schemas["ImportBerichtOut"];
+export type ImportErgebnis = Schemas["ImportErgebnis"];
+export type ImportLauf = Schemas["ImportLaufOut"];
+export type ErpInfo = Schemas["ErpInfo"];

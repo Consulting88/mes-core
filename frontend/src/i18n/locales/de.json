@@ -1,14 +1,23 @@
 {
-  "app": { "name": "MES" },
+  "app": {
+    "name": "MES"
+  },
   "nav": {
     "label": "Hauptnavigation",
     "terminal": "Werkerterminal",
     "admin": "Stammdaten",
-    "dashboard": "OEE-Dashboard"
+    "dashboard": "OEE-Dashboard",
+    "auftraege": "Aufträge"
   },
-  "terminal": { "title": "Werkerterminal" },
-  "admin": { "title": "Stammdaten" },
-  "dashboard": { "title": "OEE-Dashboard" },
+  "terminal": {
+    "title": "Werkerterminal"
+  },
+  "admin": {
+    "title": "Stammdaten"
+  },
+  "dashboard": {
+    "title": "OEE-Dashboard"
+  },
   "auth": {
     "redirecting": "Anmeldung wird geöffnet …",
     "error": "Anmeldung fehlgeschlagen",
@@ -130,5 +139,52 @@
     "bitteWaehlen": "Bitte wählen …",
     "ja": "Ja",
     "nein": "Nein"
+  },
+  "auftraege": {
+    "title": "Aufträge",
+    "suchePlatzhalter": "Auftrags- oder Materialnummer",
+    "alle": "Alle",
+    "erpNr": "Auftrag",
+    "menge": "Sollmenge",
+    "termin": "Termin",
+    "linie": "Linie",
+    "leer": "Keine Aufträge gefunden.",
+    "freigeben": "Freigeben",
+    "abbrechen": "Abbrechen",
+    "abbrechenFrage": "Auftrag {{nr}} wirklich abbrechen? Das lässt sich nicht rückgängig machen.",
+    "csvImport": "CSV importieren",
+    "erpAbruf": "Aus {{name}} abrufen",
+    "datei": "CSV-Datei",
+    "dateiHinweis": "Spalten: Auftrag;Material;Menge;Einheit;Termin;Linie – so, wie Excel speichert.",
+    "vorschau": "Vorschau",
+    "ergebnis": "Ergebnis",
+    "importieren": "{{anzahl}} Aufträge übernehmen",
+    "zeile": "Zeile",
+    "ergebnisSpalte": "Ergebnis",
+    "hinweis": "Hinweis",
+    "keineZeilen": "Die Quelle enthält keine Aufträge.",
+    "historie": "Letzte Importe",
+    "keineImporte": "Noch keine Importe.",
+    "keineMeldungen": "Alle Zeilen ohne Auffälligkeiten.",
+    "status": {
+      "angelegt": "Angelegt",
+      "freigegeben": "Freigegeben",
+      "laufend": "Läuft",
+      "unterbrochen": "Unterbrochen",
+      "beendet": "Beendet",
+      "abgebrochen": "Abgebrochen"
+    },
+    "ergebnisse": {
+      "angelegt": "neu",
+      "aktualisiert": "aktualisiert",
+      "unveraendert": "unverändert",
+      "uebersprungen": "übersprungen",
+      "fehler": "Fehler"
+    },
+    "quellen": {
+      "csv": "CSV",
+      "rest": "Schnittstelle",
+      "erp": "ERP"
+    }
   }
 }

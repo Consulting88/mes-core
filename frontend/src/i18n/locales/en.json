@@ -1,14 +1,23 @@
 {
-  "app": { "name": "MES" },
+  "app": {
+    "name": "MES"
+  },
   "nav": {
     "label": "Main navigation",
     "terminal": "Operator terminal",
     "admin": "Master data",
-    "dashboard": "OEE dashboard"
+    "dashboard": "OEE dashboard",
+    "auftraege": "Orders"
   },
-  "terminal": { "title": "Operator terminal" },
-  "admin": { "title": "Master data" },
-  "dashboard": { "title": "OEE dashboard" },
+  "terminal": {
+    "title": "Operator terminal"
+  },
+  "admin": {
+    "title": "Master data"
+  },
+  "dashboard": {
+    "title": "OEE dashboard"
+  },
   "auth": {
     "redirecting": "Opening sign-in …",
     "error": "Sign-in failed",
@@ -130,5 +139,52 @@
     "bitteWaehlen": "Please select …",
     "ja": "Yes",
     "nein": "No"
+  },
+  "auftraege": {
+    "title": "Orders",
+    "suchePlatzhalter": "Order or material number",
+    "alle": "All",
+    "erpNr": "Order",
+    "menge": "Target quantity",
+    "termin": "Due",
+    "linie": "Line",
+    "leer": "No orders found.",
+    "freigeben": "Release",
+    "abbrechen": "Cancel",
+    "abbrechenFrage": "Really cancel order {{nr}}? This cannot be undone.",
+    "csvImport": "Import CSV",
+    "erpAbruf": "Fetch from {{name}}",
+    "datei": "CSV file",
+    "dateiHinweis": "Columns: Auftrag;Material;Menge;Einheit;Termin;Linie – as saved by Excel.",
+    "vorschau": "Preview",
+    "ergebnis": "Result",
+    "importieren": "Import {{anzahl}} orders",
+    "zeile": "Line",
+    "ergebnisSpalte": "Result",
+    "hinweis": "Note",
+    "keineZeilen": "The source contains no orders.",
+    "historie": "Recent imports",
+    "keineImporte": "No imports yet.",
+    "keineMeldungen": "All lines without issues.",
+    "status": {
+      "angelegt": "Created",
+      "freigegeben": "Released",
+      "laufend": "Running",
+      "unterbrochen": "Paused",
+      "beendet": "Finished",
+      "abgebrochen": "Cancelled"
+    },
+    "ergebnisse": {
+      "angelegt": "new",
+      "aktualisiert": "updated",
+      "unveraendert": "unchanged",
+      "uebersprungen": "skipped",
+      "fehler": "error"
+    },
+    "quellen": {
+      "csv": "CSV",
+      "rest": "Interface",
+      "erp": "ERP"
+    }
   }
 }

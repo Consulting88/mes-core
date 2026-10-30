@@ -52,13 +52,14 @@ export async function request<T>(
     Authorization: `Bearer ${accessToken}`,
     Accept: "application/json",
   };
-  if (body !== undefined) headers["Content-Type"] = "application/json";
+  const isForm = body instanceof FormData;
+  if (body !== undefined && !isForm) headers["Content-Type"] = "application/json";
   if (version !== undefined) headers["If-Match"] = `"${String(version)}"`;
 
   const response = await fetch(url, {
     method,
     headers,
-    body: body === undefined ? undefined : JSON.stringify(body),
+    body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
   });
   if (!response.ok) {
     const problem = (await response.json().catch(() => ({}))) as ProblemDetails;
@@ -77,8 +78,8 @@ export function useApi() {
   return useMemo(
     () => ({
       get: <T>(path: string, query?: Query) => request<T>("GET", path, token, { query }),
-      post: <T>(path: string, body?: unknown, version?: number) =>
-        request<T>("POST", path, token, { body, version }),
+      post: <T>(path: string, body?: unknown, version?: number, query?: Query) =>
+        request<T>("POST", path, token, { body, version, query }),
       patch: <T>(path: string, body: unknown, version: number) =>
         request<T>("PATCH", path, token, { body, version }),
       put: <T>(path: string, body: unknown, version: number) =>
