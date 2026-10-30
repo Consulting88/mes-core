@@ -92,7 +92,7 @@ ${erpNr};100-4711;600;kg;02.11.2026 06:00;werk1/mischerei/linie1
   await taste("2").click();
   // Das Beispiel-Plugin Pflichtkommentar (im Stack aktiv) verlangt eine Begründung.
   await menge.getByRole("button", { name: "Buchen" }).click();
-  await expect(menge.getByText(/im Kommentar begründen/)).toBeVisible();
+  await expect(menge.getByText(/im Kommentar begründen/).first()).toBeVisible();
   await menge.getByLabel(/Kommentar/).fill("Folie gerissen");
   await menge.getByRole("button", { name: "Buchen" }).click();
   await expect(werker.getByText("598 / 600 kg")).toBeVisible();
