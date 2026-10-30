@@ -1,0 +1,42 @@
+<!--
+SPDX-FileCopyrightText: 2026 Tedex
+SPDX-License-Identifier: AGPL-3.0-or-later
+-->
+
+# Changelog
+
+Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach
+[SemVer](https://semver.org/lang/de/).
+
+## [0.1.0] – 2026-10-30
+
+Erste Version: der MVP-Scope v1 komplett, lauffähig per Docker Compose.
+
+### Neu
+
+- **Stammdaten**: Materialien, Rezepturen bzw. Arbeitspläne (versioniert, Entwurf → Freigabe)
+  mit Sollparametern und Stückliste, Equipment-Hierarchie Werk > Bereich > Linie > Maschine
+  (= MQTT-Topics), Personal; Admin-Oberfläche.
+- **Anmeldung und Rollen** über Keycloak (OIDC): Admin, Planer, Werker, Qualität, ERP-Import.
+- **Auftragsimport** per CSV und REST, SAP-OData-Quelle als Mock, mit Vorschau und Importlog.
+- **Werkerterminal** (PWA): Auftrag starten, unterbrechen, fortsetzen, beenden; Schritte mit
+  Sollwertprüfung quittieren; Istwerte von der Waage übernehmen; Gut- und Ausschussmenge buchen;
+  Stillstandsgründe.
+- **Edge-Konnektor**: Treiber für OPC UA, Modbus TCP, RS-232, Waagen Mettler SICS und
+  Sartorius SBI, Simulator; Store-and-forward-Puffer, Veröffentlichung nach MQTT; im Backend
+  Speicherung als TimescaleDB-Hypertable.
+- **Chargen und Genealogie**: Wareneingang, Freigabe/Sperre, Verbrauch am Terminal,
+  Erzeugnis-Charge je Auftrag, Rückverfolgung vorwärts und rückwärts, Rückruf-Ansicht.
+- **OEE** je Linie und Schicht (Verfügbarkeit × Leistung × Qualität) mit Schichtmodell,
+  Stillstands-Pareto und Dashboard.
+- **ERP-Rückmeldung** von Mengen, Zeiten und Verbrauch über eine Outbox mit Wiederholung,
+  Backoff und Reihenfolge je Auftrag; Oberfläche zum Prüfen und erneuten Senden.
+- **Änderungslog** append-only (wer, wann, alt, neu) für Stamm- und Bewegungsdaten.
+- **Plugin-Schnittstelle** mit den Hooks `before_write`, `after_write`, `on_event`,
+  `register_routes` (ADR 0002) und dem Beispiel-Plugin `pflichtkommentar`.
+- **Demo** mit einem Befehl (`deploy/demo.sh`): Misch- und Montagelinie, Aufträge in allen
+  Status, 7 Tage Produktionsverlauf; Ablauf in [docs/demo.md](docs/demo.md).
+- Oberfläche auf Deutsch, Englisch vorbereitet; CI mit Lint, Typprüfung, Tests, REUSE und
+  Ende-zu-Ende-Tests gegen den kompletten Stack.
+
+[0.1.0]: https://github.com/Consulting88/mes-core/releases/tag/v0.1.0
