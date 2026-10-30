@@ -12,7 +12,8 @@ COPY pyproject.toml uv.lock .python-version ./
 RUN uv sync --frozen --no-dev
 
 FROM python:3.12-slim
-RUN useradd --system --uid 10001 --no-create-home mes \n    && mkdir /data && chown mes /data
+RUN useradd --system --uid 10001 --no-create-home mes \
+    && mkdir /data && chown mes /data
 COPY --from=build /opt/venv /opt/venv
 WORKDIR /srv
 COPY connector ./connector
