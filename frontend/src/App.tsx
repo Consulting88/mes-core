@@ -10,6 +10,7 @@ import { ChargenPage } from "./chargen/ChargenPage";
 import { MeContext, type Me, type Permission } from "./auth/me";
 import { DashboardPage } from "./dashboard/DashboardPage";
 import { ErpFehlerBadge, ErpRueckmeldungenPage } from "./erp/ErpRueckmeldungenPage";
+import { PluginsPage } from "./plugins/PluginsPage";
 import { StammdatenPage } from "./stammdaten/StammdatenPage";
 import { TerminalPage } from "./terminal/TerminalPage";
 
@@ -61,6 +62,12 @@ const areas: Area[] = [
     labelKey: "nav.dashboard",
     permissions: ["lesen"],
     element: <DashboardPage />,
+  },
+  {
+    path: "/plugins",
+    labelKey: "nav.plugins",
+    permissions: ["benutzer.verwalten"],
+    element: <PluginsPage />,
   },
 ];
 

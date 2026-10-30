@@ -9,7 +9,8 @@
     "dashboard": "OEE dashboard",
     "auftraege": "Orders",
     "chargen": "Lots",
-    "erp": "ERP confirmation"
+    "erp": "ERP confirmation",
+    "plugins": "Plugins"
   },
   "terminal": {
     "title": "Operator terminal",
@@ -404,5 +405,21 @@
     "letzterFehler": "Last error",
     "payload": "Content (sent to the adapter)",
     "erneutSenden": "Send again"
+  },
+  "plugins": {
+    "title": "Plugins",
+    "hinweis": "Loaded at startup via MES_PLUGINS or installed packages.",
+    "leer": "No plugins loaded.",
+    "version": "Version {{version}}",
+    "hooks": "Hooks",
+    "eventTypen": "Event types",
+    "routen": "Endpoints",
+    "events": "Event processing",
+    "aktuell": "Running",
+    "gestoert": "Failing",
+    "stand": "up to event {{nr}}, {{rueckstand}} pending",
+    "ohneCursor": "starts with the next run",
+    "letzterFehler": "Last error",
+    "naechsterVersuch": "(attempt {{versuche}}, next {{zeit}})"
   }
 }

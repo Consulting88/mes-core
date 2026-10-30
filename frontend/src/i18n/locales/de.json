@@ -9,7 +9,8 @@
     "dashboard": "OEE-Dashboard",
     "auftraege": "Aufträge",
     "chargen": "Chargen",
-    "erp": "ERP-Rückmeldung"
+    "erp": "ERP-Rückmeldung",
+    "plugins": "Plugins"
   },
   "terminal": {
     "title": "Werkerterminal",
@@ -404,5 +405,21 @@
     "letzterFehler": "Letzter Fehler",
     "payload": "Inhalt (an den Adapter)",
     "erneutSenden": "Erneut senden"
+  },
+  "plugins": {
+    "title": "Plugins",
+    "hinweis": "Geladen beim Start über MES_PLUGINS oder installierte Pakete.",
+    "leer": "Keine Plugins geladen.",
+    "version": "Version {{version}}",
+    "hooks": "Hooks",
+    "eventTypen": "Event-Typen",
+    "routen": "Endpunkte",
+    "events": "Event-Verarbeitung",
+    "aktuell": "Läuft",
+    "gestoert": "Gestört",
+    "stand": "bis Event {{nr}}, {{rueckstand}} offen",
+    "ohneCursor": "startet mit dem nächsten Durchgang",
+    "letzterFehler": "Letzter Fehler",
+    "naechsterVersuch": "({{versuche}}. Versuch, nächster {{zeit}})"
   }
 }

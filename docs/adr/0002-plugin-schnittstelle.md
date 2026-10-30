@@ -1,0 +1,77 @@
+# ADR 0002 – Plugin-Schnittstelle
+
+- **Status:** angenommen
+- **Datum:** 2026-10-30
+
+## Kontext
+
+Das proprietäre Compliance-Modul (Audit Trail, E-Signatur, eBR, Review by Exception) soll an den
+AGPL-Core andocken, ohne Core-Code zu ändern. Die Architekturregeln verlangen die Hooks
+`before_write`, `after_write`, `on_event` und `register_routes`. Dafür gibt es schon drei Bausteine:
+Jede Schreiboperation läuft durch die Unit of Work `write()`, jede Zustandsänderung erzeugt in
+derselben Transaktion ein Domain-Event (Tabelle `event`, fortlaufende `nr`), und der Trigger am
+Änderungslog `change_log` hält alt und neu je Transaktion fest.
+
+## Entscheidung
+
+**API.** Plugins importieren nur `app.plugins.api`: die Basisklasse `Plugin` (Attribute `name`,
+`version`, `beschreibung`, `event_typen`), die Kontexte `SchreibKontext` und `NachSchreibKontext`,
+`EventDaten`, `Aenderung`, `PluginAbgelehnt` sowie `berechtigung(Permission)` für Routen. Ein
+Plugin überschreibt nur die Hooks, die es braucht; die übrigen ruft der Core nie auf. Ein
+Import-Linter-Vertrag hält die Beispiel-Plugins auf diese Fassade.
+
+**Laden.** Geladen wird beim Start, zuerst aus `MES_PLUGINS` (JSON-Liste `modul:objekt`; das Objekt
+ist eine Klasse, eine Fabrikfunktion oder eine Instanz), danach aus der Entry-Point-Gruppe
+`mes_core.plugins` (abschaltbar mit `MES_PLUGINS_ENTRY_POINTS=false`). Das Compliance-Modul wird
+also einfach als Paket mit Entry Point installiert. Ist ein Plugin fehlerhaft konfiguriert, startet
+das Backend nicht (fail fast); ein doppelter Name wird ebenfalls abgelehnt.
+
+**Semantik der Hooks.**
+
+| Hook | Zeitpunkt | Garantie | Fehler |
+|---|---|---|---|
+| `before_write` | in `write()`, nach dem letzten Flush, vor dem Commit | jede Transaktion über `write()` | `PluginAbgelehnt` → Rollback, HTTP 422 („Abgelehnt von Plugin …“, optional mit Feld); jede andere Exception → Rollback, 500 |
+| `after_write` | nach dem Commit | höchstens einmal, im selben Request | wird geloggt, der Schreibvorgang bleibt gültig |
+| `on_event` | eigene Hintergrundschleife je Plugin | mindestens einmal, in `nr`-Reihenfolge | Cursor bleibt stehen, Backoff 10 s … 1 h, Fehler im Cursor sichtbar |
+| `register_routes` | beim Start | Router unter `/api/v1/plugins/<name>` | – |
+
+`before_write` sieht die neuen Events der Transaktion und, nur bei Bedarf, die Änderungen aus
+`change_log` (`transaktion_id = txid_current()`) mit alt und neu. Das ist genau die Grundlage für
+einen Audit Trail mit Begründung oder Signatur. Die Session im Kontext dient nur zum Lesen.
+
+`on_event` arbeitet wie die MQTT-Weiterleitung: Jedes Plugin hat eine Zeile in `plugin_cursor`
+(Migration 0011), die mit `FOR UPDATE SKIP LOCKED` gesperrt wird, sodass bei mehreren
+Backend-Instanzen nur eine zustellt. Ein neues Plugin beginnt beim dann aktuellen Event-Stand,
+Historie wird nicht nachgespielt. Scheitert ein Event, wartet nur dieses Plugin; der Core und die
+anderen Plugins laufen weiter. Ein dauerhaft scheiterndes Event blockiert sein Plugin, bis die
+Ursache behoben ist. Übersprungen wird bewusst nicht, weil sonst Audit-Einträge verloren gingen.
+
+**Rechte.** Plugin-Routen prüfen vorhandene Permissions über `berechtigung(...)`; eigene Rollen oder
+Permissions definieren Plugins nicht.
+
+**Einsicht.** `GET /api/v1/plugins` (Recht `lesen`) liefert je Plugin Version, Hooks, Event-Typen,
+das Routen-Präfix und den Cursor-Stand (Rückstand, Versuche, letzter Fehler). Die UI-Seite
+„Plugins“ ist für Administratoren sichtbar.
+
+**Beispiel.** `app.plugins.beispiele.pflichtkommentar` nutzt alle vier Hooks: Ausschuss über einer
+Schwelle braucht einen Kommentar (`before_write`), es zählt die geprüften Buchungen
+(`after_write`), sammelt die letzten Begründungen (`on_event`) und zeigt sie unter
+`/api/v1/plugins/pflichtkommentar/ausschuss`. Im Compose-Stack ist es standardmäßig aktiv.
+
+## Nicht Teil dieser Entscheidung
+
+- Sandbox oder Isolation: Plugins laufen im Backend-Prozess und gelten als vertrauenswürdig.
+- Hot-Reload, Installation zur Laufzeit, Marketplace oder Signaturprüfung von Paketen.
+- Eigene Tabellen oder Migrationen von Plugins: Das Compliance-Modul bringt dafür eine eigene
+  Alembic-Versionskette mit, sobald es sie braucht.
+- Frontend-Erweiterungen durch Plugins (eigene Seiten oder Felder).
+- E-Signatur, eBR und Review by Exception gehören zum Compliance-Modul.
+
+## Konsequenzen
+
+- Schreibwege außerhalb von `write()` umgehen `before_write` und `after_write`. Dazu zählen die
+  Skripte für Demodaten und Zeitreihen sowie die Messwert-Bridge. `on_event` erreicht dagegen
+  alles, was ein Event erzeugt.
+- `after_write` ist nicht zuverlässig, weil ein Absturz zwischen Commit und Hook ihn verliert. Wer
+  Vollständigkeit braucht (Audit), nimmt `on_event`.
+- Die Payload von `menge.gebucht` enthält jetzt auch den Kommentar.

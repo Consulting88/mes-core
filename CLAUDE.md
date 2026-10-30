@@ -47,6 +47,8 @@ Frontend (im Ordner `frontend`): `pnpm exec prettier --write src e2e`, `pnpm exe
 - Neue Spalten: Modell in `app/db/models.py` **und** Migration in `backend/migrations/versions`;
   `test_models_match_migrations` vergleicht auch Indizes.
 - Mengen in der API als `Menge` (`app/api/common.py`, normalisiert Dezimalstellen).
+- Plugins: öffentliche API `app/plugins/api.py`, Laden/Hooks in `registry.py`, `on_event` in
+  `zustellung.py`, Beispiel `plugins/beispiele/pflichtkommentar.py` (im Stack aktiv, ADR 0002).
 - Frontend-Typen: `src/api/types.ts` (Kurznamen auf `schema.ts`), Texte in `src/i18n/locales`.
 - Demodaten: `scripts/demo_daten.py` (+ `demo_verlauf.py` für den OEE-Verlauf), im Stack
   `docker compose run --rm migrate python -m scripts.demo_daten` (im Ordner `deploy`).
