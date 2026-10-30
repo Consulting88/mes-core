@@ -75,3 +75,20 @@ class ChangeAction(StrEnum):
     INSERT = "INSERT"
     UPDATE = "UPDATE"
     DELETE = "DELETE"
+
+
+class RueckmeldeArt(StrEnum):
+    """Art einer ERP-Rückmeldung in der Outbox."""
+
+    MENGE = "menge"
+    VERBRAUCH = "verbrauch"
+    ABSCHLUSS = "abschluss"
+
+
+class RueckmeldeStatus(StrEnum):
+    OFFEN = "offen"
+    GESENDET = "gesendet"
+    FEHLER = "fehler"
+    """Letzter Versuch gescheitert, nächster Versuch ist geplant."""
+    AUFGEGEBEN = "aufgegeben"
+    """Maximale Versuchszahl erreicht; nur noch manuell erneut senden."""

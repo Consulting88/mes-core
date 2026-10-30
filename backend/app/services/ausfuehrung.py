@@ -35,7 +35,7 @@ from app.domain.enums import EquipmentType, JobOrderStatus
 from app.domain.permissions import Principal
 from app.domain.rezeptur import Sollparameter
 from app.domain.rules import ensure_job_order_transition
-from app.services import chargen
+from app.services import chargen, erp_rueckmeldung
 from app.services.auftraege import AuftragUebersicht, _uebersicht, _uebersicht_query
 from app.services.common import Sessionmaker, check_version, record_event, write
 from app.services.errors import ConflictError, InvalidReferenceError, NotFoundError
@@ -318,6 +318,7 @@ async def beenden(
             rueckmeldung.ende = func.now()
             await session.flush()
             await session.refresh(rueckmeldung)
+            await erp_rueckmeldung.abschluss(session, auftrag, rueckmeldung)
         await _wechsel(session, principal, auftrag, Status.BEENDET)
         return await _lade(session, auftrag_id)
 
@@ -471,6 +472,7 @@ async def buchen(
             )
         )
         await session.flush()
+        await erp_rueckmeldung.menge(session, auftrag, buchung_id, menge, ausschuss)
         await record_event(
             session,
             principal,

@@ -33,6 +33,8 @@ from app.domain.enums import (
     MaterialRole,
     OperationsDefinitionStatus,
     Role,
+    RueckmeldeArt,
+    RueckmeldeStatus,
     TagQuality,
 )
 
@@ -417,6 +419,36 @@ class ImportLauf(Base):
     """Anzahl je Ergebnis (angelegt, aktualisiert, …)."""
     meldungen: Mapped[list[dict[str, Any]]] = mapped_column(JSONB)
     """Alle Zeilen außer „angelegt“/„unverändert“: zeile, erp_nr, ergebnis, meldung."""
+
+
+class ErpRueckmeldung(Base):
+    """Outbox für ERP-Rückmeldungen. Entsteht in der Transaktion der Buchung."""
+
+    __tablename__ = "erp_rueckmeldung"
+    __table_args__ = (
+        check_in("art", RueckmeldeArt),
+        check_in("status", RueckmeldeStatus),
+        CheckConstraint("versuche >= 0", name="versuche_nicht_negativ"),
+        Index("ix_erp_rueckmeldung_status_naechster_versuch", "status", "naechster_versuch"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        primary_key=True, default=uuid.uuid4, server_default=func.gen_random_uuid()
+    )
+    nr: Mapped[int] = mapped_column(BigInteger, Identity(always=True), unique=True)
+    """Fortlaufend – Reihenfolge der Zustellung je Auftrag."""
+    schluessel: Mapped[str] = mapped_column(String(128), unique=True)
+    """Idempotenzschlüssel für das ERP."""
+    job_order_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("job_order.id"), index=True)
+    art: Mapped[str] = mapped_column(String(16))
+    payload: Mapped[dict[str, Any]]
+    status: Mapped[str] = mapped_column(String(16), server_default=RueckmeldeStatus.OFFEN.value)
+    versuche: Mapped[int] = mapped_column(server_default=text("0"))
+    naechster_versuch: Mapped[datetime] = mapped_column(server_default=func.now())
+    letzter_fehler: Mapped[str | None] = mapped_column(Text)
+    erp_beleg: Mapped[str | None] = mapped_column(String(64))
+    angelegt_am: Mapped[datetime] = mapped_column(server_default=func.now())
+    gesendet_am: Mapped[datetime | None]
 
 
 class ChangeLog(Base):

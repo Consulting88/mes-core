@@ -30,6 +30,7 @@ from app.domain.chargen import (
 )
 from app.domain.enums import JobOrderStatus, LotStatus, MaterialRole
 from app.domain.permissions import Principal
+from app.services import erp_rueckmeldung
 from app.services.common import Sessionmaker, check_version, record_event, write
 from app.services.errors import ConflictError, InvalidReferenceError, NotFoundError
 
@@ -316,6 +317,7 @@ async def verbrauch_buchen(
         )
     )
     await session.flush()
+    await erp_rueckmeldung.verbrauch(session, auftrag, buchung_id, lot, menge)
     await record_event(
         session,
         principal,
