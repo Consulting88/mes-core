@@ -7,7 +7,8 @@
     "terminal": "Operator terminal",
     "admin": "Master data",
     "dashboard": "OEE dashboard",
-    "auftraege": "Orders"
+    "auftraege": "Orders",
+    "chargen": "Lots"
   },
   "terminal": {
     "title": "Operator terminal",
@@ -280,5 +281,40 @@
       "uncertain": "uncertain",
       "bad": "faulty"
     }
+  },
+  "chargen": {
+    "title": "Lots",
+    "suchePlatzhalter": "Lot or material",
+    "wareneingang": "Goods receipt",
+    "wareneingangHinweis": "New lots are blocked until quality releases them.",
+    "chargennr": "Lot number",
+    "bestand": "Stock",
+    "menge": "Quantity",
+    "verfall": "Expiry",
+    "herkunft": "Origin",
+    "ausAuftrag": "Order {{nr}}",
+    "imAuftrag": "in order {{nr}}",
+    "zugekauft": "Goods receipt",
+    "leer": "No lots found.",
+    "status": {
+      "gesperrt": "Blocked",
+      "frei": "Released",
+      "verbraucht": "Consumed"
+    },
+    "detailTitel": "Lot {{nr}}",
+    "freigeben": "Release",
+    "sperren": "Block",
+    "rueckruf": "Recall: block affected lots",
+    "rueckrufFrage": "Block this lot and all released lots that contain it?",
+    "frage": {
+      "frei": "Release lot?",
+      "gesperrt": "Block lot?"
+    },
+    "begruendung": "Reason",
+    "bestaetigen": "Confirm",
+    "rueckwaerts": "What is it made of?",
+    "vorwaerts": "Where was it used?",
+    "leer_rueckwaerts": "No input lots recorded (purchased goods).",
+    "leer_vorwaerts": "Not used in any product yet."
   }
 }

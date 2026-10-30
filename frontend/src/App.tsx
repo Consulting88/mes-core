@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { NavLink, Navigate, Route, Routes } from "react-router-dom";
 
 import { AuftraegePage } from "./auftraege/AuftraegePage";
+import { ChargenPage } from "./chargen/ChargenPage";
 import { MeContext, type Me, type Permission } from "./auth/me";
 import { DashboardPage } from "./dashboard/DashboardPage";
 import { StammdatenPage } from "./stammdaten/StammdatenPage";
@@ -31,6 +32,12 @@ const areas: Area[] = [
     labelKey: "nav.auftraege",
     permissions: ["auftrag.planen", "auftrag.importieren"],
     element: <AuftraegePage />,
+  },
+  {
+    path: "/chargen",
+    labelKey: "nav.chargen",
+    permissions: ["charge.status_setzen", "stammdaten.pflegen"],
+    element: <ChargenPage />,
   },
   {
     path: "/stammdaten",

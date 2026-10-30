@@ -7,7 +7,8 @@
     "terminal": "Werkerterminal",
     "admin": "Stammdaten",
     "dashboard": "OEE-Dashboard",
-    "auftraege": "Aufträge"
+    "auftraege": "Aufträge",
+    "chargen": "Chargen"
   },
   "terminal": {
     "title": "Werkerterminal",
@@ -280,5 +281,40 @@
       "uncertain": "unsicher",
       "bad": "gestört"
     }
+  },
+  "chargen": {
+    "title": "Chargen",
+    "suchePlatzhalter": "Charge oder Material",
+    "wareneingang": "Wareneingang",
+    "wareneingangHinweis": "Neue Chargen sind gesperrt, bis die Qualität sie freigibt.",
+    "chargennr": "Chargennummer",
+    "bestand": "Bestand",
+    "menge": "Menge",
+    "verfall": "Verfall",
+    "herkunft": "Herkunft",
+    "ausAuftrag": "Auftrag {{nr}}",
+    "imAuftrag": "in Auftrag {{nr}}",
+    "zugekauft": "Wareneingang",
+    "leer": "Keine Chargen gefunden.",
+    "status": {
+      "gesperrt": "Gesperrt",
+      "frei": "Frei",
+      "verbraucht": "Verbraucht"
+    },
+    "detailTitel": "Charge {{nr}}",
+    "freigeben": "Freigeben",
+    "sperren": "Sperren",
+    "rueckruf": "Rückruf: betroffene Chargen sperren",
+    "rueckrufFrage": "Diese Charge und alle freien Chargen, in denen sie steckt, sperren?",
+    "frage": {
+      "frei": "Charge freigeben?",
+      "gesperrt": "Charge sperren?"
+    },
+    "begruendung": "Begründung",
+    "bestaetigen": "Bestätigen",
+    "rueckwaerts": "Woraus besteht sie?",
+    "vorwaerts": "Wo steckt sie drin?",
+    "leer_rueckwaerts": "Keine Rohstoff-Chargen erfasst (zugekaufte Ware).",
+    "leer_vorwaerts": "Noch in keinem Erzeugnis verarbeitet."
   }
 }

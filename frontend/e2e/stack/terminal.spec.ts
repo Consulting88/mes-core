@@ -133,4 +133,20 @@ ${erpNr};100-4711;600;kg;02.11.2026 06:00;werk1/mischerei/linie1
   await werker.getByRole("button", { name: "Nächster Auftrag" }).click();
   await expect(werker.getByRole("button", { name: new RegExp(erpNr) })).toHaveCount(0);
   await werkerContext.close();
+
+  // --- Qualität: Erzeugnis-Charge (= Auftragsnummer) zurückverfolgen und freigeben
+  const qsContext = await browser.newContext();
+  const qs = await qsContext.newPage();
+  await login(qs, "demo-qualitaet", "/chargen");
+  await qs.getByLabel("Suche").fill(erpNr);
+  await qs.getByRole("button", { name: erpNr, exact: true }).click();
+  const baum = qs.getByRole("tree", { name: "Woraus besteht sie?" });
+  for (const chargennr of ["CH-2026-10-0417", "CH-2026-09-2231", "CH-2026-10-0888"]) {
+    await expect(baum.getByRole("treeitem", { name: chargennr })).toBeVisible();
+  }
+  await qs.getByRole("button", { name: "Freigeben" }).click();
+  await qs.getByLabel("Begründung").fill("Probe i. O.");
+  await qs.getByRole("button", { name: "Bestätigen" }).click();
+  await expect(qs.getByRole("button", { name: "Sperren" })).toBeVisible();
+  await qsContext.close();
 });
