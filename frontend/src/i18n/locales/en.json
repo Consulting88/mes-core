@@ -422,5 +422,14 @@
     "ohneCursor": "starts with the next run",
     "letzterFehler": "Last error",
     "naechsterVersuch": "(attempt {{versuche}}, next {{zeit}})"
+  },
+  "signatur": {
+    "titel": "Electronic signature: {{bedeutung}}",
+    "bedeutung": "Meaning",
+    "kommentar": "Comment (optional)",
+    "unterschreiben": "Sign with login",
+    "info": "To confirm, log in again. A second person may also sign with their own account.",
+    "anmeldungFehlgeschlagen": "The login was cancelled or failed.",
+    "nichtAkzeptiert": "The signature was not accepted. Please sign again."
   }
 }

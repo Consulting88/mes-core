@@ -422,5 +422,14 @@
     "ohneCursor": "startet mit dem nächsten Durchgang",
     "letzterFehler": "Letzter Fehler",
     "naechsterVersuch": "({{versuche}}. Versuch, nächster {{zeit}})"
+  },
+  "signatur": {
+    "titel": "Elektronische Signatur: {{bedeutung}}",
+    "bedeutung": "Bedeutung",
+    "kommentar": "Kommentar (optional)",
+    "unterschreiben": "Mit Anmeldung unterschreiben",
+    "info": "Zur Bestätigung melden Sie sich erneut an. Unterschreiben kann auch eine zweite Person mit ihrem eigenen Konto.",
+    "anmeldungFehlgeschlagen": "Die Anmeldung wurde abgebrochen oder ist fehlgeschlagen.",
+    "nichtAkzeptiert": "Die Signatur wurde nicht akzeptiert. Bitte erneut unterschreiben."
   }
 }

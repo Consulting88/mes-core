@@ -8,10 +8,25 @@ export interface FieldError {
   meldung: string;
 }
 
+/** Vom Plugin verlangte Signatur (HTTP 428). */
+export interface SignaturAnforderung {
+  bedeutung: string;
+  hinweis: string;
+  plugin?: string | null;
+}
+
+/** Geleistete Signatur: Token einer frischen Anmeldung plus Bedeutung und Kommentar. */
+export interface SignaturDaten {
+  token: string;
+  bedeutung: string;
+  kommentar: string;
+}
+
 interface ProblemDetails {
   title?: string;
   detail?: string;
   errors?: FieldError[];
+  signatur?: SignaturAnforderung;
 }
 
 /** Fehlerantwort der API (RFC 9457). */
@@ -26,6 +41,23 @@ export class ApiError extends Error {
   }
 }
 
+export class SignaturErforderlichError extends ApiError {
+  constructor(
+    title: string,
+    readonly anforderung: SignaturAnforderung,
+  ) {
+    super(428, title, anforderung.hinweis);
+  }
+}
+
+/** Holt eine Signatur ein (Dialog + erneute Anmeldung); ``null`` = abgebrochen. */
+export type Signieren = (
+  anforderung: SignaturAnforderung,
+  wiederholt: boolean,
+) => Promise<SignaturDaten | null>;
+
+export const SignaturContext = createContext<Signieren | null>(null);
+
 export type Query = Record<string, string | number | boolean | null | undefined>;
 type Method = "GET" | "POST" | "PATCH" | "PUT";
 
@@ -34,13 +66,14 @@ interface RequestOptions {
   /** Version des gelesenen Datensatzes – wird als If-Match gesendet (Optimistic Locking). */
   version?: number;
   query?: Query;
+  signatur?: SignaturDaten;
 }
 
 export async function request<T>(
   method: Method,
   path: string,
   accessToken: string,
-  { body, version, query }: RequestOptions = {},
+  { body, version, query, signatur }: RequestOptions = {},
 ): Promise<T> {
   const url = new URL(path, window.location.origin);
   for (const [key, value] of Object.entries(query ?? {})) {
@@ -55,6 +88,11 @@ export async function request<T>(
   const isForm = body instanceof FormData;
   if (body !== undefined && !isForm) headers["Content-Type"] = "application/json";
   if (version !== undefined) headers["If-Match"] = `"${String(version)}"`;
+  if (signatur) {
+    headers["X-MES-Signatur"] = signatur.token;
+    headers["X-MES-Signatur-Bedeutung"] = encodeURIComponent(signatur.bedeutung);
+    headers["X-MES-Signatur-Kommentar"] = encodeURIComponent(signatur.kommentar);
+  }
 
   const response = await fetch(url, {
     method,
@@ -64,6 +102,9 @@ export async function request<T>(
   if (!response.ok) {
     const problem = (await response.json().catch(() => ({}))) as ProblemDetails;
     const title = problem.title ?? `HTTP ${String(response.status)}`;
+    if (response.status === 428 && problem.signatur) {
+      throw new SignaturErforderlichError(title, problem.signatur);
+    }
     throw new ApiError(response.status, title, problem.detail ?? title, problem.errors ?? []);
   }
   return (await response.json()) as T;
@@ -72,19 +113,45 @@ export async function request<T>(
 /** Access-Token des angemeldeten Benutzers; in Tests direkt gesetzt. */
 export const AccessTokenContext = createContext<string | null>(null);
 
+/**
+ * Schreibt und wiederholt bei HTTP 428 mit Signatur, solange der Benutzer unterschreibt.
+ * Ohne ``signieren`` (oder bei Abbruch) bleibt es beim Fehler.
+ */
+export async function mitSignatur<T>(
+  aufruf: (signatur?: SignaturDaten) => Promise<T>,
+  signieren: Signieren | null,
+): Promise<T> {
+  let signatur: SignaturDaten | undefined;
+  for (;;) {
+    try {
+      return await aufruf(signatur);
+    } catch (error) {
+      if (!(error instanceof SignaturErforderlichError) || !signieren) throw error;
+      const neu = await signieren(error.anforderung, signatur !== undefined);
+      if (!neu) throw error;
+      signatur = neu;
+    }
+  }
+}
+
 export function useApi() {
   const token = useContext(AccessTokenContext);
+  const signieren = useContext(SignaturContext);
   if (!token) throw new Error("useApi außerhalb von AccessTokenContext");
-  return useMemo(
-    () => ({
+  return useMemo(() => {
+    const schreiben = <T>(method: Method, path: string, options: RequestOptions) =>
+      mitSignatur(
+        (signatur) => request<T>(method, path, token, { ...options, signatur }),
+        signieren,
+      );
+    return {
       get: <T>(path: string, query?: Query) => request<T>("GET", path, token, { query }),
       post: <T>(path: string, body?: unknown, version?: number, query?: Query) =>
-        request<T>("POST", path, token, { body, version, query }),
+        schreiben<T>("POST", path, { body, version, query }),
       patch: <T>(path: string, body: unknown, version: number) =>
-        request<T>("PATCH", path, token, { body, version }),
+        schreiben<T>("PATCH", path, { body, version }),
       put: <T>(path: string, body: unknown, version: number) =>
-        request<T>("PUT", path, token, { body, version }),
-    }),
-    [token],
-  );
+        schreiben<T>("PUT", path, { body, version }),
+    };
+  }, [token, signieren]);
 }

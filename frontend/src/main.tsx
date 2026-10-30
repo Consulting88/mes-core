@@ -10,6 +10,7 @@ import { BrowserRouter } from "react-router-dom";
 import { AuthenticatedApp } from "./AuthenticatedApp";
 import { AuthGate } from "./auth/AuthGate";
 import { oidcSettings } from "./auth/oidc";
+import { CALLBACK_PFAD, signaturCallback } from "./auth/signaturAnmeldung";
 import { FullPageMessage } from "./components/FullPageMessage";
 import { RuntimeConfigContext, keycloakUsersUrl, loadConfig } from "./config";
 import i18n from "./i18n";
@@ -24,6 +25,11 @@ const root = createRoot(rootElement);
 async function bootstrap() {
   try {
     const config = await loadConfig();
+    if (window.location.pathname === CALLBACK_PFAD) {
+      // Popup der Anmeldung zur elektronischen Signatur: Ergebnis ans Hauptfenster, fertig.
+      await signaturCallback(config);
+      return;
+    }
     root.render(
       <StrictMode>
         <RuntimeConfigContext.Provider
