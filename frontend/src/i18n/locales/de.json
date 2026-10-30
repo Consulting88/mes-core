@@ -82,7 +82,54 @@
     "title": "Stammdaten"
   },
   "dashboard": {
-    "title": "OEE-Dashboard"
+    "title": "OEE-Dashboard",
+    "zeitraum": {
+      "schicht": "Laufende Schicht",
+      "heute": "Heute",
+      "7tage": "Letzte 7 Tage"
+    },
+    "schicht": "Schicht {{name}}",
+    "keineSchicht": "Keine Schicht",
+    "stand": "Stand {{zeit}}",
+    "keineLinien": "Keine Linien angelegt.",
+    "verfuegbarkeit": "Verfügbarkeit",
+    "leistung": "Leistung",
+    "qualitaet": "Qualität",
+    "oee": "OEE",
+    "keinWert": "—",
+    "status": {
+      "laufend": "Läuft",
+      "unterbrochen": "Unterbrochen",
+      "frei": "Kein Auftrag"
+    },
+    "seit": "{{grund}} seit {{zeit}}",
+    "laufzeit": "Laufzeit",
+    "stillstand": "Stillstand",
+    "gutAusschuss": "Gut / Ausschuss",
+    "ohneAuftrag": "Ohne Auftrag",
+    "bewertung": {
+      "gut": "Gut",
+      "mittel": "Mittel",
+      "schlecht": "Kritisch"
+    },
+    "hinweis": {
+      "ideal_leistung_fehlt": "Idealleistung an der Rezeptur fehlt",
+      "leistung_ueber_100": "Leistung über 100 % – Idealleistung prüfen"
+    },
+    "verlauf": "OEE-Verlauf",
+    "verlaufLeer": "Im Zeitraum lief kein Auftrag.",
+    "linie": "Linie",
+    "pareto": "Stillstands-Pareto (ungeplant)",
+    "paretoLeer": "Keine ungeplanten Stillstände im Zeitraum.",
+    "grund": "Grund",
+    "dauer": "Dauer",
+    "anzahl": "Anzahl",
+    "anteil": "Anteil",
+    "kumuliert": "Kumuliert",
+    "alleLinien": "Alle Linien",
+    "tabelle": "Als Tabelle",
+    "diagramm": "Als Diagramm",
+    "schichtTag": "{{datum}} {{name}}"
   },
   "auth": {
     "redirecting": "Anmeldung wird geöffnet …",
@@ -179,7 +226,12 @@
       "erzeugnis": "Erzeugnis",
       "positionHinzufuegen": "Position hinzufügen",
       "quelle": "Quelle (optional)",
-      "quelleHinweis": "Messwert, aus dem der Werker den Istwert übernimmt, z. B. werk1/mischerei/linie1/waage1/gewicht"
+      "quelleHinweis": "Messwert, aus dem der Werker den Istwert übernimmt, z. B. werk1/mischerei/linie1/waage1/gewicht",
+      "idealLeistung": "Idealleistung je Stunde",
+      "idealLeistungHinweis": "Menge in der Einheit des Materials bei Idealtakt – Grundlage der OEE-Leistung",
+      "idealLeistungFehlt": "Keine Idealleistung",
+      "idealLeistungSpeichern": "Idealleistung speichern",
+      "idealLeistungUngueltig": "Zahl größer 0, z. B. 240"
     },
     "personal": {
       "hinweis": "Benutzer, Namen und Rollen werden in Keycloak verwaltet. Hier pflegen Sie Qualifikationen.",

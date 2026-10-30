@@ -20,6 +20,7 @@ export type EquipmentType = Equipment["typ"];
 
 export type RezepturSummary = Schemas["RezepturSummary"];
 export type Rezeptur = Schemas["RezepturOut"];
+export type RezepturUpdate = Schemas["RezepturUpdate"];
 export type RezepturInhalt = Rezeptur["inhalt"];
 export type RezepturStatus = Rezeptur["status"];
 
@@ -44,3 +45,11 @@ export type EdgeStatus = Schemas["EdgeOut"];
 export type Charge = Schemas["ChargeOut"];
 export type ChargenKnoten = Schemas["KnotenOut"];
 export type ChargenPosition = Schemas["PositionOut"];
+
+export type OeeAuswertung = Schemas["AuswertungOut"];
+export type OeeLinie = Schemas["LinieOut"];
+export type OeeKennzahlen = Schemas["KennzahlenOut"];
+export type OeeFenster = Schemas["FensterOut"];
+export type OeePareto = Schemas["ParetoOut"];
+export type OeeParetoEintrag = Schemas["ParetoEintragOut"];
+export type Schichtmodell = Schemas["SchichtmodellOut"];

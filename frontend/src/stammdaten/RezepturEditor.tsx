@@ -12,6 +12,7 @@ import { DECIMAL, normalizeDecimal } from "../api/forms";
 import type { Rezeptur, RezepturInhalt } from "../api/types";
 import { useCan } from "../auth/me";
 import { Badge, Button, Card, ErrorBanner, inputClass } from "../components/ui";
+import { IdealLeistung } from "./IdealLeistung";
 import { STATUS_TONE, useMaterialOptions } from "./shared";
 
 const URL = "/api/v1/rezepturen";
@@ -210,6 +211,13 @@ function Editor({ rezeptur, onSelect }: { rezeptur: Rezeptur; onSelect: (id: str
             {t("stammdaten.rezepturen.schreibgeschuetzt")}
           </p>
         )}
+
+        <IdealLeistung
+          key={rezeptur.version}
+          rezeptur={rezeptur}
+          editable={editable}
+          onSaved={(next) => refresh(next)}
+        />
 
         <h3 className="mt-2 font-semibold">{t("stammdaten.rezepturen.schritte")}</h3>
         <ol className="flex flex-col gap-3">

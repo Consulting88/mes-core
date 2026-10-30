@@ -97,6 +97,27 @@ describe("RezepturEditor", () => {
     await waitFor(() => expect(ifMatch).toBe('"7"'));
   });
 
+  it("speichert die Idealleistung als Kopfdaten", async () => {
+    let body: unknown = null;
+    server.use(
+      http.patch(`*/api/v1/rezepturen/${ID}`, async ({ request }) => {
+        body = await request.json();
+        return HttpResponse.json({ ...rezeptur("entwurf"), ideal_leistung_je_h: "240.5" });
+      }),
+    );
+    setup("entwurf", "planer");
+
+    const feld = await screen.findByRole("textbox", { name: "Idealleistung je Stunde" });
+    fireEvent.change(feld, { target: { value: "0" } });
+    expect(screen.getByRole("alert")).toHaveTextContent("Zahl größer 0");
+    fireEvent.change(feld, { target: { value: "240,5" } });
+    fireEvent.click(screen.getByRole("button", { name: "Idealleistung speichern" }));
+
+    await waitFor(() =>
+      expect(body).toEqual({ bezeichnung: "Standard", ideal_leistung_je_h: "240.5" }),
+    );
+  });
+
   it("zeigt alle Freigabe-Mängel aus der API", async () => {
     server.use(
       http.post(`*/api/v1/rezepturen/${ID}/freigeben`, () =>

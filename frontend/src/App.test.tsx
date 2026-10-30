@@ -3,7 +3,7 @@
 
 import { fireEvent, screen, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { App } from "./App";
 import type { Role } from "./auth/me";
@@ -20,6 +20,25 @@ function nav() {
 }
 
 describe("App", () => {
+  beforeEach(() => {
+    // Leeres Dashboard für Tests, die nur Navigation und Rechte prüfen.
+    server.use(
+      http.get("*/api/v1/schichten", () =>
+        HttpResponse.json({ zeitzone: "Europe/Berlin", schichten: [], aktuell: null }),
+      ),
+      http.get("*/api/v1/oee", () =>
+        HttpResponse.json({
+          von: "2026-10-30T05:00:00Z",
+          bis: "2026-10-30T13:00:00Z",
+          jetzt: "2026-10-30T10:00:00Z",
+          gruppierung: "schicht",
+          linien: [],
+        }),
+      ),
+      http.get("*/api/v1/oee/pareto", () => HttpResponse.json({ von: "", bis: "", eintraege: [] })),
+    );
+  });
+
   it("leitet einen Werker von / auf das Werkerterminal", () => {
     renderAt("/", "werker");
 

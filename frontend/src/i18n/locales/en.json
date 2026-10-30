@@ -82,7 +82,54 @@
     "title": "Master data"
   },
   "dashboard": {
-    "title": "OEE dashboard"
+    "title": "OEE dashboard",
+    "zeitraum": {
+      "schicht": "Current shift",
+      "heute": "Today",
+      "7tage": "Last 7 days"
+    },
+    "schicht": "Shift {{name}}",
+    "keineSchicht": "No shift",
+    "stand": "As of {{zeit}}",
+    "keineLinien": "No lines configured.",
+    "verfuegbarkeit": "Availability",
+    "leistung": "Performance",
+    "qualitaet": "Quality",
+    "oee": "OEE",
+    "keinWert": "—",
+    "status": {
+      "laufend": "Running",
+      "unterbrochen": "Interrupted",
+      "frei": "No order"
+    },
+    "seit": "{{grund}} since {{zeit}}",
+    "laufzeit": "Run time",
+    "stillstand": "Downtime",
+    "gutAusschuss": "Good / scrap",
+    "ohneAuftrag": "No order",
+    "bewertung": {
+      "gut": "Good",
+      "mittel": "Fair",
+      "schlecht": "Critical"
+    },
+    "hinweis": {
+      "ideal_leistung_fehlt": "Ideal rate missing on recipe",
+      "leistung_ueber_100": "Performance above 100 % – check ideal rate"
+    },
+    "verlauf": "OEE trend",
+    "verlaufLeer": "No order ran in this period.",
+    "linie": "Line",
+    "pareto": "Downtime Pareto (unplanned)",
+    "paretoLeer": "No unplanned downtime in this period.",
+    "grund": "Reason",
+    "dauer": "Duration",
+    "anzahl": "Count",
+    "anteil": "Share",
+    "kumuliert": "Cumulative",
+    "alleLinien": "All lines",
+    "tabelle": "As table",
+    "diagramm": "As chart",
+    "schichtTag": "{{datum}} {{name}}"
   },
   "auth": {
     "redirecting": "Opening sign-in …",
@@ -179,7 +226,12 @@
       "erzeugnis": "Product",
       "positionHinzufuegen": "Add item",
       "quelle": "Source (optional)",
-      "quelleHinweis": "Measurement the operator takes the actual value from, e.g. werk1/mischerei/linie1/waage1/gewicht"
+      "quelleHinweis": "Measurement the operator takes the actual value from, e.g. werk1/mischerei/linie1/waage1/gewicht",
+      "idealLeistung": "Ideal rate per hour",
+      "idealLeistungHinweis": "Quantity in the material's unit at ideal cycle time – basis of OEE performance",
+      "idealLeistungFehlt": "No ideal rate",
+      "idealLeistungSpeichern": "Save ideal rate",
+      "idealLeistungUngueltig": "Number greater than 0, e.g. 240"
     },
     "personal": {
       "hinweis": "Users, names and roles are managed in Keycloak. Maintain qualifications here.",

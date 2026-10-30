@@ -20,7 +20,7 @@ test("Planer legt Material und Rezeptur an, Qualität gibt sie frei", async ({ b
   const panel = planer.getByRole("dialog");
   await panel.getByLabel("Materialnummer").fill(nummer);
   await panel.getByLabel("Bezeichnung").fill("E2E Gewürzmischung");
-  await panel.getByRole("button", { name: "Speichern" }).click();
+  await panel.getByRole("button", { name: "Speichern", exact: true }).click();
   await expect(planer.getByRole("cell", { name: nummer })).toBeVisible();
 
   // --- Planer: Rezeptur mit einem Schritt und dem Erzeugnis anlegen
@@ -36,8 +36,8 @@ test("Planer legt Material und Rezeptur an, Qualität gibt sie frei", async ({ b
   await position.getByLabel("Material").selectOption({ label: material });
   await position.getByRole("combobox").nth(1).selectOption("erzeugnis");
   await position.getByLabel("Menge").fill("59,2");
-  await planer.getByRole("button", { name: "Speichern" }).click();
-  await expect(planer.getByRole("button", { name: "Speichern" })).toBeDisabled();
+  await planer.getByRole("button", { name: "Speichern", exact: true }).click();
+  await expect(planer.getByRole("button", { name: "Speichern", exact: true })).toBeDisabled();
   await expect(planer.getByRole("button", { name: "Freigeben" })).toHaveCount(0);
   await planerContext.close();
 
