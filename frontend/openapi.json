@@ -5636,10 +5636,381 @@
           }
         }
       }
+    },
+    "/api/v1/oee": {
+      "get": {
+        "tags": [
+          "oee"
+        ],
+        "summary": "OEE je Linie",
+        "description": "Verfügbarkeit × Leistung × Qualität je Linie, gesamt und je Schicht oder Tag. Zeitraum über ``von``/``bis`` (höchstens 31 Tage) oder die Vorgabe ``zeitraum``: laufende Schicht, heute oder die letzten 7 Tage in Werkszeit.",
+        "operationId": "auswertung_api_v1_oee_get",
+        "security": [
+          {
+            "keycloak": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "von",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Von"
+            }
+          },
+          {
+            "name": "bis",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Bis"
+            }
+          },
+          {
+            "name": "zeitraum",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "schicht",
+                "heute",
+                "7tage"
+              ],
+              "type": "string",
+              "default": "schicht",
+              "title": "Zeitraum"
+            }
+          },
+          {
+            "name": "gruppierung",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "schicht",
+                "tag"
+              ],
+              "type": "string",
+              "default": "schicht",
+              "title": "Gruppierung"
+            }
+          },
+          {
+            "name": "equipment_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Equipment Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuswertungOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/oee/pareto": {
+      "get": {
+        "tags": [
+          "oee"
+        ],
+        "summary": "Stillstands-Pareto",
+        "description": "Ungeplante Stillstände je Grund, längste zuerst, mit kumuliertem Anteil. Zeitraum über ``von``/``bis`` (höchstens 31 Tage) oder die Vorgabe ``zeitraum``: laufende Schicht, heute oder die letzten 7 Tage in Werkszeit.",
+        "operationId": "pareto_api_v1_oee_pareto_get",
+        "security": [
+          {
+            "keycloak": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "von",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Von"
+            }
+          },
+          {
+            "name": "bis",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Bis"
+            }
+          },
+          {
+            "name": "zeitraum",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "schicht",
+                "heute",
+                "7tage"
+              ],
+              "type": "string",
+              "default": "schicht",
+              "title": "Zeitraum"
+            }
+          },
+          {
+            "name": "equipment_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Equipment Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParetoOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/schichten": {
+      "get": {
+        "tags": [
+          "oee"
+        ],
+        "summary": "Schichtmodell und laufende Schicht",
+        "operationId": "schichtmodell_api_v1_schichten_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SchichtmodellOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "keycloak": []
+          }
+        ]
+      }
     }
   },
   "components": {
     "schemas": {
+      "AktuelleSchichtOut": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "datum": {
+            "type": "string",
+            "format": "date",
+            "title": "Datum"
+          },
+          "beginn": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Beginn"
+          },
+          "ende": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Ende"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "datum",
+          "beginn",
+          "ende"
+        ],
+        "title": "AktuelleSchichtOut"
+      },
       "AuftragOut": {
         "properties": {
           "id": {
@@ -5845,6 +6216,49 @@
           "offene_chargenpositionen"
         ],
         "title": "AusfuehrungOut"
+      },
+      "AuswertungOut": {
+        "properties": {
+          "von": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Von"
+          },
+          "bis": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Bis"
+          },
+          "jetzt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Jetzt"
+          },
+          "gruppierung": {
+            "type": "string",
+            "enum": [
+              "schicht",
+              "tag"
+            ],
+            "title": "Gruppierung"
+          },
+          "linien": {
+            "items": {
+              "$ref": "#/components/schemas/LinieOut"
+            },
+            "type": "array",
+            "title": "Linien"
+          }
+        },
+        "type": "object",
+        "required": [
+          "von",
+          "bis",
+          "jetzt",
+          "gruppierung",
+          "linien"
+        ],
+        "title": "AuswertungOut"
       },
       "Body_import_csv_api_v1_auftraege_import_csv_post": {
         "properties": {
@@ -6350,6 +6764,152 @@
         ],
         "title": "ErzeugnisChargeOut"
       },
+      "FensterOut": {
+        "properties": {
+          "verfuegbarkeit": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verfuegbarkeit",
+            "description": "Laufzeit ÷ Belegungszeit (0–1)"
+          },
+          "leistung": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Leistung",
+            "description": "Idealzeit der Menge ÷ Laufzeit; nicht gekappt, über 1 = Idealleistung prüfen"
+          },
+          "qualitaet": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Qualitaet",
+            "description": "Gutmenge ÷ Gesamtmenge (0–1)"
+          },
+          "oee": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Oee"
+          },
+          "fenster_s": {
+            "type": "number",
+            "title": "Fenster S",
+            "description": "Ausgewertete Zeit bis jetzt"
+          },
+          "belegt_s": {
+            "type": "number",
+            "title": "Belegt S",
+            "description": "Zeit mit laufendem oder unterbrochenem Auftrag"
+          },
+          "belegungszeit_s": {
+            "type": "number",
+            "title": "Belegungszeit S",
+            "description": "Belegt abzüglich geplanter Stillstände"
+          },
+          "laufzeit_s": {
+            "type": "number",
+            "title": "Laufzeit S"
+          },
+          "geplanter_stillstand_s": {
+            "type": "number",
+            "title": "Geplanter Stillstand S"
+          },
+          "ungeplanter_stillstand_s": {
+            "type": "number",
+            "title": "Ungeplanter Stillstand S"
+          },
+          "ohne_auftrag_s": {
+            "type": "number",
+            "title": "Ohne Auftrag S"
+          },
+          "gutmenge": {
+            "type": "string",
+            "title": "Gutmenge",
+            "description": "Dezimalzahl als String, z. B. \"50.25\" – ohne Rundungsfehler"
+          },
+          "ausschuss": {
+            "type": "string",
+            "title": "Ausschuss",
+            "description": "Dezimalzahl als String, z. B. \"50.25\" – ohne Rundungsfehler"
+          },
+          "hinweise": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "ideal_leistung_fehlt",
+                "leistung_ueber_100"
+              ]
+            },
+            "type": "array",
+            "title": "Hinweise"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "Schichtname; leer bei Tagesauswertung"
+          },
+          "datum": {
+            "type": "string",
+            "format": "date",
+            "title": "Datum",
+            "description": "Produktionstag in Werkszeit (Nachtschicht: Tag des Beginns)"
+          },
+          "beginn": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Beginn"
+          },
+          "ende": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Ende"
+          }
+        },
+        "type": "object",
+        "required": [
+          "verfuegbarkeit",
+          "leistung",
+          "qualitaet",
+          "oee",
+          "fenster_s",
+          "belegt_s",
+          "belegungszeit_s",
+          "laufzeit_s",
+          "geplanter_stillstand_s",
+          "ungeplanter_stillstand_s",
+          "ohne_auftrag_s",
+          "gutmenge",
+          "ausschuss",
+          "hinweise",
+          "name",
+          "datum",
+          "beginn",
+          "ende"
+        ],
+        "title": "FensterOut"
+      },
       "FieldError": {
         "properties": {
           "feld": {
@@ -6827,6 +7387,127 @@
         ],
         "title": "JobOrderStatus"
       },
+      "KennzahlenOut": {
+        "properties": {
+          "verfuegbarkeit": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verfuegbarkeit",
+            "description": "Laufzeit ÷ Belegungszeit (0–1)"
+          },
+          "leistung": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Leistung",
+            "description": "Idealzeit der Menge ÷ Laufzeit; nicht gekappt, über 1 = Idealleistung prüfen"
+          },
+          "qualitaet": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Qualitaet",
+            "description": "Gutmenge ÷ Gesamtmenge (0–1)"
+          },
+          "oee": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Oee"
+          },
+          "fenster_s": {
+            "type": "number",
+            "title": "Fenster S",
+            "description": "Ausgewertete Zeit bis jetzt"
+          },
+          "belegt_s": {
+            "type": "number",
+            "title": "Belegt S",
+            "description": "Zeit mit laufendem oder unterbrochenem Auftrag"
+          },
+          "belegungszeit_s": {
+            "type": "number",
+            "title": "Belegungszeit S",
+            "description": "Belegt abzüglich geplanter Stillstände"
+          },
+          "laufzeit_s": {
+            "type": "number",
+            "title": "Laufzeit S"
+          },
+          "geplanter_stillstand_s": {
+            "type": "number",
+            "title": "Geplanter Stillstand S"
+          },
+          "ungeplanter_stillstand_s": {
+            "type": "number",
+            "title": "Ungeplanter Stillstand S"
+          },
+          "ohne_auftrag_s": {
+            "type": "number",
+            "title": "Ohne Auftrag S"
+          },
+          "gutmenge": {
+            "type": "string",
+            "title": "Gutmenge",
+            "description": "Dezimalzahl als String, z. B. \"50.25\" – ohne Rundungsfehler"
+          },
+          "ausschuss": {
+            "type": "string",
+            "title": "Ausschuss",
+            "description": "Dezimalzahl als String, z. B. \"50.25\" – ohne Rundungsfehler"
+          },
+          "hinweise": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "ideal_leistung_fehlt",
+                "leistung_ueber_100"
+              ]
+            },
+            "type": "array",
+            "title": "Hinweise"
+          }
+        },
+        "type": "object",
+        "required": [
+          "verfuegbarkeit",
+          "leistung",
+          "qualitaet",
+          "oee",
+          "fenster_s",
+          "belegt_s",
+          "belegungszeit_s",
+          "laufzeit_s",
+          "geplanter_stillstand_s",
+          "ungeplanter_stillstand_s",
+          "ohne_auftrag_s",
+          "gutmenge",
+          "ausschuss",
+          "hinweise"
+        ],
+        "title": "KennzahlenOut"
+      },
       "KnotenOut": {
         "properties": {
           "charge": {
@@ -6894,6 +7575,133 @@
           "zeit"
         ],
         "title": "KnotenOut"
+      },
+      "LinieOut": {
+        "properties": {
+          "equipment_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Equipment Id"
+          },
+          "uns_pfad": {
+            "type": "string",
+            "title": "Uns Pfad"
+          },
+          "bezeichnung": {
+            "type": "string",
+            "title": "Bezeichnung"
+          },
+          "status": {
+            "$ref": "#/components/schemas/LinienStatusOut"
+          },
+          "gesamt": {
+            "$ref": "#/components/schemas/KennzahlenOut"
+          },
+          "fenster": {
+            "items": {
+              "$ref": "#/components/schemas/FensterOut"
+            },
+            "type": "array",
+            "title": "Fenster"
+          }
+        },
+        "type": "object",
+        "required": [
+          "equipment_id",
+          "uns_pfad",
+          "bezeichnung",
+          "status",
+          "gesamt",
+          "fenster"
+        ],
+        "title": "LinieOut"
+      },
+      "LinienStatusOut": {
+        "properties": {
+          "auftrag_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Auftrag Id"
+          },
+          "erp_nr": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Erp Nr"
+          },
+          "material": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Material"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "laufend",
+                  "unterbrochen"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status",
+            "description": "None = kein Auftrag"
+          },
+          "stillstand_grund": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stillstand Grund"
+          },
+          "stillstand_seit": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stillstand Seit"
+          }
+        },
+        "type": "object",
+        "required": [
+          "auftrag_id",
+          "erp_nr",
+          "material",
+          "status",
+          "stillstand_grund",
+          "stillstand_seit"
+        ],
+        "title": "LinienStatusOut"
       },
       "LotStatus": {
         "type": "string",
@@ -7242,6 +8050,72 @@
           "offset"
         ],
         "title": "Page[RezepturSummary]"
+      },
+      "ParetoEintragOut": {
+        "properties": {
+          "grund_code": {
+            "type": "string",
+            "title": "Grund Code"
+          },
+          "grund_bezeichnung": {
+            "type": "string",
+            "title": "Grund Bezeichnung"
+          },
+          "dauer_s": {
+            "type": "number",
+            "title": "Dauer S"
+          },
+          "anzahl": {
+            "type": "integer",
+            "title": "Anzahl"
+          },
+          "anteil": {
+            "type": "number",
+            "title": "Anteil"
+          },
+          "kumuliert": {
+            "type": "number",
+            "title": "Kumuliert"
+          }
+        },
+        "type": "object",
+        "required": [
+          "grund_code",
+          "grund_bezeichnung",
+          "dauer_s",
+          "anzahl",
+          "anteil",
+          "kumuliert"
+        ],
+        "title": "ParetoEintragOut"
+      },
+      "ParetoOut": {
+        "properties": {
+          "von": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Von"
+          },
+          "bis": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Bis"
+          },
+          "eintraege": {
+            "items": {
+              "$ref": "#/components/schemas/ParetoEintragOut"
+            },
+            "type": "array",
+            "title": "Eintraege"
+          }
+        },
+        "type": "object",
+        "required": [
+          "von",
+          "bis",
+          "eintraege"
+        ],
+        "title": "ParetoOut"
       },
       "Permission": {
         "type": "string",
@@ -7905,6 +8779,63 @@
           "kommentar"
         ],
         "title": "RueckrufAnfrage"
+      },
+      "SchichtOut": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "beginn": {
+            "type": "string",
+            "format": "time",
+            "title": "Beginn"
+          },
+          "ende": {
+            "type": "string",
+            "format": "time",
+            "title": "Ende"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "beginn",
+          "ende"
+        ],
+        "title": "SchichtOut"
+      },
+      "SchichtmodellOut": {
+        "properties": {
+          "zeitzone": {
+            "type": "string",
+            "title": "Zeitzone"
+          },
+          "schichten": {
+            "items": {
+              "$ref": "#/components/schemas/SchichtOut"
+            },
+            "type": "array",
+            "title": "Schichten"
+          },
+          "aktuell": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AktuelleSchichtOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "zeitzone",
+          "schichten",
+          "aktuell"
+        ],
+        "title": "SchichtmodellOut"
       },
       "SchrittOut": {
         "properties": {

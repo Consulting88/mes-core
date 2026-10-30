@@ -24,6 +24,7 @@ from app.api import (
     maschinendaten,
     materialien,
     me,
+    oee,
     personal,
     rezepturen,
     stillstandsgruende,
@@ -143,6 +144,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         ausfuehrung,
         maschinendaten,
         chargen,
+        oee,
     ):
         app.include_router(modul.router)
     return app

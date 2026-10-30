@@ -21,6 +21,7 @@ from app.domain.chargen import (
     StatuswechselError,
     VerbrauchError,
 )
+from app.domain.oee import ZeitraumError
 from app.domain.rezeptur import InvalidRecipeError, ReleaseNotPossibleError
 from app.domain.rules import DomainError, InvalidHierarchy, InvalidQuantity
 from app.services.errors import (
@@ -128,7 +129,12 @@ def _to_problem(exc: Exception) -> ProblemError:
                 str(exc),
                 errors=[FieldError(feld="uebernommen", meldung=str(exc))],
             )
-        case UngueltigeIstwerteError() | MengenkorrekturError() | UngueltigerZeitraumError():
+        case (
+            UngueltigeIstwerteError()
+            | MengenkorrekturError()
+            | UngueltigerZeitraumError()
+            | ZeitraumError()
+        ):
             return ProblemError(
                 status.HTTP_422_UNPROCESSABLE_CONTENT, "Ungültige Eingabe", str(exc)
             )

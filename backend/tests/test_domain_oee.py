@@ -21,6 +21,7 @@ from app.domain.oee import (
     pruefe_zeitraum,
     schichtfenster,
     tagesfenster,
+    zeitraum_vorgabe,
 )
 
 BERLIN = ZoneInfo("Europe/Berlin")
@@ -265,3 +266,43 @@ class TestPareto:
 
     def test_empty(self) -> None:
         assert pareto([], h(0), h(8), h(8)) == []
+
+
+class TestVorgaben:
+    JETZT = datetime(2026, 10, 28, 3, tzinfo=BERLIN)
+
+    def test_current_shift(self) -> None:
+        von, bis = zeitraum_vorgabe("schicht", DREI_SCHICHTEN, BERLIN, self.JETZT)
+        assert von == datetime(2026, 10, 27, 22, tzinfo=BERLIN)
+        assert bis == datetime(2026, 10, 28, 6, tzinfo=BERLIN)
+
+    def test_today_and_week_in_plant_time(self) -> None:
+        jetzt = datetime(2026, 10, 27, 23, 30, tzinfo=UTC)  # in Berlin schon der 28.
+        assert zeitraum_vorgabe("heute", DREI_SCHICHTEN, BERLIN, jetzt) == (
+            datetime(2026, 10, 28, tzinfo=BERLIN),
+            datetime(2026, 10, 29, tzinfo=BERLIN),
+        )
+        von, bis = zeitraum_vorgabe("7tage", DREI_SCHICHTEN, BERLIN, jetzt)
+        assert von == datetime(2026, 10, 22, tzinfo=BERLIN)
+        assert bis == datetime(2026, 10, 29, tzinfo=BERLIN)
+        pruefe_zeitraum(von, bis)
+
+    def test_gap_falls_back_to_last_hour(self) -> None:
+        nur_frueh = [Schicht("Früh", time(6), time(14))]
+        von, bis = zeitraum_vorgabe("schicht", nur_frueh, BERLIN, self.JETZT)
+        assert bis - von == timedelta(hours=1)
+
+    def test_unknown(self) -> None:
+        with pytest.raises(ZeitraumError):
+            zeitraum_vorgabe("monat", DREI_SCHICHTEN, BERLIN, self.JETZT)
+
+
+def test_hints() -> None:
+    ohne_takt = kennzahlen(
+        h(0), h(1), h(1), [Belegung(h(0), h(1))], [], [buchung(0.5, "1", ideal=None)]
+    )
+    zu_schnell = kennzahlen(h(0), h(1), h(1), [Belegung(h(0), h(1))], [], [buchung(0.5, "150")])
+    normal = kennzahlen(h(0), h(1), h(1), [Belegung(h(0), h(1))], [], [buchung(0.5, "90")])
+    assert ohne_takt.hinweise == ["ideal_leistung_fehlt"]
+    assert zu_schnell.hinweise == ["leistung_ueber_100"]
+    assert normal.hinweise == []

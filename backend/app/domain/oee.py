@@ -18,6 +18,7 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta
 from decimal import Decimal
+from typing import Literal
 from zoneinfo import ZoneInfo
 
 from app.domain.rules import DomainError
@@ -32,6 +33,8 @@ class ZeitraumError(DomainError):
 
 
 MAX_ZEITRAUM = timedelta(days=31)
+
+Hinweis = Literal["ideal_leistung_fehlt", "leistung_ueber_100"]
 
 
 # ---------- Schichtmodell ----------
@@ -142,6 +145,27 @@ def aktuelle_schicht(
     return None
 
 
+def zeitraum_vorgabe(
+    vorgabe: str, schichten: Sequence[Schicht], zone: ZoneInfo, jetzt: datetime
+) -> tuple[datetime, datetime]:
+    """Zeitraum für ``schicht`` (laufende Schicht), ``heute`` oder ``7tage`` (heute und die
+    sechs Tage davor) in Werkszeit. In einer Schichtlücke gilt statt der Schicht die letzte
+    Stunde."""
+    heute = jetzt.astimezone(zone).date()
+    morgen = _lokal(heute + timedelta(days=1), time(0), zone)
+    match vorgabe:
+        case "schicht":
+            schicht = aktuelle_schicht(schichten, zone, jetzt)
+            if schicht is None:
+                return jetzt - timedelta(hours=1), jetzt
+            return schicht.beginn, schicht.ende
+        case "heute":
+            return _lokal(heute, time(0), zone), morgen
+        case "7tage":
+            return _lokal(heute - timedelta(days=6), time(0), zone), morgen
+    raise ZeitraumError(f"Unbekannte Zeitraum-Vorgabe {vorgabe!r}")
+
+
 # ---------- Eingangsdaten ----------
 
 
@@ -248,6 +272,16 @@ class Kennzahlen:
         if gesamt <= 0:
             return None
         return min(1.0, max(0.0, float(self.gutmenge / gesamt)))
+
+    @property
+    def hinweise(self) -> list[Hinweis]:
+        """Auffälligkeiten als Codes (Übersetzung im Frontend)."""
+        hinweise: list[Hinweis] = []
+        if self.ideal_zeit_s is None:
+            hinweise.append("ideal_leistung_fehlt")
+        elif (self.leistung or 0) > 1:
+            hinweise.append("leistung_ueber_100")
+        return hinweise
 
     @property
     def oee(self) -> float | None:

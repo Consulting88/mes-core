@@ -822,10 +822,87 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/oee": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * OEE je Linie
+         * @description Verfügbarkeit × Leistung × Qualität je Linie, gesamt und je Schicht oder Tag. Zeitraum über ``von``/``bis`` (höchstens 31 Tage) oder die Vorgabe ``zeitraum``: laufende Schicht, heute oder die letzten 7 Tage in Werkszeit.
+         */
+        get: operations["auswertung_api_v1_oee_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/oee/pareto": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Stillstands-Pareto
+         * @description Ungeplante Stillstände je Grund, längste zuerst, mit kumuliertem Anteil. Zeitraum über ``von``/``bis`` (höchstens 31 Tage) oder die Vorgabe ``zeitraum``: laufende Schicht, heute oder die letzten 7 Tage in Werkszeit.
+         */
+        get: operations["pareto_api_v1_oee_pareto_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schichten": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Schichtmodell und laufende Schicht */
+        get: operations["schichtmodell_api_v1_schichten_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AktuelleSchichtOut */
+        AktuelleSchichtOut: {
+            /** Name */
+            name: string;
+            /**
+             * Datum
+             * Format: date
+             */
+            datum: string;
+            /**
+             * Beginn
+             * Format: date-time
+             */
+            beginn: string;
+            /**
+             * Ende
+             * Format: date-time
+             */
+            ende: string;
+        };
         /** AuftragOut */
         AuftragOut: {
             /**
@@ -907,6 +984,31 @@ export interface components {
             chargen: components["schemas"]["ChargenstandOut"];
             /** Offene Chargenpositionen */
             offene_chargenpositionen: string[];
+        };
+        /** AuswertungOut */
+        AuswertungOut: {
+            /**
+             * Von
+             * Format: date-time
+             */
+            von: string;
+            /**
+             * Bis
+             * Format: date-time
+             */
+            bis: string;
+            /**
+             * Jetzt
+             * Format: date-time
+             */
+            jetzt: string;
+            /**
+             * Gruppierung
+             * @enum {string}
+             */
+            gruppierung: "schicht" | "tag";
+            /** Linien */
+            linien: components["schemas"]["LinieOut"][];
         };
         /** Body_import_csv_api_v1_auftraege_import_csv_post */
         Body_import_csv_api_v1_auftraege_import_csv_post: {
@@ -1126,6 +1228,82 @@ export interface components {
             /** Status */
             status: string;
         };
+        /** FensterOut */
+        FensterOut: {
+            /**
+             * Verfuegbarkeit
+             * @description Laufzeit ÷ Belegungszeit (0–1)
+             */
+            verfuegbarkeit: number | null;
+            /**
+             * Leistung
+             * @description Idealzeit der Menge ÷ Laufzeit; nicht gekappt, über 1 = Idealleistung prüfen
+             */
+            leistung: number | null;
+            /**
+             * Qualitaet
+             * @description Gutmenge ÷ Gesamtmenge (0–1)
+             */
+            qualitaet: number | null;
+            /** Oee */
+            oee: number | null;
+            /**
+             * Fenster S
+             * @description Ausgewertete Zeit bis jetzt
+             */
+            fenster_s: number;
+            /**
+             * Belegt S
+             * @description Zeit mit laufendem oder unterbrochenem Auftrag
+             */
+            belegt_s: number;
+            /**
+             * Belegungszeit S
+             * @description Belegt abzüglich geplanter Stillstände
+             */
+            belegungszeit_s: number;
+            /** Laufzeit S */
+            laufzeit_s: number;
+            /** Geplanter Stillstand S */
+            geplanter_stillstand_s: number;
+            /** Ungeplanter Stillstand S */
+            ungeplanter_stillstand_s: number;
+            /** Ohne Auftrag S */
+            ohne_auftrag_s: number;
+            /**
+             * Gutmenge
+             * @description Dezimalzahl als String, z. B. "50.25" – ohne Rundungsfehler
+             */
+            gutmenge: string;
+            /**
+             * Ausschuss
+             * @description Dezimalzahl als String, z. B. "50.25" – ohne Rundungsfehler
+             */
+            ausschuss: string;
+            /** Hinweise */
+            hinweise: ("ideal_leistung_fehlt" | "leistung_ueber_100")[];
+            /**
+             * Name
+             * @description Schichtname; leer bei Tagesauswertung
+             */
+            name: string;
+            /**
+             * Datum
+             * Format: date
+             * @description Produktionstag in Werkszeit (Nachtschicht: Tag des Beginns)
+             */
+            datum: string;
+            /**
+             * Beginn
+             * Format: date-time
+             */
+            beginn: string;
+            /**
+             * Ende
+             * Format: date-time
+             */
+            ende: string;
+        };
         /** FieldError */
         FieldError: {
             /** Feld */
@@ -1316,6 +1494,61 @@ export interface components {
          * @enum {string}
          */
         JobOrderStatus: "angelegt" | "freigegeben" | "laufend" | "unterbrochen" | "beendet" | "abgebrochen";
+        /** KennzahlenOut */
+        KennzahlenOut: {
+            /**
+             * Verfuegbarkeit
+             * @description Laufzeit ÷ Belegungszeit (0–1)
+             */
+            verfuegbarkeit: number | null;
+            /**
+             * Leistung
+             * @description Idealzeit der Menge ÷ Laufzeit; nicht gekappt, über 1 = Idealleistung prüfen
+             */
+            leistung: number | null;
+            /**
+             * Qualitaet
+             * @description Gutmenge ÷ Gesamtmenge (0–1)
+             */
+            qualitaet: number | null;
+            /** Oee */
+            oee: number | null;
+            /**
+             * Fenster S
+             * @description Ausgewertete Zeit bis jetzt
+             */
+            fenster_s: number;
+            /**
+             * Belegt S
+             * @description Zeit mit laufendem oder unterbrochenem Auftrag
+             */
+            belegt_s: number;
+            /**
+             * Belegungszeit S
+             * @description Belegt abzüglich geplanter Stillstände
+             */
+            belegungszeit_s: number;
+            /** Laufzeit S */
+            laufzeit_s: number;
+            /** Geplanter Stillstand S */
+            geplanter_stillstand_s: number;
+            /** Ungeplanter Stillstand S */
+            ungeplanter_stillstand_s: number;
+            /** Ohne Auftrag S */
+            ohne_auftrag_s: number;
+            /**
+             * Gutmenge
+             * @description Dezimalzahl als String, z. B. "50.25" – ohne Rundungsfehler
+             */
+            gutmenge: string;
+            /**
+             * Ausschuss
+             * @description Dezimalzahl als String, z. B. "50.25" – ohne Rundungsfehler
+             */
+            ausschuss: string;
+            /** Hinweise */
+            hinweise: ("ideal_leistung_fehlt" | "leistung_ueber_100")[];
+        };
         /** KnotenOut */
         KnotenOut: {
             charge: components["schemas"]["ChargeOut"];
@@ -1329,6 +1562,40 @@ export interface components {
             erp_nr: string | null;
             /** Zeit */
             zeit: string | null;
+        };
+        /** LinieOut */
+        LinieOut: {
+            /**
+             * Equipment Id
+             * Format: uuid
+             */
+            equipment_id: string;
+            /** Uns Pfad */
+            uns_pfad: string;
+            /** Bezeichnung */
+            bezeichnung: string;
+            status: components["schemas"]["LinienStatusOut"];
+            gesamt: components["schemas"]["KennzahlenOut"];
+            /** Fenster */
+            fenster: components["schemas"]["FensterOut"][];
+        };
+        /** LinienStatusOut */
+        LinienStatusOut: {
+            /** Auftrag Id */
+            auftrag_id: string | null;
+            /** Erp Nr */
+            erp_nr: string | null;
+            /** Material */
+            material: string | null;
+            /**
+             * Status
+             * @description None = kein Auftrag
+             */
+            status: ("laufend" | "unterbrochen") | null;
+            /** Stillstand Grund */
+            stillstand_grund: string | null;
+            /** Stillstand Seit */
+            stillstand_seit: string | null;
         };
         /**
          * LotStatus
@@ -1475,6 +1742,36 @@ export interface components {
             limit: number;
             /** Offset */
             offset: number;
+        };
+        /** ParetoEintragOut */
+        ParetoEintragOut: {
+            /** Grund Code */
+            grund_code: string;
+            /** Grund Bezeichnung */
+            grund_bezeichnung: string;
+            /** Dauer S */
+            dauer_s: number;
+            /** Anzahl */
+            anzahl: number;
+            /** Anteil */
+            anteil: number;
+            /** Kumuliert */
+            kumuliert: number;
+        };
+        /** ParetoOut */
+        ParetoOut: {
+            /**
+             * Von
+             * Format: date-time
+             */
+            von: string;
+            /**
+             * Bis
+             * Format: date-time
+             */
+            bis: string;
+            /** Eintraege */
+            eintraege: components["schemas"]["ParetoEintragOut"][];
         };
         /**
          * Permission
@@ -1766,6 +2063,29 @@ export interface components {
              * @description Begründung, z. B. Lieferantenmeldung
              */
             kommentar: string;
+        };
+        /** SchichtOut */
+        SchichtOut: {
+            /** Name */
+            name: string;
+            /**
+             * Beginn
+             * Format: time
+             */
+            beginn: string;
+            /**
+             * Ende
+             * Format: time
+             */
+            ende: string;
+        };
+        /** SchichtmodellOut */
+        SchichtmodellOut: {
+            /** Zeitzone */
+            zeitzone: string;
+            /** Schichten */
+            schichten: components["schemas"]["SchichtOut"][];
+            aktuell: components["schemas"]["AktuelleSchichtOut"] | null;
         };
         /** SchrittOut */
         SchrittOut: {
@@ -5993,6 +6313,176 @@ export interface operations {
             };
             /** @description If-Match fehlt */
             428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    auswertung_api_v1_oee_get: {
+        parameters: {
+            query?: {
+                von?: string | null;
+                bis?: string | null;
+                zeitraum?: "schicht" | "heute" | "7tage";
+                gruppierung?: "schicht" | "tag";
+                equipment_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuswertungOut"];
+                };
+            };
+            /** @description Nicht angemeldet */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Keine Berechtigung */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Nicht gefunden */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pareto_api_v1_oee_pareto_get: {
+        parameters: {
+            query?: {
+                von?: string | null;
+                bis?: string | null;
+                zeitraum?: "schicht" | "heute" | "7tage";
+                equipment_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ParetoOut"];
+                };
+            };
+            /** @description Nicht angemeldet */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Keine Berechtigung */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Nicht gefunden */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    schichtmodell_api_v1_schichten_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchichtmodellOut"];
+                };
+            };
+            /** @description Nicht angemeldet */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Keine Berechtigung */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Nicht gefunden */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
