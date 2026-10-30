@@ -203,8 +203,10 @@ async def _schicht(
     stillstand_min: dict[int, float] = {4: 30.0}
     ereignisse = [(start + timedelta(hours=4), 30, "PAUSE")]
     for stunde in zufall.sample([0, 1, 2, 3, 5, 6, 7], zufall.choice((0, 1, 1, 2, 2, 3))):
-        dauer = zufall.randint(5, 35)
-        versatz = zufall.randint(0, 60 - dauer - 2)
+        # Die letzte Stunde ist kürzer (Schicht endet 10 min vor dem Wechsel).
+        rest = min(60, int((ende - start) / timedelta(minutes=1)) - stunde * 60)
+        dauer = zufall.randint(5, min(35, rest - 7))
+        versatz = zufall.randint(0, rest - dauer - 2)
         ereignisse.append(
             (start + timedelta(hours=stunde, minutes=versatz), dauer, zufall.choice(linie.gruende))
         )
