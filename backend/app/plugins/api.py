@@ -16,6 +16,7 @@ from collections.abc import Awaitable, Callable
 from app.api.deps import Sessionmaker
 from app.api.security import require
 from app.domain.permissions import Permission, Principal
+from app.plugins.migrationen import aenderungslog, app_rolle, rechte_vergeben
 from app.plugins.typen import (
     Aenderung,
     EventDaten,
@@ -35,7 +36,10 @@ __all__ = [
     "Principal",
     "SchreibKontext",
     "Sessionmaker",
+    "aenderungslog",
+    "app_rolle",
     "berechtigung",
+    "rechte_vergeben",
 ]
 
 

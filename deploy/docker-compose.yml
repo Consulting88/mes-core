@@ -5,6 +5,11 @@
 
 name: mes
 
+# Plugins als JSON-Liste "modul:objekt" (dazu installierte Entry Points mes_core.plugins);
+# backend lädt sie, migrate führt ihre Migrationsketten aus.
+# Standard: Beispiel-Plugin Pflichtkommentar – Ausschuss über der Schwelle braucht Kommentar.
+x-mes-plugins: &mes-plugins '${MES_PLUGINS:-["app.plugins.beispiele.pflichtkommentar:erstellen"]}'
+
 services:
   db:
     image: timescale/timescaledb:2.17.2-pg16
@@ -117,11 +122,15 @@ services:
   # Einmal-Dienst: bringt das Schema auf den neuesten Stand und beendet sich.
   migrate:
     build: ../backend
-    command: ["sh", "-c", "alembic upgrade head && python -m scripts.zeitreihen"]
+    command:
+      - sh
+      - -c
+      - alembic upgrade head && python -m scripts.plugin_migrationen && python -m scripts.zeitreihen
     restart: "no"
     environment:
       MES_DATABASE_URL: postgresql+asyncpg://mes_owner:${MES_OWNER_PASSWORD}@db:5432/${POSTGRES_DB:-mes}
       MES_DB_APP_ROLE: mes_app
+      MES_PLUGINS: *mes-plugins
       MES_TAGWERTE_AUFBEWAHRUNG_TAGE: ${MES_TAGWERTE_AUFBEWAHRUNG_TAGE:-365}
     healthcheck:
       disable: true
@@ -150,9 +159,7 @@ services:
       # Werkszeitzone und Schichtmodell für die OEE (leer = Europe/Berlin, Früh/Spät/Nacht).
       MES_ZEITZONE: ${MES_ZEITZONE:-}
       MES_SCHICHTEN: ${MES_SCHICHTEN:-}
-      # Plugins als JSON-Liste "modul:objekt" (dazu installierte Entry Points mes_core.plugins).
-      # Standard: Beispiel-Plugin Pflichtkommentar – Ausschuss über der Schwelle braucht Kommentar.
-      MES_PLUGINS: '${MES_PLUGINS:-["app.plugins.beispiele.pflichtkommentar:erstellen"]}'
+      MES_PLUGINS: *mes-plugins
       MES_PFLICHTKOMMENTAR_SCHWELLE: ${MES_PFLICHTKOMMENTAR_SCHWELLE:-0}
     ports:
       - "${BACKEND_PORT:-8000}:8000"

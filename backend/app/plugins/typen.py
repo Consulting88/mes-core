@@ -111,6 +111,8 @@ class Plugin:
     beschreibung: ClassVar[str] = ""
     event_typen: ClassVar[frozenset[str] | None] = None
     """Nur diese Event-Typen erreichen ``on_event``; ``None`` = alle."""
+    migrationen: ClassVar[str | None] = None
+    """Ordner mit einer eigenen Alembic-Kette (siehe :mod:`app.plugins.migrationen`)."""
 
     async def before_write(self, ctx: SchreibKontext) -> None:
         """Vor dem Commit. :class:`PluginAbgelehnt` (oder jede andere Exception) rollt zurück."""

@@ -73,7 +73,16 @@ class DatabaseSettings(BaseSettings):
         return tuple(sources)
 
 
-class Settings(DatabaseSettings):
+class PluginSettings(DatabaseSettings):
+    """Datenbank und Plugins – reicht für die Plugin-Migrationen (Dienst ``migrate``)."""
+
+    plugins: list[str] = Field(default_factory=list)
+    """Zu ladende Plugins als ``modul:objekt``; als Umgebungsvariable JSON-Liste."""
+    plugins_entry_points: bool = True
+    """Zusätzlich alle installierten Plugins der Entry-Point-Gruppe ``mes_core.plugins``."""
+
+
+class Settings(PluginSettings):
     mqtt_host: str = "localhost"
     mqtt_port: int = 1883
     mqtt_timeout_s: float = 3.0
@@ -130,10 +139,6 @@ class Settings(DatabaseSettings):
     erp_mock_fehlerquote: float = Field(0.0, ge=0.0, le=1.0)
     """SAP-Mock: Anteil simulierter Ausfälle."""
 
-    plugins: list[str] = Field(default_factory=list)
-    """Zu ladende Plugins als ``modul:objekt``; als Umgebungsvariable JSON-Liste."""
-    plugins_entry_points: bool = True
-    """Zusätzlich alle installierten Plugins der Entry-Point-Gruppe ``mes_core.plugins``."""
     plugin_event_intervall_s: float = 1.0
     """Wie oft ``on_event``-Plugins nach neuen Events sehen."""
 

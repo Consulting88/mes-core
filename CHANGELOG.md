@@ -8,6 +8,17 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach
 [SemVer](https://semver.org/lang/de/).
 
+## [Unreleased]
+
+### Neu
+
+- Plugins können eigene Tabellen mitbringen: eigene Alembic-Kette je Plugin, die der Dienst
+  `migrate` mit ausführt; Helfer für die Rechte der App-Rolle und den Änderungslog (ADR 0002).
+
+### Behoben
+
+- Demodaten: Stillstände in der verkürzten letzten Schichtstunde endeten teils nach der Schicht.
+
 ## [0.1.0] – 2026-10-30
 
 Erste Version: der MVP-Scope v1 komplett, lauffähig per Docker Compose.

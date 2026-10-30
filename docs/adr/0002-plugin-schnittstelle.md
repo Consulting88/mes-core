@@ -46,6 +46,15 @@ Historie wird nicht nachgespielt. Scheitert ein Event, wartet nur dieses Plugin;
 anderen Plugins laufen weiter. Ein dauerhaft scheiterndes Event blockiert sein Plugin, bis die
 Ursache behoben ist. Übersprungen wird bewusst nicht, weil sonst Audit-Einträge verloren gingen.
 
+**Tabellen.** Ein Plugin mit eigenen Tabellen nennt in `migrationen` den Ordner einer eigenen
+Alembic-Kette (erste Revision mit `down_revision = None`). Die Umgebung stellt der Core
+(`app.plugins.migrationsumgebung`), der Stand liegt in `alembic_version_<name>`, getrennt von
+der Core-Kette. Der Dienst `migrate` führt nach den Core-Migrationen die Ketten aller geladenen
+Plugins aus (`scripts.plugin_migrationen`, gleiche `MES_PLUGINS` wie das Backend). Helfer aus
+der Plugin-API: `rechte_vergeben` (Rechte der App-Rolle, z. B. nur `SELECT`/`INSERT` für
+append-only) und `aenderungslog` (Trigger auf den Änderungslog). Plugin-Tabellen tragen das
+Plugin im Namen, Core-Tabellen ändern sie nicht.
+
 **Rechte.** Plugin-Routen prüfen vorhandene Permissions über `berechtigung(...)`; eigene Rollen oder
 Permissions definieren Plugins nicht.
 
@@ -62,8 +71,6 @@ Schwelle braucht einen Kommentar (`before_write`), es zählt die geprüften Buch
 
 - Sandbox oder Isolation: Plugins laufen im Backend-Prozess und gelten als vertrauenswürdig.
 - Hot-Reload, Installation zur Laufzeit, Marketplace oder Signaturprüfung von Paketen.
-- Eigene Tabellen oder Migrationen von Plugins: Das Compliance-Modul bringt dafür eine eigene
-  Alembic-Versionskette mit, sobald es sie braucht.
 - Frontend-Erweiterungen durch Plugins (eigene Seiten oder Felder).
 - E-Signatur, eBR und Review by Exception gehören zum Compliance-Modul.
 
