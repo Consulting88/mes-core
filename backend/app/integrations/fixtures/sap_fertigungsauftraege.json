@@ -1,0 +1,46 @@
+{
+  "d": {
+    "results": [
+      {
+        "ManufacturingOrder": "000001000123",
+        "Material": "100-4711",
+        "TotalQuantity": "1200.000",
+        "ProductionUnit": "KG",
+        "MfgOrderPlannedStartDate": "/Date(1793260800000)/",
+        "WorkCenter": "MISCH01",
+        "OrderIsReleased": true,
+        "OrderIsTechnicallyCompleted": false
+      },
+      {
+        "ManufacturingOrder": "000001000124",
+        "Material": "100-4712",
+        "TotalQuantity": "800.000",
+        "ProductionUnit": "KG",
+        "MfgOrderPlannedStartDate": "/Date(1793347200000)/",
+        "WorkCenter": "MISCH01",
+        "OrderIsReleased": true,
+        "OrderIsTechnicallyCompleted": false
+      },
+      {
+        "ManufacturingOrder": "000001000125",
+        "Material": "300-0815",
+        "TotalQuantity": "500",
+        "ProductionUnit": "ST",
+        "MfgOrderPlannedStartDate": "2026-11-03T06:00:00Z",
+        "WorkCenter": "MONT-A",
+        "OrderIsReleased": true,
+        "OrderIsTechnicallyCompleted": false
+      },
+      {
+        "ManufacturingOrder": "000001000099",
+        "Material": "100-4711",
+        "TotalQuantity": "1200.000",
+        "ProductionUnit": "KG",
+        "MfgOrderPlannedStartDate": "/Date(1792656000000)/",
+        "WorkCenter": "MISCH01",
+        "OrderIsReleased": true,
+        "OrderIsTechnicallyCompleted": true
+      }
+    ]
+  }
+}

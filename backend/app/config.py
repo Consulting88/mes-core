@@ -6,8 +6,10 @@ Priorität: Konstruktor > Umgebung > YAML (``MES_CONFIG_FILE``) > Secret-Dateien
 """
 
 import os
+from pathlib import Path
+from typing import Literal
 
-from pydantic import SecretStr
+from pydantic import Field, SecretStr
 from pydantic_settings import (
     BaseSettings,
     PydanticBaseSettingsSource,
@@ -15,11 +17,20 @@ from pydantic_settings import (
     YamlConfigSettingsSource,
 )
 
+DEFAULT_CSV_SPALTEN: dict[str, str] = {
+    "erp_nr": "Auftrag",
+    "material": "Material",
+    "menge": "Menge",
+    "einheit": "Einheit",
+    "termin": "Termin",
+    "linie": "Linie",
+}
+
 
 class DatabaseSettings(BaseSettings):
     """Nur die Datenbank – reicht für Migrationen (Dienst ``migrate``)."""
 
-    model_config = SettingsConfigDict(env_prefix="MES_", extra="ignore")
+    model_config = SettingsConfigDict(env_prefix="MES_", extra="ignore", env_ignore_empty=True)
 
     database_url: SecretStr
     db_connect_timeout_s: float = 3.0
@@ -56,6 +67,25 @@ class Settings(DatabaseSettings):
     """Client für den Login in der Swagger UI."""
     oidc_leeway_s: int = 30
     jwks_cache_ttl_s: float = 600.0
+
+    zeitzone: str = "Europe/Berlin"
+    """Werkszeitzone: Termine ohne Zeitzone (CSV) gelten hier und werden als UTC gespeichert."""
+
+    csv_trennzeichen: str = Field(";", min_length=1, max_length=1)
+    csv_spalten: dict[str, str] = Field(
+        default_factory=lambda: dict(DEFAULT_CSV_SPALTEN),
+        description="Feld → Spaltenüberschrift in der CSV (Groß-/Kleinschreibung egal)",
+    )
+    import_max_bytes: int = 5 * 1024 * 1024
+    import_max_zeilen: int = 10_000
+
+    erp_adapter: Literal["keiner", "mock"] = "keiner"
+    erp_mock_datei: Path | None = None
+    """JSON im SAP-OData-Format; Standard: mitgelieferte Beispieldatei."""
+    erp_arbeitsplatz_linie: dict[str, str] = Field(default_factory=dict)
+    """SAP-Arbeitsplatz → UNS-Pfad der Linie, z. B. {"MISCH01": "werk1/mischerei/linie1"}."""
+    erp_abruf_intervall_s: float | None = None
+    """Automatischer Abruf; ``None`` = nur per Knopf/API."""
 
     @property
     def jwks_url(self) -> str:
