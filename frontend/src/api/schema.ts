@@ -613,6 +613,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auftraege/{auftrag_id}/verbrauch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rohstoff-Charge verbrauchen
+         * @description Entnahme aus einer freien, nicht abgelaufenen Charge laut Stückliste. Idempotent über die Buchungs-ID; negative Mengen sind Rückgaben (mit Kommentar).
+         */
+        post: operations["verbrauchen_api_v1_auftraege__auftrag_id__verbrauch_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/equipment/{equipment_id}/tags": {
         parameters: {
             query?: never;
@@ -684,6 +704,118 @@ export interface paths {
         get: operations["edge_status_api_v1_edge_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chargen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Chargen suchen */
+        get: operations["list_chargen_api_v1_chargen_get"];
+        put?: never;
+        /**
+         * Wareneingang (neue Charge)
+         * @description Neue Chargen sind gesperrt, bis die Qualität sie freigibt.
+         */
+        post: operations["wareneingang_api_v1_chargen_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chargen/{charge_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Charge */
+        get: operations["get_charge_api_v1_chargen__charge_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chargen/{charge_id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Charge sperren oder freigeben */
+        post: operations["status_setzen_api_v1_chargen__charge_id__status_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chargen/{charge_id}/rueckwaerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Rückverfolgung: woraus besteht die Charge?
+         * @description Alle Rohstoff-Chargen über beliebig viele Stufen (flach, mit ``ueber``).
+         */
+        get: operations["rueckwaerts_api_v1_chargen__charge_id__rueckwaerts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chargen/{charge_id}/vorwaerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Vorwärtsverfolgung: worin steckt die Charge? */
+        get: operations["vorwaerts_api_v1_chargen__charge_id__vorwaerts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chargen/{charge_id}/rueckruf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rückruf: alle betroffenen Chargen sperren
+         * @description Sperrt die Charge und alle freien Chargen, in denen sie (über alle Stufen) steckt. Gibt die neu gesperrten Chargen zurück.
+         */
+        post: operations["rueckruf_api_v1_chargen__charge_id__rueckruf_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -772,6 +904,9 @@ export interface components {
             buchungen: components["schemas"]["BuchungOut"][];
             /** Stillstaende */
             stillstaende: components["schemas"]["StillstandOut"][];
+            chargen: components["schemas"]["ChargenstandOut"];
+            /** Offene Chargenpositionen */
+            offene_chargenpositionen: string[];
         };
         /** Body_import_csv_api_v1_auftraege_import_csv_post */
         Body_import_csv_api_v1_auftraege_import_csv_post: {
@@ -833,6 +968,53 @@ export interface components {
             ausschuss: string;
             /** Kommentar */
             kommentar: string;
+        };
+        /** ChargeOut */
+        ChargeOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Chargennr */
+            chargennr: string;
+            /**
+             * Material Id
+             * Format: uuid
+             */
+            material_id: string;
+            /** Material Nummer */
+            material_nummer: string;
+            /** Material Bezeichnung */
+            material_bezeichnung: string;
+            /** Einheit */
+            einheit: string;
+            /**
+             * Menge
+             * @description Dezimalzahl als String, z. B. "50.25" – ohne Rundungsfehler
+             */
+            menge: string;
+            /** Status */
+            status: string;
+            /** Verfall */
+            verfall: string | null;
+            /** Erp Nr */
+            erp_nr: string | null;
+            /**
+             * Erstellt Am
+             * Format: date-time
+             */
+            erstellt_am: string;
+            /** Version */
+            version: number;
+        };
+        /** ChargenstandOut */
+        ChargenstandOut: {
+            erzeugnis: components["schemas"]["ErzeugnisChargeOut"] | null;
+            /** Positionen */
+            positionen: components["schemas"]["PositionOut"][];
+            /** Verbraeuche */
+            verbraeuche: components["schemas"]["VerbrauchOut"][];
         };
         /** EdgeOut */
         EdgeOut: {
@@ -926,6 +1108,23 @@ export interface components {
             name: string | null;
             /** Automatischer Abruf S */
             automatischer_abruf_s: number | null;
+        };
+        /** ErzeugnisChargeOut */
+        ErzeugnisChargeOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Chargennr */
+            chargennr: string;
+            /**
+             * Menge
+             * @description Dezimalzahl als String, z. B. "50.25" – ohne Rundungsfehler
+             */
+            menge: string;
+            /** Status */
+            status: string;
         };
         /** FieldError */
         FieldError: {
@@ -1117,6 +1316,25 @@ export interface components {
          * @enum {string}
          */
         JobOrderStatus: "angelegt" | "freigegeben" | "laufend" | "unterbrochen" | "beendet" | "abgebrochen";
+        /** KnotenOut */
+        KnotenOut: {
+            charge: components["schemas"]["ChargeOut"];
+            /** Ueber */
+            ueber: string | null;
+            /** Ebene */
+            ebene: number;
+            /** Menge */
+            menge: string | null;
+            /** Erp Nr */
+            erp_nr: string | null;
+            /** Zeit */
+            zeit: string | null;
+        };
+        /**
+         * LotStatus
+         * @enum {string}
+         */
+        LotStatus: "gesperrt" | "frei" | "verbraucht";
         /** MaterialCreate */
         MaterialCreate: {
             /**
@@ -1225,6 +1443,17 @@ export interface components {
             /** Offset */
             offset: number;
         };
+        /** Page[ChargeOut] */
+        Page_ChargeOut_: {
+            /** Items */
+            items: components["schemas"]["ChargeOut"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+        };
         /** Page[MaterialOut] */
         Page_MaterialOut_: {
             /** Items */
@@ -1290,6 +1519,32 @@ export interface components {
             qualifikationen?: string[] | null;
             /** Aktiv */
             aktiv?: boolean | null;
+        };
+        /** PositionOut */
+        PositionOut: {
+            /**
+             * Material Id
+             * Format: uuid
+             */
+            material_id: string;
+            /** Nummer */
+            nummer: string;
+            /** Bezeichnung */
+            bezeichnung: string;
+            /** Einheit */
+            einheit: string;
+            /** Chargenpflichtig */
+            chargenpflichtig: boolean;
+            /**
+             * Soll
+             * @description Dezimalzahl als String, z. B. "50.25" – ohne Rundungsfehler
+             */
+            soll: string;
+            /**
+             * Verbraucht
+             * @description Dezimalzahl als String, z. B. "50.25" – ohne Rundungsfehler
+             */
+            verbraucht: string;
         };
         /** PositionSchema */
         "PositionSchema-Input": {
@@ -1485,6 +1740,14 @@ export interface components {
          * @enum {string}
          */
         Role: "admin" | "planer" | "werker" | "qualitaet" | "erp_import";
+        /** RueckrufAnfrage */
+        RueckrufAnfrage: {
+            /**
+             * Kommentar
+             * @description Begründung, z. B. Lieferantenmeldung
+             */
+            kommentar: string;
+        };
         /** SchrittOut */
         SchrittOut: {
             /** Nr */
@@ -1617,6 +1880,19 @@ export interface components {
              */
             equipment_id?: string | null;
         };
+        /** StatusAnfrage */
+        StatusAnfrage: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "gesperrt" | "frei";
+            /**
+             * Kommentar
+             * @description Begründung – Pflicht
+             */
+            kommentar: string;
+        };
         /** StillstandOut */
         StillstandOut: {
             /**
@@ -1695,6 +1971,64 @@ export interface components {
             /** Context */
             ctx?: Record<string, never>;
         };
+        /** VerbrauchAnfrage */
+        VerbrauchAnfrage: {
+            /**
+             * Id
+             * Format: uuid
+             * @description Vom Terminal erzeugt – Wiederholungen buchen nicht doppelt
+             */
+            id: string;
+            /**
+             * Lot Id
+             * Format: uuid
+             */
+            lot_id: string;
+            /**
+             * Menge
+             * @description Entnahme; negativ = Rückgabe/Korrektur (mit Kommentar)
+             */
+            menge: number | string;
+            /**
+             * Kommentar
+             * @default
+             */
+            kommentar: string;
+        };
+        /** VerbrauchOut */
+        VerbrauchOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Zeitpunkt
+             * Format: date-time
+             */
+            zeitpunkt: string;
+            /** Benutzer */
+            benutzer: string;
+            /**
+             * Lot Id
+             * Format: uuid
+             */
+            lot_id: string;
+            /** Chargennr */
+            chargennr: string;
+            /**
+             * Material Id
+             * Format: uuid
+             */
+            material_id: string;
+            /**
+             * Menge
+             * @description Dezimalzahl als String, z. B. "50.25" – ohne Rundungsfehler
+             */
+            menge: string;
+            /** Kommentar */
+            kommentar: string;
+        };
         /** VerlaufspunktOut */
         VerlaufspunktOut: {
             /**
@@ -1708,6 +2042,27 @@ export interface components {
             min: number | null;
             /** Max */
             max: number | null;
+        };
+        /** WareneingangAnfrage */
+        WareneingangAnfrage: {
+            /**
+             * Material Id
+             * Format: uuid
+             */
+            material_id: string;
+            /**
+             * Chargennr
+             * @example CH-2026-10-0417
+             */
+            chargennr: string;
+            /**
+             * Menge
+             * @description Dezimalzahl als String, z. B. "50.25" – ohne Rundungsfehler
+             * @example 250
+             */
+            menge: number | string;
+            /** Verfall */
+            verfall?: string | null;
         };
         /** ZeilenErgebnisOut */
         ZeilenErgebnisOut: {
@@ -4799,6 +5154,96 @@ export interface operations {
             };
         };
     };
+    verbrauchen_api_v1_auftraege__auftrag_id__verbrauch_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description ID des Auftrags */
+                auftrag_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VerbrauchAnfrage"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AusfuehrungOut"];
+                };
+            };
+            /** @description Nicht angemeldet */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Keine Berechtigung */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Nicht gefunden */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Konflikt */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Zwischenzeitlich geändert */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Ungültig */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description If-Match fehlt */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     aktuelle_werte_api_v1_equipment__equipment_id__tags_get: {
         parameters: {
             query?: {
@@ -5018,6 +5463,517 @@ export interface operations {
             };
             /** @description Nicht gefunden */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    list_chargen_api_v1_chargen_get: {
+        parameters: {
+            query?: {
+                suche?: string | null;
+                /** @description Exakte Chargennummer (Scanner) */
+                nummer?: string | null;
+                status?: components["schemas"]["LotStatus"] | null;
+                material_id?: string | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_ChargeOut_"];
+                };
+            };
+            /** @description Nicht angemeldet */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Keine Berechtigung */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Nicht gefunden */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    wareneingang_api_v1_chargen_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WareneingangAnfrage"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChargeOut"];
+                };
+            };
+            /** @description Nicht angemeldet */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Keine Berechtigung */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Nicht gefunden */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Konflikt */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Zwischenzeitlich geändert */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Ungültig */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description If-Match fehlt */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    get_charge_api_v1_chargen__charge_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description ID der Charge */
+                charge_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChargeOut"];
+                };
+            };
+            /** @description Nicht angemeldet */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Keine Berechtigung */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Nicht gefunden */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    status_setzen_api_v1_chargen__charge_id__status_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description ETag aus dem letzten Lesen – schützt vor Überschreiben */
+                "if-match"?: string | null;
+            };
+            path: {
+                /** @description ID der Charge */
+                charge_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StatusAnfrage"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChargeOut"];
+                };
+            };
+            /** @description Nicht angemeldet */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Keine Berechtigung */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Nicht gefunden */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Konflikt */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Zwischenzeitlich geändert */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Ungültig */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description If-Match fehlt */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    rueckwaerts_api_v1_chargen__charge_id__rueckwaerts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description ID der Charge */
+                charge_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KnotenOut"][];
+                };
+            };
+            /** @description Nicht angemeldet */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Keine Berechtigung */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Nicht gefunden */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    vorwaerts_api_v1_chargen__charge_id__vorwaerts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description ID der Charge */
+                charge_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KnotenOut"][];
+                };
+            };
+            /** @description Nicht angemeldet */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Keine Berechtigung */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Nicht gefunden */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rueckruf_api_v1_chargen__charge_id__rueckruf_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description ID der Charge */
+                charge_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RueckrufAnfrage"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChargeOut"][];
+                };
+            };
+            /** @description Nicht angemeldet */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Keine Berechtigung */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Nicht gefunden */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Konflikt */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Zwischenzeitlich geändert */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Ungültig */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description If-Match fehlt */
+            428: {
                 headers: {
                     [name: string]: unknown;
                 };

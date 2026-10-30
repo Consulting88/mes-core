@@ -7,10 +7,17 @@ import { useTranslation } from "react-i18next";
 
 import { useApi } from "../api/client";
 import { normalizeDecimal } from "../api/forms";
-import type { Ausfuehrung, Equipment, Schritt, Sollparameter, TagWert } from "../api/types";
+import type {
+  Ausfuehrung,
+  ChargenPosition,
+  Equipment,
+  Schritt,
+  Sollparameter,
+  TagWert,
+} from "../api/types";
 import { STATUS_TONE } from "../auftraege/format";
 import { Badge, Button, Card, ErrorBanner, inputClass } from "../components/ui";
-import { BeendenDialog, MengeDialog, UnterbrechenDialog } from "./Dialoge";
+import { BeendenDialog, ChargeDialog, MengeDialog, UnterbrechenDialog } from "./Dialoge";
 import { AKTUALISIERUNG_MS } from "./TerminalPage";
 import { ausserhalbToleranz, formatZahl, istZahl, toleranzText } from "./toleranz";
 
@@ -35,6 +42,7 @@ export function AuftragAnsicht({
   const queryClient = useQueryClient();
   const [dialog, setDialog] = useState<Dialog>(null);
   const [schrittNr, setSchrittNr] = useState<number | null>(null);
+  const [position, setPosition] = useState<ChargenPosition | null>(null);
   const key = ["terminal", "ausfuehrung", auftragId];
   const query = useQuery({
     queryKey: key,
@@ -221,6 +229,21 @@ export function AuftragAnsicht({
         </Card>
       </div>
 
+      {a.chargen.positionen.some((p) => p.chargenpflichtig) && (
+        <ChargenKarte ausfuehrung={a} aktiv={laeuft || unterbrochen} onBuchen={setPosition} />
+      )}
+
+      {position && (
+        <ChargeDialog
+          ausfuehrung={a}
+          position={position}
+          onClose={() => setPosition(null)}
+          onGebucht={(neu) => {
+            uebernehmen(neu);
+            setPosition(null);
+          }}
+        />
+      )}
       {dialog === "menge" && (
         <MengeDialog
           ausfuehrung={a}
@@ -499,5 +522,72 @@ function LiveQuelle({
         </Button>
       )}
     </span>
+  );
+}
+
+function ChargenKarte({
+  ausfuehrung,
+  aktiv,
+  onBuchen,
+}: {
+  ausfuehrung: Ausfuehrung;
+  aktiv: boolean;
+  onBuchen: (position: ChargenPosition) => void;
+}) {
+  const { t, i18n } = useTranslation();
+  const zahl = (w: string) => formatZahl(w, i18n.language);
+  const { chargen } = ausfuehrung;
+  return (
+    <Card className="flex flex-col gap-3 p-4">
+      <div className="flex flex-wrap items-center gap-3">
+        <h3 className="font-semibold">{t("terminal.rohstoffe")}</h3>
+        {chargen.erzeugnis && (
+          <span className="ml-auto text-sm text-slate-600">
+            {t("terminal.erzeugnisCharge")}{" "}
+            <span className="font-mono font-semibold">{chargen.erzeugnis.chargennr}</span>
+          </span>
+        )}
+      </div>
+      <ul className="flex flex-col gap-2">
+        {chargen.positionen
+          .filter((p) => p.chargenpflichtig)
+          .map((p) => {
+            const gebucht = chargen.verbraeuche.filter((v) => v.material_id === p.material_id);
+            const offen = Number(p.verbraucht) <= 0;
+            return (
+              <li
+                key={p.material_id}
+                aria-label={p.bezeichnung}
+                className={`flex flex-wrap items-center gap-3 rounded-lg border-2 p-3 ${
+                  offen ? "border-amber-300" : "border-emerald-200"
+                }`}
+              >
+                <span className="min-w-48">
+                  <span className="block font-semibold">{p.bezeichnung}</span>
+                  <span className="font-mono text-xs text-slate-500">{p.nummer}</span>
+                </span>
+                <span className="tabular-nums">
+                  {zahl(p.verbraucht)} / {zahl(p.soll)} {p.einheit}
+                </span>
+                <span className="flex flex-wrap gap-1">
+                  {[...new Set(gebucht.map((v) => v.chargennr))].map((nr) => (
+                    <Badge key={nr} tone="info">
+                      {nr}
+                    </Badge>
+                  ))}
+                </span>
+                <Button
+                  className="ml-auto py-3"
+                  variant={offen ? "primary" : undefined}
+                  disabled={!aktiv}
+                  onClick={() => onBuchen(p)}
+                >
+                  {t("terminal.chargeScannenKurz")}
+                </Button>
+              </li>
+            );
+          })}
+      </ul>
+    </Card>
   );
 }

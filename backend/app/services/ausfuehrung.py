@@ -30,10 +30,12 @@ from app.domain.ausfuehrung import (
     neue_summen,
     pruefe_uebernahme,
 )
+from app.domain.chargen import ensure_chargen_vollstaendig, offene_chargenpositionen
 from app.domain.enums import EquipmentType, JobOrderStatus
 from app.domain.permissions import Principal
 from app.domain.rezeptur import Sollparameter
 from app.domain.rules import ensure_job_order_transition
+from app.services import chargen
 from app.services.auftraege import AuftragUebersicht, _uebersicht, _uebersicht_query
 from app.services.common import Sessionmaker, check_version, record_event, write
 from app.services.errors import ConflictError, InvalidReferenceError, NotFoundError
@@ -64,6 +66,7 @@ class Ausfuehrung:
     schritte: list[SchrittStatus]
     buchungen: list[MengenBuchung]
     stillstaende: list[StillstandInfo]
+    chargen: chargen.Chargenstand
 
     @property
     def offene_pflichtschritte(self) -> list[int]:
@@ -72,6 +75,10 @@ class Ausfuehrung:
             for s in self.schritte
             if s.segment.quittierpflicht and s.quittung is None
         ]
+
+    @property
+    def offene_chargenpositionen(self) -> list[str]:
+        return offene_chargenpositionen(self.chargen.positionen, self.chargen.verbraucht())
 
 
 # ---------- Lesen ----------
@@ -158,6 +165,7 @@ async def _lade(session: AsyncSession, auftrag_id: uuid.UUID) -> Ausfuehrung:
             )
         ),
         stillstaende=stillstaende,
+        chargen=await chargen.chargenstand(session, auftrag),
     )
 
 
@@ -236,6 +244,8 @@ async def starten(
         if await session.scalar(select(JobResponse).where(JobResponse.job_order_id == auftrag.id)):
             raise ConflictError("Auftrag wurde bereits gestartet")
         await _wechsel(session, principal, auftrag, Status.LAUFEND)
+        if await chargen.erzeugnis_chargenpflichtig(session, auftrag):
+            await chargen.erzeugnis_charge(session, auftrag)
         rueckmeldung = JobResponse(job_order_id=auftrag.id, start=func.now())
         session.add(rueckmeldung)
         await session.flush()
@@ -298,7 +308,9 @@ async def beenden(
     async with write(sessionmaker, principal) as session:
         auftrag = await _gesperrt(session, auftrag_id, version)
         _ensure_status(auftrag, Status.LAUFEND)
-        ensure_beendbar((await _lade(session, auftrag_id)).offene_pflichtschritte)
+        stand = await _lade(session, auftrag_id)
+        ensure_beendbar(stand.offene_pflichtschritte)
+        ensure_chargen_vollstaendig(stand.offene_chargenpositionen)
         rueckmeldung = await session.scalar(
             select(JobResponse).where(JobResponse.job_order_id == auftrag.id)
         )
@@ -439,6 +451,15 @@ async def buchen(
         rueckmeldung.istmenge, rueckmeldung.ausschuss = neue_summen(
             (rueckmeldung.istmenge, rueckmeldung.ausschuss), menge, ausschuss, kommentar
         )
+        if menge != 0 and await chargen.erzeugnis_chargenpflichtig(session, auftrag):
+            # Bestand der Erzeugnis-Charge folgt der Gutmenge (Korrekturen eingeschlossen).
+            erzeugnis = await chargen.erzeugnis_charge(session, auftrag)
+            if erzeugnis.menge + menge < 0:
+                raise ConflictError(
+                    f"Aus Charge {erzeugnis.chargennr} wurde bereits weiterverarbeitet – "
+                    "Korrektur nicht möglich"
+                )
+            erzeugnis.menge += menge
         session.add(
             MengenBuchung(
                 id=buchung_id,
@@ -463,3 +484,28 @@ async def buchen(
 
 def laufzeit_start(a: Ausfuehrung) -> datetime | None:
     return a.rueckmeldung.start if a.rueckmeldung else None
+
+
+async def verbrauchen(
+    sessionmaker: Sessionmaker,
+    principal: Principal,
+    auftrag_id: uuid.UUID,
+    *,
+    buchung_id: uuid.UUID,
+    lot_id: uuid.UUID,
+    menge: Decimal,
+    kommentar: str,
+) -> Ausfuehrung:
+    """Rohstoff-Charge am Auftrag verbrauchen (idempotent über ``buchung_id``)."""
+    async with write(sessionmaker, principal) as session:
+        auftrag = await _gesperrt(session, auftrag_id)
+        await chargen.verbrauch_buchen(
+            session,
+            principal,
+            auftrag,
+            buchung_id=buchung_id,
+            lot_id=lot_id,
+            menge=menge,
+            kommentar=kommentar,
+        )
+        return await _lade(session, auftrag_id)

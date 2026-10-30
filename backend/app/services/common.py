@@ -25,6 +25,8 @@ Sessionmaker = async_sessionmaker[AsyncSession]
 
 CONSTRAINT_MESSAGES: Mapping[str, str] = {
     "uq_material_nummer": "Diese Materialnummer existiert bereits",
+    "uq_material_lot_material_id_chargennr": "Diese Chargennummer gibt es für das Material bereits",
+    "ck_material_lot_menge_nicht_negativ": "Der Bestand der Charge darf nicht negativ werden",
     "uq_equipment_uns_pfad": "Unter diesem Elternelement gibt es die Kennung bereits",
     "uq_operations_definition_entwurf": "Für dieses Material gibt es bereits einen Entwurf",
     "uq_operations_definition_freigegeben": (

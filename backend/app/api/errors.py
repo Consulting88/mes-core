@@ -15,6 +15,12 @@ from app.domain.ausfuehrung import (
     UebernahmeError,
     UngueltigeIstwerteError,
 )
+from app.domain.chargen import (
+    ChargeNichtVerwendbarError,
+    OffeneChargenpositionenError,
+    StatuswechselError,
+    VerbrauchError,
+)
 from app.domain.rezeptur import InvalidRecipeError, ReleaseNotPossibleError
 from app.domain.rules import DomainError, InvalidHierarchy, InvalidQuantity
 from app.services.errors import (
@@ -81,6 +87,22 @@ def _to_problem(exc: Exception) -> ProblemError:
                 status.HTTP_412_PRECONDITION_FAILED,
                 "Zwischenzeitlich geändert",
                 str(VersionConflictError()),
+            )
+        case OffeneChargenpositionenError():
+            return ProblemError(
+                status.HTTP_409_CONFLICT,
+                "Chargen fehlen",
+                str(exc),
+                errors=[
+                    FieldError(feld=f"chargen.{nr}", meldung="kein Verbrauch gebucht")
+                    for nr in exc.materialien
+                ],
+            )
+        case ChargeNichtVerwendbarError():
+            return ProblemError(status.HTTP_409_CONFLICT, "Charge nicht verwendbar", str(exc))
+        case VerbrauchError() | StatuswechselError():
+            return ProblemError(
+                status.HTTP_422_UNPROCESSABLE_CONTENT, "Ungültige Eingabe", str(exc)
             )
         case OffenePflichtschritteError():
             return ProblemError(

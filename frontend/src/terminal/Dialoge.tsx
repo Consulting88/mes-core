@@ -7,8 +7,8 @@ import { useTranslation } from "react-i18next";
 
 import { useApi } from "../api/client";
 import { normalizeDecimal } from "../api/forms";
-import type { Ausfuehrung, Stillstandsgrund } from "../api/types";
-import { Button, ErrorBanner, inputClass } from "../components/ui";
+import type { Ausfuehrung, Charge, ChargenPosition, Page, Stillstandsgrund } from "../api/types";
+import { Badge, Button, ErrorBanner, inputClass } from "../components/ui";
 import { formatZahl, istZahl } from "./toleranz";
 
 function TerminalDialog({
@@ -272,6 +272,16 @@ export function BeendenDialog({
           {zahl(ausfuehrung.ausschuss)} {auftrag.einheit}
         </dd>
       </dl>
+      {ausfuehrung.offene_chargenpositionen.length > 0 && (
+        <p
+          role="alert"
+          className="rounded-xl border-2 border-red-300 bg-red-50 p-4 text-lg text-red-800"
+        >
+          {t("terminal.chargenOffen", {
+            materialien: ausfuehrung.offene_chargenpositionen.join(", "),
+          })}
+        </p>
+      )}
       {offen.length > 0 && (
         <p
           role="alert"
@@ -284,11 +294,161 @@ export function BeendenDialog({
       <Button
         variant="primary"
         className="py-4 text-xl"
-        disabled={offen.length > 0 || beenden.isPending}
+        disabled={
+          offen.length > 0 || ausfuehrung.offene_chargenpositionen.length > 0 || beenden.isPending
+        }
         onClick={() => beenden.mutate()}
       >
         {t("terminal.beenden")}
       </Button>
+    </TerminalDialog>
+  );
+}
+
+/** Rohstoff-Charge scannen (Scanner tippt wie eine Tastatur + Enter) und Verbrauch buchen. */
+export function ChargeDialog({
+  ausfuehrung,
+  position,
+  onClose,
+  onGebucht,
+}: {
+  ausfuehrung: Ausfuehrung;
+  position: ChargenPosition;
+  onClose: () => void;
+  onGebucht: (neu: Ausfuehrung) => void;
+}) {
+  const { t, i18n } = useTranslation();
+  const api = useApi();
+  const [nummer, setNummer] = useState("");
+  const [charge, setCharge] = useState<Charge | null>(null);
+  const [nichtGefunden, setNichtGefunden] = useState(false);
+  const [menge, setMenge] = useState("");
+  const buchungId = useRef(crypto.randomUUID());
+  const rest = Math.max(0, Number(position.soll) - Number(position.verbraucht));
+  const zahl = (w: string | number) => formatZahl(String(w), i18n.language);
+
+  const suchen = useMutation({
+    mutationFn: (nr: string) =>
+      api.get<Page<Charge>>("/api/v1/chargen", { nummer: nr, material_id: position.material_id }),
+    onSuccess: (seite) => {
+      const treffer = seite.items[0] ?? null;
+      setCharge(treffer);
+      setNichtGefunden(!treffer);
+      if (treffer) {
+        const vorschlag = Math.min(rest, Number(treffer.menge));
+        setMenge(vorschlag > 0 ? zahl(Number(vorschlag.toFixed(3))) : "");
+      }
+    },
+  });
+  const heute = new Date().toISOString().slice(0, 10);
+  const problem = !charge
+    ? null
+    : charge.status !== "frei"
+      ? t("terminal.chargeGesperrt", { status: charge.status })
+      : charge.verfall && charge.verfall < heute
+        ? t("terminal.chargeAbgelaufen")
+        : null;
+
+  const buchen = useMutation({
+    mutationFn: () =>
+      api.post<Ausfuehrung>(`/api/v1/auftraege/${ausfuehrung.auftrag.id}/verbrauch`, {
+        id: buchungId.current,
+        lot_id: charge?.id,
+        menge: normalizeDecimal(menge),
+      }),
+    onSuccess: onGebucht,
+  });
+
+  return (
+    <TerminalDialog
+      titel={t("terminal.chargeBuchen", { material: position.bezeichnung })}
+      onClose={onClose}
+    >
+      <p className="text-slate-600">
+        {t("terminal.chargeSoll", {
+          soll: zahl(position.soll),
+          verbraucht: zahl(position.verbraucht),
+          einheit: position.einheit,
+        })}
+      </p>
+      <form
+        className="flex gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (nummer.trim()) suchen.mutate(nummer.trim());
+        }}
+      >
+        <input
+          autoFocus
+          aria-label={t("terminal.chargennummer")}
+          placeholder={t("terminal.chargeScannen")}
+          className={`${inputClass} flex-1 py-3 font-mono text-xl`}
+          value={nummer}
+          onChange={(e) => {
+            setNummer(e.target.value);
+            setCharge(null);
+            setNichtGefunden(false);
+          }}
+        />
+        <Button type="submit" className="px-6 text-lg" disabled={!nummer.trim()}>
+          {t("terminal.suchen")}
+        </Button>
+      </form>
+      <ErrorBanner error={suchen.error} />
+      {nichtGefunden && (
+        <p role="alert" className="rounded-xl bg-red-50 p-4 text-lg text-red-800">
+          {t("terminal.chargeUnbekannt", { material: position.nummer })}
+        </p>
+      )}
+      {charge && (
+        <div
+          className={`grid grid-cols-2 gap-2 rounded-xl border-2 p-4 text-lg ${
+            problem ? "border-red-300 bg-red-50" : "border-emerald-300 bg-emerald-50"
+          }`}
+        >
+          <span className="font-mono font-bold">{charge.chargennr}</span>
+          <span className="text-right">
+            <Badge tone={charge.status === "frei" ? "ok" : "bad"}>{charge.status}</Badge>
+          </span>
+          <span className="text-slate-600">{t("terminal.bestand")}</span>
+          <span className="text-right font-semibold">
+            {zahl(charge.menge)} {charge.einheit}
+          </span>
+          {charge.verfall && (
+            <>
+              <span className="text-slate-600">{t("terminal.verfall")}</span>
+              <span className="text-right">
+                {new Date(charge.verfall).toLocaleDateString(i18n.language)}
+              </span>
+            </>
+          )}
+          {problem && (
+            <span role="alert" className="col-span-2 font-semibold text-red-800">
+              {problem}
+            </span>
+          )}
+        </div>
+      )}
+      {charge && !problem && (
+        <>
+          <div className="rounded-xl border-2 border-blue-600 bg-blue-50 p-4">
+            <span className="text-sm text-slate-600">{t("terminal.entnahme")}</span>
+            <span className="block text-3xl font-bold tabular-nums">
+              {menge || "0"} <span className="text-lg text-slate-500">{charge.einheit}</span>
+            </span>
+          </div>
+          <Ziffernblock onTaste={(taste) => setMenge((alt) => tippe(alt, taste))} />
+          <ErrorBanner error={buchen.error} />
+          <Button
+            variant="primary"
+            className="py-4 text-xl"
+            disabled={!istZahl(menge) || Number(normalizeDecimal(menge)) <= 0 || buchen.isPending}
+            onClick={() => buchen.mutate()}
+          >
+            {t("terminal.verbrauchBuchen")}
+          </Button>
+        </>
+      )}
     </TerminalDialog>
   );
 }

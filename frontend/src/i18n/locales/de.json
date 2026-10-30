@@ -59,7 +59,23 @@
     "inBewegung": "in Bewegung",
     "uebernehmen": "Von Waage übernehmen",
     "uebernommen": "übernommen",
-    "vonQuelle": "Von {{quelle}} übernommen"
+    "vonQuelle": "Von {{quelle}} übernommen",
+    "chargenOffen": "Für {{materialien}} ist noch keine Charge gebucht.",
+    "chargeBuchen": "Charge buchen: {{material}}",
+    "chargeSoll": "Soll {{soll}} {{einheit}}, bisher {{verbraucht}} {{einheit}}",
+    "chargennummer": "Chargennummer",
+    "chargeScannen": "Charge scannen oder eingeben",
+    "suchen": "Suchen",
+    "chargeUnbekannt": "Keine Charge mit dieser Nummer für Material {{material}}.",
+    "chargeGesperrt": "Charge ist {{status}} – nicht verwenden!",
+    "chargeAbgelaufen": "Charge ist abgelaufen – nicht verwenden!",
+    "bestand": "Bestand",
+    "verfall": "Verfall",
+    "entnahme": "Entnahme",
+    "verbrauchBuchen": "Verbrauch buchen",
+    "rohstoffe": "Rohstoffe & Chargen",
+    "erzeugnisCharge": "Erzeugnis-Charge",
+    "chargeScannenKurz": "Charge scannen"
   },
   "admin": {
     "title": "Stammdaten"

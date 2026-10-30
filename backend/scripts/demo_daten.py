@@ -21,7 +21,7 @@ from app.domain.auftrag import AuftragsZeile
 from app.domain.enums import EquipmentType, ImportQuelle, JobOrderStatus, MaterialRole, Role
 from app.domain.permissions import Principal
 from app.domain.rezeptur import Arbeitsschritt, RezepturInhalt, Sollparameter, Stuecklistenposition
-from app.services import auftraege, equipment, materialien, rezepturen
+from app.services import auftraege, chargen, equipment, materialien, rezepturen
 from app.services.common import Sessionmaker
 
 DEMO = Principal(
@@ -213,6 +213,25 @@ async def main() -> None:
         await auftraege.statuswechsel(
             sm, DEMO, erster[0].auftrag.id, erster[0].auftrag.version, JobOrderStatus.FREIGEGEBEN
         )
+
+        # Freigegebene Rohstoff-Chargen: am Terminal scannen, Rückverfolgung zeigt die Herkunft.
+        heute = datetime.now(UTC).date()
+        for material, chargennr, menge, verfall in (
+            (paprika, "CH-2026-10-0417", "500", 365),
+            (salz, "CH-2026-09-2231", "200", 730),
+            (oel, "CH-2026-10-0888", "100", 180),
+        ):
+            charge = await chargen.wareneingang(
+                sm,
+                DEMO,
+                material_id=material.id,
+                chargennr=chargennr,
+                menge=Decimal(menge),
+                verfall=heute + timedelta(days=verfall),
+            )
+            await chargen.status_setzen(
+                sm, DEMO, charge.lot.id, charge.lot.version, "frei", "Demo: Wareneingang geprüft"
+            )
 
         print(
             f"Demodaten angelegt: {len(anlagen)} Anlagen, 7 Materialien, "

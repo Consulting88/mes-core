@@ -4365,6 +4365,127 @@
         }
       }
     },
+    "/api/v1/auftraege/{auftrag_id}/verbrauch": {
+      "post": {
+        "tags": [
+          "werkerterminal"
+        ],
+        "summary": "Rohstoff-Charge verbrauchen",
+        "description": "Entnahme aus einer freien, nicht abgelaufenen Charge laut Stückliste. Idempotent über die Buchungs-ID; negative Mengen sind Rückgaben (mit Kommentar).",
+        "operationId": "verbrauchen_api_v1_auftraege__auftrag_id__verbrauch_post",
+        "security": [
+          {
+            "keycloak": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "auftrag_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "ID des Auftrags",
+              "title": "Auftrag Id"
+            },
+            "description": "ID des Auftrags"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerbrauchAnfrage"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AusfuehrungOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Konflikt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Zwischenzeitlich geändert",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ungültig",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "If-Match fehlt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/equipment/{equipment_id}/tags": {
       "get": {
         "tags": [
@@ -4738,6 +4859,783 @@
           }
         ]
       }
+    },
+    "/api/v1/chargen": {
+      "get": {
+        "tags": [
+          "chargen"
+        ],
+        "summary": "Chargen suchen",
+        "operationId": "list_chargen_api_v1_chargen_get",
+        "security": [
+          {
+            "keycloak": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "suche",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Suche"
+            }
+          },
+          {
+            "name": "nummer",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 64
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Exakte Chargennummer (Scanner)",
+              "title": "Nummer"
+            },
+            "description": "Exakte Chargennummer (Scanner)"
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/LotStatus"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "name": "material_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Material Id"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_ChargeOut_"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "chargen"
+        ],
+        "summary": "Wareneingang (neue Charge)",
+        "description": "Neue Chargen sind gesperrt, bis die Qualität sie freigibt.",
+        "operationId": "wareneingang_api_v1_chargen_post",
+        "security": [
+          {
+            "keycloak": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WareneingangAnfrage"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChargeOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Konflikt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Zwischenzeitlich geändert",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ungültig",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "If-Match fehlt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/chargen/{charge_id}": {
+      "get": {
+        "tags": [
+          "chargen"
+        ],
+        "summary": "Charge",
+        "operationId": "get_charge_api_v1_chargen__charge_id__get",
+        "security": [
+          {
+            "keycloak": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "charge_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "ID der Charge",
+              "title": "Charge Id"
+            },
+            "description": "ID der Charge"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChargeOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/chargen/{charge_id}/status": {
+      "post": {
+        "tags": [
+          "chargen"
+        ],
+        "summary": "Charge sperren oder freigeben",
+        "operationId": "status_setzen_api_v1_chargen__charge_id__status_post",
+        "security": [
+          {
+            "keycloak": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "charge_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "ID der Charge",
+              "title": "Charge Id"
+            },
+            "description": "ID der Charge"
+          },
+          {
+            "name": "if-match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "ETag aus dem letzten Lesen – schützt vor Überschreiben",
+              "title": "If-Match"
+            },
+            "description": "ETag aus dem letzten Lesen – schützt vor Überschreiben"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StatusAnfrage"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChargeOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Konflikt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Zwischenzeitlich geändert",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ungültig",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "If-Match fehlt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/chargen/{charge_id}/rueckwaerts": {
+      "get": {
+        "tags": [
+          "chargen"
+        ],
+        "summary": "Rückverfolgung: woraus besteht die Charge?",
+        "description": "Alle Rohstoff-Chargen über beliebig viele Stufen (flach, mit ``ueber``).",
+        "operationId": "rueckwaerts_api_v1_chargen__charge_id__rueckwaerts_get",
+        "security": [
+          {
+            "keycloak": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "charge_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "ID der Charge",
+              "title": "Charge Id"
+            },
+            "description": "ID der Charge"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/KnotenOut"
+                  },
+                  "title": "Response Rueckwaerts Api V1 Chargen  Charge Id  Rueckwaerts Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/chargen/{charge_id}/vorwaerts": {
+      "get": {
+        "tags": [
+          "chargen"
+        ],
+        "summary": "Vorwärtsverfolgung: worin steckt die Charge?",
+        "operationId": "vorwaerts_api_v1_chargen__charge_id__vorwaerts_get",
+        "security": [
+          {
+            "keycloak": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "charge_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "ID der Charge",
+              "title": "Charge Id"
+            },
+            "description": "ID der Charge"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/KnotenOut"
+                  },
+                  "title": "Response Vorwaerts Api V1 Chargen  Charge Id  Vorwaerts Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/chargen/{charge_id}/rueckruf": {
+      "post": {
+        "tags": [
+          "chargen"
+        ],
+        "summary": "Rückruf: alle betroffenen Chargen sperren",
+        "description": "Sperrt die Charge und alle freien Chargen, in denen sie (über alle Stufen) steckt. Gibt die neu gesperrten Chargen zurück.",
+        "operationId": "rueckruf_api_v1_chargen__charge_id__rueckruf_post",
+        "security": [
+          {
+            "keycloak": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "charge_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "ID der Charge",
+              "title": "Charge Id"
+            },
+            "description": "ID der Charge"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RueckrufAnfrage"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ChargeOut"
+                  },
+                  "title": "Response Rueckruf Api V1 Chargen  Charge Id  Rueckruf Post"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Konflikt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Zwischenzeitlich geändert",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ungültig",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "If-Match fehlt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -4920,6 +5818,16 @@
             },
             "type": "array",
             "title": "Stillstaende"
+          },
+          "chargen": {
+            "$ref": "#/components/schemas/ChargenstandOut"
+          },
+          "offene_chargenpositionen": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Offene Chargenpositionen"
           }
         },
         "type": "object",
@@ -4932,7 +5840,9 @@
           "schritte",
           "offene_pflichtschritte",
           "buchungen",
-          "stillstaende"
+          "stillstaende",
+          "chargen",
+          "offene_chargenpositionen"
         ],
         "title": "AusfuehrungOut"
       },
@@ -5046,6 +5956,128 @@
           "kommentar"
         ],
         "title": "BuchungOut"
+      },
+      "ChargeOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "chargennr": {
+            "type": "string",
+            "title": "Chargennr"
+          },
+          "material_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Material Id"
+          },
+          "material_nummer": {
+            "type": "string",
+            "title": "Material Nummer"
+          },
+          "material_bezeichnung": {
+            "type": "string",
+            "title": "Material Bezeichnung"
+          },
+          "einheit": {
+            "type": "string",
+            "title": "Einheit"
+          },
+          "menge": {
+            "type": "string",
+            "title": "Menge",
+            "description": "Dezimalzahl als String, z. B. \"50.25\" – ohne Rundungsfehler"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "verfall": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verfall"
+          },
+          "erp_nr": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Erp Nr"
+          },
+          "erstellt_am": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Erstellt Am"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "chargennr",
+          "material_id",
+          "material_nummer",
+          "material_bezeichnung",
+          "einheit",
+          "menge",
+          "status",
+          "verfall",
+          "erp_nr",
+          "erstellt_am",
+          "version"
+        ],
+        "title": "ChargeOut"
+      },
+      "ChargenstandOut": {
+        "properties": {
+          "erzeugnis": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ErzeugnisChargeOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "positionen": {
+            "items": {
+              "$ref": "#/components/schemas/PositionOut"
+            },
+            "type": "array",
+            "title": "Positionen"
+          },
+          "verbraeuche": {
+            "items": {
+              "$ref": "#/components/schemas/VerbrauchOut"
+            },
+            "type": "array",
+            "title": "Verbraeuche"
+          }
+        },
+        "type": "object",
+        "required": [
+          "erzeugnis",
+          "positionen",
+          "verbraeuche"
+        ],
+        "title": "ChargenstandOut"
       },
       "EdgeOut": {
         "properties": {
@@ -5287,6 +6319,36 @@
           "automatischer_abruf_s"
         ],
         "title": "ErpInfo"
+      },
+      "ErzeugnisChargeOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "chargennr": {
+            "type": "string",
+            "title": "Chargennr"
+          },
+          "menge": {
+            "type": "string",
+            "title": "Menge",
+            "description": "Dezimalzahl als String, z. B. \"50.25\" – ohne Rundungsfehler"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "chargennr",
+          "menge",
+          "status"
+        ],
+        "title": "ErzeugnisChargeOut"
       },
       "FieldError": {
         "properties": {
@@ -5765,6 +6827,83 @@
         ],
         "title": "JobOrderStatus"
       },
+      "KnotenOut": {
+        "properties": {
+          "charge": {
+            "$ref": "#/components/schemas/ChargeOut"
+          },
+          "ueber": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ueber"
+          },
+          "ebene": {
+            "type": "integer",
+            "title": "Ebene"
+          },
+          "menge": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "Dezimalzahl als String, z. B. \"50.25\" – ohne Rundungsfehler"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Menge"
+          },
+          "erp_nr": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Erp Nr"
+          },
+          "zeit": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Zeit"
+          }
+        },
+        "type": "object",
+        "required": [
+          "charge",
+          "ueber",
+          "ebene",
+          "menge",
+          "erp_nr",
+          "zeit"
+        ],
+        "title": "KnotenOut"
+      },
+      "LotStatus": {
+        "type": "string",
+        "enum": [
+          "gesperrt",
+          "frei",
+          "verbraucht"
+        ],
+        "title": "LotStatus"
+      },
       "MaterialCreate": {
         "properties": {
           "nummer": {
@@ -6011,6 +7150,37 @@
         ],
         "title": "Page[AuftragOut]"
       },
+      "Page_ChargeOut_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ChargeOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset"
+        ],
+        "title": "Page[ChargeOut]"
+      },
       "Page_MaterialOut_": {
         "properties": {
           "items": {
@@ -6179,6 +7349,52 @@
         "additionalProperties": false,
         "type": "object",
         "title": "PersonalUpdate"
+      },
+      "PositionOut": {
+        "properties": {
+          "material_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Material Id"
+          },
+          "nummer": {
+            "type": "string",
+            "title": "Nummer"
+          },
+          "bezeichnung": {
+            "type": "string",
+            "title": "Bezeichnung"
+          },
+          "einheit": {
+            "type": "string",
+            "title": "Einheit"
+          },
+          "chargenpflichtig": {
+            "type": "boolean",
+            "title": "Chargenpflichtig"
+          },
+          "soll": {
+            "type": "string",
+            "title": "Soll",
+            "description": "Dezimalzahl als String, z. B. \"50.25\" – ohne Rundungsfehler"
+          },
+          "verbraucht": {
+            "type": "string",
+            "title": "Verbraucht",
+            "description": "Dezimalzahl als String, z. B. \"50.25\" – ohne Rundungsfehler"
+          }
+        },
+        "type": "object",
+        "required": [
+          "material_id",
+          "nummer",
+          "bezeichnung",
+          "einheit",
+          "chargenpflichtig",
+          "soll",
+          "verbraucht"
+        ],
+        "title": "PositionOut"
       },
       "PositionSchema-Input": {
         "properties": {
@@ -6598,6 +7814,23 @@
         ],
         "title": "Role"
       },
+      "RueckrufAnfrage": {
+        "properties": {
+          "kommentar": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Kommentar",
+            "description": "Begründung, z. B. Lieferantenmeldung"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kommentar"
+        ],
+        "title": "RueckrufAnfrage"
+      },
       "SchrittOut": {
         "properties": {
           "nr": {
@@ -6932,6 +8165,31 @@
         "type": "object",
         "title": "StartenAnfrage"
       },
+      "StatusAnfrage": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "gesperrt",
+              "frei"
+            ],
+            "title": "Status"
+          },
+          "kommentar": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Kommentar",
+            "description": "Begründung – Pflicht"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "status",
+          "kommentar"
+        ],
+        "title": "StatusAnfrage"
+      },
       "StillstandOut": {
         "properties": {
           "id": {
@@ -7127,6 +8385,100 @@
         ],
         "title": "ValidationError"
       },
+      "VerbrauchAnfrage": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id",
+            "description": "Vom Terminal erzeugt – Wiederholungen buchen nicht doppelt"
+          },
+          "lot_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Lot Id"
+          },
+          "menge": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Menge",
+            "description": "Entnahme; negativ = Rückgabe/Korrektur (mit Kommentar)"
+          },
+          "kommentar": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Kommentar",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "lot_id",
+          "menge"
+        ],
+        "title": "VerbrauchAnfrage"
+      },
+      "VerbrauchOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "zeitpunkt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Zeitpunkt"
+          },
+          "benutzer": {
+            "type": "string",
+            "title": "Benutzer"
+          },
+          "lot_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Lot Id"
+          },
+          "chargennr": {
+            "type": "string",
+            "title": "Chargennr"
+          },
+          "material_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Material Id"
+          },
+          "menge": {
+            "type": "string",
+            "title": "Menge",
+            "description": "Dezimalzahl als String, z. B. \"50.25\" – ohne Rundungsfehler"
+          },
+          "kommentar": {
+            "type": "string",
+            "title": "Kommentar"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "zeitpunkt",
+          "benutzer",
+          "lot_id",
+          "chargennr",
+          "material_id",
+          "menge",
+          "kommentar"
+        ],
+        "title": "VerbrauchOut"
+      },
       "VerlaufspunktOut": {
         "properties": {
           "zeit": {
@@ -7176,6 +8528,59 @@
           "max"
         ],
         "title": "VerlaufspunktOut"
+      },
+      "WareneingangAnfrage": {
+        "properties": {
+          "material_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Material Id"
+          },
+          "chargennr": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Chargennr",
+            "examples": [
+              "CH-2026-10-0417"
+            ]
+          },
+          "menge": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Menge",
+            "description": "Dezimalzahl als String, z. B. \"50.25\" – ohne Rundungsfehler",
+            "examples": [
+              "250"
+            ]
+          },
+          "verfall": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verfall"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "material_id",
+          "chargennr",
+          "menge"
+        ],
+        "title": "WareneingangAnfrage"
       },
       "ZeilenErgebnisOut": {
         "properties": {

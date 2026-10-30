@@ -18,6 +18,7 @@ from app import __version__
 from app.api import (
     auftraege,
     ausfuehrung,
+    chargen,
     equipment,
     health,
     maschinendaten,
@@ -141,6 +142,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         auftraege,
         ausfuehrung,
         maschinendaten,
+        chargen,
     ):
         app.include_router(modul.router)
     return app

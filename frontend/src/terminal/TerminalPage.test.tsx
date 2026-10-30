@@ -69,6 +69,8 @@ function ausfuehrung(teil: Partial<Ausfuehrung> = {}): Ausfuehrung {
     offene_pflichtschritte: [1],
     buchungen: [],
     stillstaende: [],
+    chargen: { erzeugnis: null, positionen: [], verbraeuche: [] },
+    offene_chargenpositionen: [],
     ...teil,
   };
 }
@@ -337,5 +339,112 @@ describe("Waagenübernahme", () => {
     fireEvent.click(screen.getByRole("button", { name: /Quittieren/ }));
 
     await waitFor(() => expect(body).toMatchObject({ uebernommen: [] }));
+  });
+});
+
+describe("Chargen am Terminal", () => {
+  const paprika = {
+    material_id: "66666666-6666-6666-6666-666666666666",
+    nummer: "200-1001",
+    bezeichnung: "Paprika edelsüß",
+    einheit: "kg",
+    chargenpflichtig: true,
+    soll: "100",
+    verbraucht: "0",
+  };
+  const mitCharge = ausfuehrung({
+    chargen: {
+      erzeugnis: { id: "e1", chargennr: "4500123987", menge: "0", status: "gesperrt" },
+      positionen: [paprika],
+      verbraeuche: [],
+    },
+    offene_chargenpositionen: ["200-1001"],
+  });
+
+  function charge(status: string) {
+    server.use(
+      http.get("*/api/v1/chargen", () =>
+        HttpResponse.json({
+          items: [
+            {
+              id: "77777777-7777-7777-7777-777777777777",
+              chargennr: "CH-1",
+              material_id: paprika.material_id,
+              material_nummer: paprika.nummer,
+              material_bezeichnung: paprika.bezeichnung,
+              einheit: "kg",
+              menge: "250",
+              status,
+              verfall: "2099-01-01",
+              erp_nr: null,
+              erstellt_am: "2026-10-30T08:00:00Z",
+              version: 2,
+            },
+          ],
+          total: 1,
+          limit: 50,
+          offset: 0,
+        }),
+      ),
+    );
+  }
+
+  async function scannen() {
+    fireEvent.click(await screen.findByRole("button", { name: "Charge scannen" }));
+    const dialog = screen.getByRole("dialog");
+    fireEvent.change(within(dialog).getByLabelText("Chargennummer"), {
+      target: { value: "CH-1" },
+    });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Suchen" }));
+    return dialog;
+  }
+
+  it("warnt bei gesperrter Charge und bietet keine Buchung an", async () => {
+    linieMerken();
+    basis([auftrag], mitCharge);
+    charge("gesperrt");
+    renderWith(<TerminalPage />, { role: "werker" });
+
+    const dialog = await scannen();
+
+    expect(await within(dialog).findByText(/nicht verwenden/)).toBeInTheDocument();
+    expect(within(dialog).queryByRole("button", { name: "Verbrauch buchen" })).toBeNull();
+  });
+
+  it("schlägt die Restmenge vor und bucht mit Charge und ID", async () => {
+    let body: unknown = null;
+    linieMerken();
+    basis([auftrag], mitCharge);
+    charge("frei");
+    server.use(
+      http.post("*/api/v1/auftraege/:id/verbrauch", async ({ request }) => {
+        body = await request.json();
+        return HttpResponse.json(mitCharge);
+      }),
+    );
+    renderWith(<TerminalPage />, { role: "werker" });
+
+    const dialog = await scannen();
+    fireEvent.click(await within(dialog).findByRole("button", { name: "Verbrauch buchen" }));
+
+    await waitFor(() =>
+      expect(body).toMatchObject({
+        lot_id: "77777777-7777-7777-7777-777777777777",
+        menge: "100",
+      }),
+    );
+    expect(body).toHaveProperty("id");
+  });
+
+  it("sperrt das Beenden, solange Chargen fehlen", async () => {
+    linieMerken();
+    basis([auftrag], { ...mitCharge, offene_pflichtschritte: [] });
+    renderWith(<TerminalPage />, { role: "werker" });
+
+    fireEvent.click(await screen.findByRole("button", { name: "Auftrag beenden" }));
+    const dialog = screen.getByRole("dialog");
+
+    expect(within(dialog).getByRole("alert")).toHaveTextContent("200-1001");
+    expect(within(dialog).getByRole("button", { name: "Auftrag beenden" })).toBeDisabled();
   });
 });

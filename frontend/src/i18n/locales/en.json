@@ -59,7 +59,23 @@
     "inBewegung": "in motion",
     "uebernehmen": "Take from scale",
     "uebernommen": "taken over",
-    "vonQuelle": "Taken from {{quelle}}"
+    "vonQuelle": "Taken from {{quelle}}",
+    "chargenOffen": "No lot booked yet for {{materialien}}.",
+    "chargeBuchen": "Book lot: {{material}}",
+    "chargeSoll": "Target {{soll}} {{einheit}}, so far {{verbraucht}} {{einheit}}",
+    "chargennummer": "Lot number",
+    "chargeScannen": "Scan or enter lot",
+    "suchen": "Search",
+    "chargeUnbekannt": "No lot with this number for material {{material}}.",
+    "chargeGesperrt": "Lot is {{status}} – do not use!",
+    "chargeAbgelaufen": "Lot has expired – do not use!",
+    "bestand": "Stock",
+    "verfall": "Expiry",
+    "entnahme": "Quantity taken",
+    "verbrauchBuchen": "Book consumption",
+    "rohstoffe": "Raw materials & lots",
+    "erzeugnisCharge": "Output lot",
+    "chargeScannenKurz": "Scan lot"
   },
   "admin": {
     "title": "Master data"

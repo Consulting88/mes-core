@@ -51,7 +51,9 @@ ${erpNr};100-4711;600;kg;02.11.2026 06:00;werk1/mischerei/linie1
   // Beenden ist gesperrt, solange Pflichtschritte offen sind.
   await werker.getByRole("button", { name: "Auftrag beenden" }).click();
   const beenden = werker.getByRole("dialog");
-  await expect(beenden.getByRole("alert")).toContainText("Schritt 4, 5");
+  await expect(beenden.getByRole("alert").filter({ hasText: "Schritt" })).toContainText(
+    "Schritt 4, 5",
+  );
   await beenden.getByRole("button", { name: "Schließen" }).click();
 
   // --- Einwiegen: Istwert von der (simulierten) Waage übernehmen, nicht abtippen
@@ -95,6 +97,34 @@ ${erpNr};100-4711;600;kg;02.11.2026 06:00;werk1/mischerei/linie1
   await expect(werker.getByText(/Stillstand:/)).toBeVisible();
   await werker.getByRole("button", { name: /Fortsetzen/ }).click();
   await expect(werker.getByText(/Stillstand:/)).toHaveCount(0);
+
+  // --- Chargen: ohne gebuchten Verbrauch der chargenpflichtigen Rohstoffe kein Beenden
+  await werker.getByRole("button", { name: "Auftrag beenden" }).click();
+  await expect(
+    werker.getByRole("dialog").getByRole("alert").filter({ hasText: "Charge" }),
+  ).toContainText("noch keine Charge");
+  await werker.getByRole("dialog").getByRole("button", { name: "Schließen" }).click();
+
+  // Demodaten: freigegebene Chargen (scripts/demo_daten.py); je 1 kg, damit der Bestand reicht.
+  for (const [material, chargennr] of <[string, string][]>[
+    ["Paprika edelsüß gemahlen", "CH-2026-10-0417"],
+    ["Speisesalz fein", "CH-2026-09-2231"],
+    ["Rapsöl raffiniert", "CH-2026-10-0888"],
+  ]) {
+    await werker
+      .getByRole("listitem", { name: material })
+      .getByRole("button", { name: "Charge scannen" })
+      .click();
+    const scan = werker.getByRole("dialog");
+    await scan.getByLabel("Chargennummer").fill(chargennr);
+    await scan.getByLabel("Chargennummer").press("Enter");
+    await expect(scan.getByText(chargennr, { exact: true })).toBeVisible();
+    for (let i = 0; i < 8; i++) await scan.getByRole("button", { name: "Löschen" }).click();
+    await scan.getByRole("button", { name: "1", exact: true }).click();
+    await scan.getByRole("button", { name: "Verbrauch buchen" }).click();
+    await expect(scan).toHaveCount(0);
+    await expect(werker.getByRole("listitem", { name: material })).toContainText(chargennr);
+  }
 
   // --- Beenden
   await werker.getByRole("button", { name: "Auftrag beenden" }).click();

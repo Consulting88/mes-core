@@ -41,3 +41,6 @@ export type Stillstandsgrund = Schemas["GrundOut"];
 export type TagWert = Schemas["TagWertOut"];
 export type Verlaufspunkt = Schemas["VerlaufspunktOut"];
 export type EdgeStatus = Schemas["EdgeOut"];
+export type Charge = Schemas["ChargeOut"];
+export type ChargenKnoten = Schemas["KnotenOut"];
+export type ChargenPosition = Schemas["PositionOut"];

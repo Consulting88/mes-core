@@ -17,6 +17,7 @@ from app.api.rezepturen import SollparameterSchema
 from app.api.security import require
 from app.domain.permissions import Permission, Principal
 from app.services import ausfuehrung as service
+from app.services import chargen as chargen_service
 
 router = APIRouter(tags=["werkerterminal"])
 
@@ -74,6 +75,41 @@ class StillstandOut(BaseModel):
     kommentar: str
 
 
+class PositionOut(BaseModel):
+    material_id: uuid.UUID
+    nummer: str
+    bezeichnung: str
+    einheit: str
+    chargenpflichtig: bool
+    soll: Menge
+    """Stücklistenmenge, auf die Auftragsmenge umgerechnet."""
+    verbraucht: Menge
+
+
+class VerbrauchOut(BaseModel):
+    id: uuid.UUID
+    zeitpunkt: datetime
+    benutzer: str
+    lot_id: uuid.UUID
+    chargennr: str
+    material_id: uuid.UUID
+    menge: Menge
+    kommentar: str
+
+
+class ErzeugnisChargeOut(BaseModel):
+    id: uuid.UUID
+    chargennr: str
+    menge: Menge
+    status: str
+
+
+class ChargenstandOut(BaseModel):
+    erzeugnis: ErzeugnisChargeOut | None
+    positionen: list[PositionOut]
+    verbraeuche: list[VerbrauchOut]
+
+
 class AusfuehrungOut(BaseModel):
     auftrag: AuftragOut
     start: datetime | None
@@ -84,6 +120,9 @@ class AusfuehrungOut(BaseModel):
     offene_pflichtschritte: list[int]
     buchungen: list[BuchungOut]
     stillstaende: list[StillstandOut]
+    chargen: ChargenstandOut
+    offene_chargenpositionen: list[str]
+    """Chargenpflichtige Rohstoffe ohne gebuchten Verbrauch (Materialnummern)."""
 
 
 class StartenAnfrage(BaseModel):
@@ -116,6 +155,15 @@ class QuittierenAnfrage(BaseModel):
         description="Parameter, deren Istwert aus der Messwert-Quelle übernommen wurde; "
         "das Backend prüft ihn gegen den aktuellen, stabilen Messwert",
     )
+
+
+class VerbrauchAnfrage(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    id: uuid.UUID = Field(description="Vom Terminal erzeugt – Wiederholungen buchen nicht doppelt")
+    lot_id: uuid.UUID
+    menge: Menge = Field(description="Entnahme; negativ = Rückgabe/Korrektur (mit Kommentar)")
+    kommentar: Kommentar = ""
 
 
 class BuchungAnfrage(BaseModel):
@@ -192,6 +240,47 @@ def _out(a: service.Ausfuehrung, response: Response) -> AusfuehrungOut:
                 kommentar=s.stillstand.kommentar,
             )
             for s in a.stillstaende
+        ],
+        chargen=_chargen(a.chargen),
+        offene_chargenpositionen=a.offene_chargenpositionen,
+    )
+
+
+def _chargen(c: chargen_service.Chargenstand) -> ChargenstandOut:
+    verbraucht = c.verbraucht()
+    return ChargenstandOut(
+        erzeugnis=ErzeugnisChargeOut(
+            id=c.erzeugnis.id,
+            chargennr=c.erzeugnis.chargennr,
+            menge=c.erzeugnis.menge,
+            status=c.erzeugnis.status,
+        )
+        if c.erzeugnis
+        else None,
+        positionen=[
+            PositionOut(
+                material_id=p.material_id,
+                nummer=p.nummer,
+                bezeichnung=p.bezeichnung,
+                einheit=p.einheit,
+                chargenpflichtig=p.chargenpflichtig,
+                soll=p.soll,
+                verbraucht=verbraucht.get(p.material_id, Decimal(0)),
+            )
+            for p in c.positionen
+        ],
+        verbraeuche=[
+            VerbrauchOut(
+                id=v.buchung.id,
+                zeitpunkt=v.buchung.zeitpunkt,
+                benutzer=v.buchung.benutzer,
+                lot_id=v.lot.id,
+                chargennr=v.lot.chargennr,
+                material_id=v.lot.material_id,
+                menge=v.buchung.menge,
+                kommentar=v.buchung.kommentar,
+            )
+            for v in c.verbraeuche
         ],
     )
 
@@ -329,5 +418,31 @@ async def buchen(
 ) -> AusfuehrungOut:
     a = await service.buchen(
         sessionmaker, principal, auftrag_id, body.id, body.menge, body.ausschuss, body.kommentar
+    )
+    return _out(a, response)
+
+
+@router.post(
+    "/api/v1/auftraege/{auftrag_id}/verbrauch",
+    summary="Rohstoff-Charge verbrauchen",
+    description="Entnahme aus einer freien, nicht abgelaufenen Charge laut Stückliste. "
+    "Idempotent über die Buchungs-ID; negative Mengen sind Rückgaben (mit Kommentar).",
+    responses=WRITE_RESPONSES,
+)
+async def verbrauchen(
+    auftrag_id: AuftragId,
+    body: VerbrauchAnfrage,
+    principal: Werker,
+    sessionmaker: Sessionmaker,
+    response: Response,
+) -> AusfuehrungOut:
+    a = await service.verbrauchen(
+        sessionmaker,
+        principal,
+        auftrag_id,
+        buchung_id=body.id,
+        lot_id=body.lot_id,
+        menge=body.menge,
+        kommentar=body.kommentar,
     )
     return _out(a, response)

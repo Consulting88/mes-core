@@ -62,11 +62,16 @@ class MaterialLot(AuditedEntity):
     menge: Mapped[Decimal]
     status: Mapped[str] = mapped_column(String(16))
     verfall: Mapped[date | None]
+    auftrag_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("job_order.id"), index=True, unique=True
+    )
+    """Gesetzt bei der Erzeugnis-Charge eines Auftrags."""
 
 
 class LotGenealogy(AuditedEntity):
     __tablename__ = "lot_genealogy"
     __table_args__ = (
+        UniqueConstraint("parent_lot_id", "child_lot_id", "auftrag_id"),
         CheckConstraint("parent_lot_id <> child_lot_id", name="keine_selbstreferenz"),
         CheckConstraint("menge >= 0", name="menge_nicht_negativ"),
     )
@@ -297,6 +302,21 @@ class MengenBuchung(Base):
     benutzer: Mapped[str] = mapped_column(String(255))
 
 
+class MaterialVerbrauch(Base):
+    """Entnahme aus einer Charge am Auftrag. Append-only; die ID erzeugt das Terminal."""
+
+    __tablename__ = "material_verbrauch"
+    __table_args__ = (CheckConstraint("menge <> 0", name="nicht_leer"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    job_order_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("job_order.id"), index=True)
+    lot_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("material_lot.id"), index=True)
+    menge: Mapped[Decimal]
+    kommentar: Mapped[str] = mapped_column(Text, server_default="")
+    zeitpunkt: Mapped[datetime] = mapped_column(server_default=func.now())
+    benutzer: Mapped[str] = mapped_column(String(255))
+
+
 class Event(Base):
     """Domain-Event. Append-only (DB-Trigger + Rechte)."""
 
@@ -416,4 +436,10 @@ class ChangeLog(Base):
 AUDITED_TABLES: tuple[str, ...] = tuple(
     sorted(cls.__tablename__ for cls in AuditedEntity.__subclasses__())
 )
-APPEND_ONLY_TABLES: tuple[str, ...] = ("change_log", "event", "import_lauf", "mengen_buchung")
+APPEND_ONLY_TABLES: tuple[str, ...] = (
+    "change_log",
+    "event",
+    "import_lauf",
+    "mengen_buchung",
+    "material_verbrauch",
+)
