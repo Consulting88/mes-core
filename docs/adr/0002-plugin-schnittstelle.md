@@ -55,6 +55,18 @@ der Plugin-API: `rechte_vergeben` (Rechte der App-Rolle, z. B. nur `SELECT`/`INS
 append-only) und `aenderungslog` (Trigger auf den Änderungslog). Plugin-Tabellen tragen das
 Plugin im Namen, Core-Tabellen ändern sie nicht.
 
+**Signaturpflicht.** Verlangt ein Plugin für einen Schreibvorgang eine elektronische Signatur,
+wirft es in `before_write` `SignaturErforderlich(bedeutung, hinweis)`; die API antwortet mit
+HTTP 428 und nennt die Bedeutung im Problem-JSON (`signatur`). Das Frontend zeigt dann einen
+Dialog, lässt den Benutzer sich im Keycloak-Popup erneut anmelden (`prompt=login`,
+`max_age=0`, eigener `UserManager` im Speicher) und wiederholt die Anfrage mit den Headern
+`X-MES-Signatur` (Access-Token der neuen Anmeldung), `X-MES-Signatur-Bedeutung` und
+`X-MES-Signatur-Kommentar`. Der Core prüft das Token und dass die Anmeldung höchstens
+`MES_SIGNATUR_MAX_ALTER_S` (Standard 120 s) zurückliegt, und reicht die Signatur als
+`ctx.signatur` an die Schreib-Hooks. Der Unterzeichner darf ein anderer Benutzer sein
+(Vier-Augen-Prinzip); was gilt und wie die Signatur gespeichert wird, entscheidet das Plugin.
+Beispiel: `app.plugins.beispiele.signatur_freigabe` (Rezeptur-Freigabe, in der CI aktiv).
+
 **Rechte.** Plugin-Routen prüfen vorhandene Permissions über `berechtigung(...)`; eigene Rollen oder
 Permissions definieren Plugins nicht.
 
@@ -72,7 +84,7 @@ Schwelle braucht einen Kommentar (`before_write`), es zählt die geprüften Buch
 - Sandbox oder Isolation: Plugins laufen im Backend-Prozess und gelten als vertrauenswürdig.
 - Hot-Reload, Installation zur Laufzeit, Marketplace oder Signaturprüfung von Paketen.
 - Frontend-Erweiterungen durch Plugins (eigene Seiten oder Felder).
-- E-Signatur, eBR und Review by Exception gehören zum Compliance-Modul.
+- Speicherung und Regeln der E-Signatur, eBR und Review by Exception gehören zum Compliance-Modul.
 
 ## Konsequenzen
 

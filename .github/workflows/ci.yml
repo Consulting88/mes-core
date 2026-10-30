@@ -131,6 +131,8 @@ jobs:
           # SAP-Mock an: die E2E prüft, dass erneut gesendete Rückmeldungen zugestellt werden.
           sed -e "s/bitte-aendern/ci-$(openssl rand -hex 8)/" \
             -e"s/^MES_ERP_ADAPTER=keiner$/MES_ERP_ADAPTER=mock/" .env.example > .env
+          # Zusätzlich das Beispiel-Plugin Signaturpflicht: die E2E unterschreibt die Freigabe.
+          echo 'MES_PLUGINS=["app.plugins.beispiele.pflichtkommentar:erstellen","app.plugins.beispiele.signatur_freigabe:erstellen"]' >> .env
           demo_password="$(grep '^DEMO_PASSWORD=' .env | cut -d= -f2-)"
           echo "::add-mask::${demo_password}"
           echo "E2E_DEMO_PASSWORD=${demo_password}" >> "$GITHUB_ENV"

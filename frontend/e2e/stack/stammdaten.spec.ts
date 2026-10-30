@@ -5,7 +5,7 @@
 
 import { expect, test } from "@playwright/test";
 
-import { login } from "./helpers";
+import { login, password } from "./helpers";
 
 test("Planer legt Material und Rezeptur an, Qualität gibt sie frei", async ({ browser }) => {
   const nummer = `E2E-${Date.now()}`;
@@ -53,8 +53,23 @@ test("Planer legt Material und Rezeptur an, Qualität gibt sie frei", async ({ b
   await expect(qs.getByLabel("Bezeichnung Schritt 1")).toHaveValue("Mischen");
   await qs.getByRole("button", { name: "Freigeben" }).click();
 
+  // Mit dem Beispiel-Plugin signatur_freigabe (in der CI aktiv): elektronisch unterschreiben,
+  // die erneute Anmeldung läuft im Keycloak-Popup.
+  const signatur = qs.getByRole("dialog", { name: /Elektronische Signatur: Freigabe/ });
+  const schreibgeschuetzt = qs.getByText(/schreibgeschützt/);
+  await expect(signatur.or(schreibgeschuetzt)).toBeVisible();
+  if (await signatur.isVisible()) {
+    await signatur.getByRole("textbox").fill("E2E: Rezeptur geprüft");
+    const popupKommt = qs.waitForEvent("popup");
+    await signatur.getByRole("button", { name: "Mit Anmeldung unterschreiben" }).click();
+    const popup = await popupKommt;
+    // Keycloak fragt bei laufender Sitzung nur das Passwort ab (Benutzer vorgegeben).
+    await popup.locator("#password").fill(password);
+    await popup.locator("#kc-login").click();
+    await expect(signatur).toHaveCount(0);
+  }
+  await expect(schreibgeschuetzt).toBeVisible();
   await expect(qs.getByText("Freigegeben").first()).toBeVisible();
-  await expect(qs.getByText(/schreibgeschützt/)).toBeVisible();
   await expect(qs.getByLabel("Bezeichnung Schritt 1")).toBeDisabled();
   await qsContext.close();
 
