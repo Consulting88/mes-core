@@ -9,7 +9,7 @@
 # Ein anderes docker-Programm über DOCKER=…, z. B. unter Windows ohne docker im PATH.
 set -e
 cd "$(dirname "$0")"
-docker() { "${DOCKER:-docker}" "$@"; }
+docker() { command "${DOCKER:-docker}" "$@"; }
 
 case "${1:-}" in
   "") ;;
