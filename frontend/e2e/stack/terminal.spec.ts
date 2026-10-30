@@ -10,7 +10,7 @@ import { login } from "./helpers";
 
 test("Werker arbeitet einen Auftrag an Mischlinie 1 ab", async ({ browser }) => {
   // Die Simulator-Waage steht pro Zyklus (50 s) nur 15 s still auf 50 kg.
-  test.setTimeout(150_000);
+  test.setTimeout(300_000);
   // Eigener Auftrag je Lauf: Demodaten bleiben unberührt, Wiederholungen kollidieren nicht.
   const erpNr = `E2E-T${Date.now()}`;
 
@@ -59,13 +59,17 @@ ${erpNr};100-4711;600;kg;02.11.2026 06:00;werk1/mischerei/linie1
   // --- Einwiegen: Istwert von der (simulierten) Waage übernehmen, nicht abtippen
   await werker.getByRole("button", { name: /Paprika einwiegen/ }).click();
   const live = werker.getByTestId("live-Gewicht");
-  await expect(live).toHaveText("50 kg", { timeout: 70_000 });
-  await werker.getByRole("button", { name: "Von Waage übernehmen" }).click();
-  await expect(werker.getByLabel("Gewicht", { exact: true })).toHaveValue("50");
-  await werker.getByRole("button", { name: /Quittieren/ }).click();
-  await expect(
-    werker.getByText(/Von werk1\/mischerei\/linie1\/waage1\/gewicht übernommen/),
-  ).toBeVisible();
+  // Die simulierte Waage hält 50 kg nur 15 s. Wird sie vor dem Quittieren geleert, lehnt der
+  // Server ab und der Werker übernimmt beim nächsten Füllen neu.
+  await expect(async () => {
+    await expect(live).toHaveText("50 kg", { timeout: 70_000 });
+    await werker.getByRole("button", { name: "Von Waage übernehmen" }).click({ timeout: 5_000 });
+    await expect(werker.getByLabel("Gewicht", { exact: true })).toHaveValue("50");
+    await werker.getByRole("button", { name: /Quittieren/ }).click();
+    await expect(
+      werker.getByText(/Von werk1\/mischerei\/linie1\/waage1\/gewicht übernommen/),
+    ).toBeVisible();
+  }).toPass({ timeout: 150_000 });
 
   // --- Pflichtschritte quittieren: Mischen mit Abweichung, Abfüllen ohne Parameter
   await werker.getByRole("button", { name: /Mischen/ }).click();

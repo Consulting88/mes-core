@@ -311,6 +311,34 @@ describe("Waagenübernahme", () => {
     );
   });
 
+  it("bietet die Übernahme erneut an, wenn der Server den Messwert ablehnt", async () => {
+    linieMerken();
+    basis([auftrag], mitWaage);
+    waage("good");
+    server.use(
+      http.post("*/api/v1/auftraege/:id/schritte/1/quittieren", () =>
+        HttpResponse.json(
+          {
+            title: "Messwert passt nicht",
+            status: 422,
+            detail: "Gewicht: Istwert 50.02 weicht vom Messwert 0.0 ab",
+            errors: [{ feld: "uebernommen", meldung: "weicht ab" }],
+          },
+          { status: 422 },
+        ),
+      ),
+    );
+    renderWith(<TerminalPage />, { role: "werker" });
+
+    const live = await screen.findByTestId("live-Gewicht");
+    await waitFor(() => expect(live).toHaveTextContent("50,02 kg"));
+    fireEvent.click(await screen.findByRole("button", { name: "Von Waage übernehmen" }));
+    fireEvent.click(screen.getByRole("button", { name: /Quittieren/ }));
+
+    expect(await screen.findByText(/weicht vom Messwert/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Von Waage übernehmen" })).toBeEnabled();
+  });
+
   it("sperrt die Übernahme, solange die Waage in Bewegung ist", async () => {
     linieMerken();
     basis([auftrag], mitWaage);

@@ -5,7 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { useApi } from "../api/client";
+import { ApiError, useApi } from "../api/client";
 import { normalizeDecimal } from "../api/forms";
 import type {
   Ausfuehrung,
@@ -347,6 +347,12 @@ function SchrittPanel({
         uebernommen: [...uebernommen],
       }),
     onSuccess: onQuittiert,
+    // Passt der übernommene Wert nicht mehr zur Waage, neu übernehmen lassen.
+    onError: (error) => {
+      if (error instanceof ApiError && error.errors.some((e) => e.feld === "uebernommen")) {
+        setUebernommen(new Set());
+      }
+    },
   });
 
   return (
