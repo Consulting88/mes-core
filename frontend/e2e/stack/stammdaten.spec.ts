@@ -57,4 +57,33 @@ test("Planer legt Material und Rezeptur an, Qualität gibt sie frei", async ({ b
   await expect(qs.getByText(/schreibgeschützt/)).toBeVisible();
   await expect(qs.getByLabel("Bezeichnung Schritt 1")).toBeDisabled();
   await qsContext.close();
+
+  // --- Planer: Auftrag per CSV importieren (Vorschau → übernehmen) und freigeben
+  const erpNr = `${nummer}-A1`;
+  const importContext = await browser.newContext();
+  const auftraege = await importContext.newPage();
+  await login(auftraege, "demo-planer", "/auftraege");
+  await auftraege.getByRole("button", { name: "CSV importieren" }).click();
+  const dialog = auftraege.getByRole("dialog", { name: "CSV importieren" });
+  await dialog.getByLabel("CSV-Datei").setInputFiles({
+    name: "auftraege.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from(
+      `Auftrag;Material;Menge;Einheit;Termin
+${erpNr};${nummer};1.200,5;kg;02.11.2026 06:00
+`,
+      "utf-8",
+    ),
+  });
+  await expect(dialog.getByText("Vorschau:")).toBeVisible();
+  await expect(dialog.getByText("Rezeptur Version 1")).toBeVisible();
+  await dialog.getByRole("button", { name: "1 Aufträge übernehmen" }).click();
+  await expect(dialog.getByText("Ergebnis:")).toBeVisible();
+  await dialog.getByRole("button", { name: "Schließen" }).last().click();
+
+  const zeile = auftraege.getByRole("row").filter({ hasText: erpNr });
+  await expect(zeile).toContainText("1.200,5 kg");
+  await zeile.getByRole("button", { name: "Freigeben" }).click();
+  await expect(zeile).toContainText("Freigegeben");
+  await importContext.close();
 });

@@ -51,22 +51,36 @@ describe("App", () => {
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Stammdaten");
   });
 
-  it("leitet einen Planer auf die Stammdaten", () => {
+  it("leitet einen Planer auf die Aufträge", () => {
     server.use(
-      http.get("*/api/v1/materialien", () =>
+      http.get("*/api/v1/auftraege", () =>
         HttpResponse.json({ items: [], total: 0, limit: 25, offset: 0 }),
       ),
+      http.get("*/api/v1/auftraege/erp", () =>
+        HttpResponse.json({ adapter: "keiner", name: null, automatischer_abruf_s: null }),
+      ),
+      http.get("*/api/v1/auftraege/importe", () => HttpResponse.json([])),
     );
     renderAt("/", "planer");
 
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Stammdaten");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Aufträge");
     expect(within(nav()).queryByText("Werkerterminal")).not.toBeInTheDocument();
+  });
+
+  it("zeigt der Planung die Aufträge", () => {
+    renderAt("/dashboard", "planer");
+    expect(within(nav()).getByText("Aufträge")).toBeInTheDocument();
+  });
+
+  it("blendet Aufträge für die Qualität aus", () => {
+    renderAt("/dashboard", "qualitaet");
+    expect(within(nav()).queryByText("Aufträge")).not.toBeInTheDocument();
   });
 
   it("zeigt einem Admin alle Bereiche", () => {
     renderAt("/dashboard", "admin");
 
-    for (const label of ["Werkerterminal", "Stammdaten", "OEE-Dashboard"]) {
+    for (const label of ["Werkerterminal", "Aufträge", "Stammdaten", "OEE-Dashboard"]) {
       expect(within(nav()).getByText(label)).toBeInTheDocument();
     }
   });
