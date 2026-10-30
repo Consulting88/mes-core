@@ -27,6 +27,7 @@ from app.db.base import AuditedEntity, Base, check_array_subset, check_in
 from app.domain.enums import (
     ChangeAction,
     EquipmentType,
+    ImportQuelle,
     JobOrderStatus,
     LotStatus,
     MaterialRole,
@@ -253,6 +254,25 @@ class TagValue(Base):
     qualitaet: Mapped[str] = mapped_column(String(16))
 
 
+class ImportLauf(Base):
+    """Protokoll eines Auftragsimports. Append-only (DB-Trigger + Rechte)."""
+
+    __tablename__ = "import_lauf"
+    __table_args__ = (check_in("quelle", ImportQuelle),)
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        primary_key=True, default=uuid.uuid4, server_default=func.gen_random_uuid()
+    )
+    zeitpunkt: Mapped[datetime] = mapped_column(server_default=func.now(), index=True)
+    quelle: Mapped[str] = mapped_column(String(8))
+    benutzer: Mapped[str] = mapped_column(String(255))
+    dateiname: Mapped[str | None] = mapped_column(String(255))
+    zaehler: Mapped[dict[str, Any]]
+    """Anzahl je Ergebnis (angelegt, aktualisiert, …)."""
+    meldungen: Mapped[list[dict[str, Any]]] = mapped_column(JSONB)
+    """Alle Zeilen außer „angelegt“/„unverändert“: zeile, erp_nr, ergebnis, meldung."""
+
+
 class ChangeLog(Base):
     """Append-only Änderungslog, befüllt ausschließlich per DB-Trigger."""
 
@@ -277,4 +297,4 @@ class ChangeLog(Base):
 AUDITED_TABLES: tuple[str, ...] = tuple(
     sorted(cls.__tablename__ for cls in AuditedEntity.__subclasses__())
 )
-APPEND_ONLY_TABLES: tuple[str, ...] = ("change_log", "event")
+APPEND_ONLY_TABLES: tuple[str, ...] = ("change_log", "event", "import_lauf")

@@ -18,6 +18,7 @@ class Permission(StrEnum):
     STAMMDATEN_PFLEGEN = "stammdaten.pflegen"
     REZEPTUR_FREIGEBEN = "rezeptur.freigeben"
     AUFTRAG_PLANEN = "auftrag.planen"
+    AUFTRAG_IMPORTIEREN = "auftrag.importieren"
     AUFTRAG_AUSFUEHREN = "auftrag.ausfuehren"
     CHARGE_STATUS_SETZEN = "charge.status_setzen"
     BENUTZER_VERWALTEN = "benutzer.verwalten"
@@ -26,13 +27,20 @@ class Permission(StrEnum):
 ROLE_PERMISSIONS: Mapping[Role, frozenset[Permission]] = {
     Role.ADMIN: frozenset(Permission),
     Role.PLANER: frozenset(
-        {Permission.LESEN, Permission.STAMMDATEN_PFLEGEN, Permission.AUFTRAG_PLANEN}
+        {
+            Permission.LESEN,
+            Permission.STAMMDATEN_PFLEGEN,
+            Permission.AUFTRAG_PLANEN,
+            Permission.AUFTRAG_IMPORTIEREN,
+        }
     ),
     Role.WERKER: frozenset({Permission.LESEN, Permission.AUFTRAG_AUSFUEHREN}),
     # Vier-Augen-Prinzip: Freigaben liegen bei der Qualität, nicht bei der Planung.
     Role.QUALITAET: frozenset(
         {Permission.LESEN, Permission.REZEPTUR_FREIGEBEN, Permission.CHARGE_STATUS_SETZEN}
     ),
+    # Absichtlich ohne LESEN: ein entwendetes Middleware-Secret öffnet nur den Import.
+    Role.ERP_IMPORT: frozenset({Permission.AUFTRAG_IMPORTIEREN}),
 }
 
 

@@ -15,9 +15,14 @@ def test_every_role_has_permissions() -> None:
     assert set(ROLE_PERMISSIONS) == set(Role)
 
 
-def test_everyone_can_read() -> None:
+def test_every_human_role_can_read() -> None:
     for role in Role:
-        assert _principal(role).can(Permission.LESEN)
+        if role is not Role.ERP_IMPORT:
+            assert _principal(role).can(Permission.LESEN)
+
+
+def test_erp_middleware_may_only_import() -> None:
+    assert _principal(Role.ERP_IMPORT).permissions == frozenset({Permission.AUFTRAG_IMPORTIEREN})
 
 
 def test_admin_can_everything() -> None:
@@ -34,6 +39,8 @@ def test_admin_can_everything() -> None:
         (Role.QUALITAET, Permission.REZEPTUR_FREIGEBEN, True),
         (Role.QUALITAET, Permission.AUFTRAG_AUSFUEHREN, False),
         (Role.PLANER, Permission.BENUTZER_VERWALTEN, False),
+        (Role.PLANER, Permission.AUFTRAG_IMPORTIEREN, True),
+        (Role.WERKER, Permission.AUFTRAG_IMPORTIEREN, False),
     ],
 )
 def test_matrix(role: Role, permission: Permission, allowed: bool) -> None:

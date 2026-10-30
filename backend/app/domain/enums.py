@@ -45,6 +45,8 @@ class Role(StrEnum):
     PLANER = "planer"
     WERKER = "werker"
     QUALITAET = "qualitaet"
+    ERP_IMPORT = "erp_import"
+    """Technische Rolle für ERP-Middleware (Client-Credentials), darf nur Aufträge importieren."""
 
 
 class TagQuality(StrEnum):
@@ -53,6 +55,20 @@ class TagQuality(StrEnum):
     GOOD = "good"
     UNCERTAIN = "uncertain"
     BAD = "bad"
+
+
+class ImportQuelle(StrEnum):
+    CSV = "csv"
+    REST = "rest"
+    ERP = "erp"
+
+
+class ImportErgebnis(StrEnum):
+    ANGELEGT = "angelegt"
+    AKTUALISIERT = "aktualisiert"
+    UNVERAENDERT = "unveraendert"
+    UEBERSPRUNGEN = "uebersprungen"
+    FEHLER = "fehler"
 
 
 class ChangeAction(StrEnum):
