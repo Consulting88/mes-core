@@ -3,7 +3,7 @@
 """Gemeinsame Bausteine der Anwendungsfälle: Schreib-Transaktion, Versionen, Events."""
 
 import uuid
-from collections.abc import AsyncIterator, Mapping
+from collections.abc import AsyncIterator, Awaitable, Callable, Mapping
 from contextlib import asynccontextmanager
 from datetime import date, datetime
 from decimal import Decimal
@@ -19,6 +19,7 @@ from app.db.base import AuditedEntity
 from app.db.models import Event, Personnel
 from app.db.session import unit_of_work
 from app.domain.permissions import Principal
+from app.plugins.registry import registry_von
 from app.services.errors import ConflictError, InvalidReferenceError, VersionConflictError
 
 Sessionmaker = async_sessionmaker[AsyncSession]
@@ -50,10 +51,20 @@ def _constraint_name(exc: IntegrityError) -> str | None:
 
 @asynccontextmanager
 async def write(sessionmaker: Sessionmaker, principal: Principal) -> AsyncIterator[AsyncSession]:
-    """Unit of Work für Schreibvorgänge; übersetzt DB-Konflikte in Service-Fehler."""
+    """Unit of Work für Schreibvorgänge; übersetzt DB-Konflikte in Service-Fehler.
+
+    Sind Plugins gebunden, laufen ``before_write`` vor dem Commit und ``after_write`` danach.
+    """
+    nach_commit: Callable[[], Awaitable[None]] | None = None
     try:
         async with unit_of_work(sessionmaker, principal.username) as session:
-            yield session
+            registry = registry_von(session)
+            if registry is None:
+                yield session
+            else:
+                vorgang = registry.beobachten(session)
+                yield session
+                nach_commit = await vorgang.vor_commit(principal)
     except IntegrityError as exc:
         name = _constraint_name(exc) or ""
         if name.startswith("fk_"):
@@ -63,6 +74,8 @@ async def write(sessionmaker: Sessionmaker, principal: Principal) -> AsyncIterat
         ) from exc
     except StaleDataError as exc:
         raise VersionConflictError() from exc
+    if nach_commit is not None:
+        await nach_commit()
 
 
 def check_version(entity: AuditedEntity, expected: int) -> None:

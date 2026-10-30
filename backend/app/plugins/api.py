@@ -1,0 +1,47 @@
+# SPDX-FileCopyrightText: 2026 Tedex
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""Öffentliche Plugin-API – das Einzige, was ein Plugin aus dem Core importieren soll.
+
+Ein Plugin erbt von :class:`Plugin` und überschreibt die Hooks, die es braucht:
+
+* ``before_write`` – in der Schreibtransaktion, vor dem Commit; :class:`PluginAbgelehnt`
+  bricht die Transaktion ab (HTTP 422).
+* ``after_write`` – nach dem Commit, höchstens einmal; Fehler werden nur geloggt.
+* ``on_event`` – liest die Event-Tabelle mit eigenem Cursor, mindestens einmal, mit Backoff.
+* ``register_routes`` – eigene Endpunkte unter ``/api/v1/plugins/<name>``.
+"""
+
+from collections.abc import Awaitable, Callable
+
+from app.api.deps import Sessionmaker
+from app.api.security import require
+from app.domain.permissions import Permission, Principal
+from app.plugins.typen import (
+    Aenderung,
+    EventDaten,
+    NachSchreibKontext,
+    Plugin,
+    SchreibKontext,
+)
+from app.services.errors import PluginAbgelehnt
+
+__all__ = [
+    "Aenderung",
+    "EventDaten",
+    "NachSchreibKontext",
+    "Permission",
+    "Plugin",
+    "PluginAbgelehnt",
+    "Principal",
+    "SchreibKontext",
+    "Sessionmaker",
+    "berechtigung",
+]
+
+
+def berechtigung(permission: Permission) -> Callable[..., Awaitable[Principal]]:
+    """Dependency für Plugin-Routen: prüft eine Core-Permission, liefert den Benutzer.
+
+    Beispiel: ``benutzer: Annotated[Principal, Depends(berechtigung(Permission.LESEN))]``
+    """
+    return require(permission)

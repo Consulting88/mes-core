@@ -45,6 +45,7 @@ from app.integrations.erp import (
     SapMockQuelle,
     SapMockZiel,
 )
+from app.plugins.registry import PluginRegistry
 from app.services import auftraege as auftrag_service
 from app.services import erp_rueckmeldung as rueckmeldung_service
 from app.services.common import Sessionmaker
@@ -117,6 +118,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or Settings()
     logging.basicConfig(level=settings.log_level)
 
+    plugins = PluginRegistry.laden(
+        settings.plugins, entry_points_laden=settings.plugins_entry_points
+    )
     erp_quelle = build_erp_quelle(settings)
     erp_ziel = build_erp_ziel(settings)
     http = httpx.AsyncClient(timeout=5.0)
@@ -131,6 +135,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         engine = create_engine(settings)
         app.state.sessionmaker = create_sessionmaker(engine)
+        plugins.binden(app.state.sessionmaker)
         app.state.probes = {
             "database": database_probe(engine),
             "mqtt": mqtt_probe(settings),
@@ -180,6 +185,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = settings
     app.state.erp_quelle = erp_quelle
     app.state.erp_ziel = erp_ziel
+    app.state.plugins = plugins
     register_error_handlers(app)
     app.include_router(health.router)
     app.include_router(me.router)

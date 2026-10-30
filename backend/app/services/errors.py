@@ -29,3 +29,12 @@ class VersionConflictError(ServiceError):
         super().__init__(
             "Der Datensatz wurde zwischenzeitlich geändert. Bitte neu laden und erneut speichern."
         )
+
+
+class PluginAbgelehnt(ServiceError):
+    """422 – ein Plugin lehnt den Schreibvorgang ab; die Transaktion wird zurückgerollt."""
+
+    def __init__(self, meldung: str, *, feld: str | None = None) -> None:
+        super().__init__(meldung)
+        self.feld = feld
+        self.plugin: str | None = None

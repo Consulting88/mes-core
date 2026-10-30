@@ -130,6 +130,13 @@ class Settings(DatabaseSettings):
     erp_mock_fehlerquote: float = Field(0.0, ge=0.0, le=1.0)
     """SAP-Mock: Anteil simulierter Ausfälle."""
 
+    plugins: list[str] = Field(default_factory=list)
+    """Zu ladende Plugins als ``modul:objekt``; als Umgebungsvariable JSON-Liste."""
+    plugins_entry_points: bool = True
+    """Zusätzlich alle installierten Plugins der Entry-Point-Gruppe ``mes_core.plugins``."""
+    plugin_event_intervall_s: float = 1.0
+    """Wie oft ``on_event``-Plugins nach neuen Events sehen."""
+
     @field_validator("zeitzone")
     @classmethod
     def _zeitzone_bekannt(cls, wert: str) -> str:

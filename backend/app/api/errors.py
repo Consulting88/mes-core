@@ -28,6 +28,7 @@ from app.services.errors import (
     ConflictError,
     InvalidReferenceError,
     NotFoundError,
+    PluginAbgelehnt,
     VersionConflictError,
 )
 from app.services.maschinendaten import UngueltigerZeitraumError
@@ -121,6 +122,13 @@ def _to_problem(exc: Exception) -> ProblemError:
                 "Abweichung begründen",
                 str(exc),
                 errors=[FieldError(feld="kommentar", meldung=str(exc))],
+            )
+        case PluginAbgelehnt():
+            return ProblemError(
+                status.HTTP_422_UNPROCESSABLE_CONTENT,
+                f"Abgelehnt von Plugin {exc.plugin}" if exc.plugin else "Abgelehnt",
+                str(exc),
+                errors=[FieldError(feld=exc.feld, meldung=str(exc))] if exc.feld else None,
             )
         case UebernahmeError():
             return ProblemError(

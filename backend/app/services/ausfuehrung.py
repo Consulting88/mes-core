@@ -477,7 +477,12 @@ async def buchen(
             session,
             principal,
             "menge.gebucht",
-            {"erp_nr": auftrag.erp_nr, "menge": menge, "ausschuss": ausschuss},
+            {
+                "erp_nr": auftrag.erp_nr,
+                "menge": menge,
+                "ausschuss": ausschuss,
+                "kommentar": kommentar.strip(),
+            },
             job_order_id=auftrag.id,
             equipment_id=auftrag.equipment_id,
         )
