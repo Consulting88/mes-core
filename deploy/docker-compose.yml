@@ -30,7 +30,7 @@ services:
       retries: 20
 
   mqtt:
-    image: eclipse-mosquitto:2.0.20
+    image: eclipse-mosquitto:2.0.22
     restart: unless-stopped
     entrypoint: ["sh", "/start.sh"]
     environment:
