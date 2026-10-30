@@ -1,0 +1,49 @@
+# SPDX-FileCopyrightText: 2026 Tedex
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# Demo-Mapping ohne Hardware: Simulator-Werte für die Demodaten (backend/scripts/demo_daten.py).
+# Für echte Maschinen eine eigene config.yaml einbinden (Beispiel: config.yaml).
+
+edge_id: edge-demo
+uns_root: werk1
+heartbeat_interval_s: 10
+
+drivers:
+  - id: sim
+    type: simulator
+
+tags:
+  # Mischlinie 1 – Mischer
+  - name: temperatur
+    driver: sim
+    address: sinus?min=21&max=27&periode_s=300
+    equipment: werk1/mischerei/linie1/mischer1
+    unit: °C
+    interval_ms: 2000
+    deadband: 0.1
+  - name: drehzahl
+    driver: sim
+    address: sinus?min=40&max=44&periode_s=90
+    equipment: werk1/mischerei/linie1/mischer1
+    unit: U/min
+    interval_ms: 1000
+    deadband: 0.2
+  - name: laeuft
+    driver: sim
+    address: wechsel?periode_s=600
+    equipment: werk1/mischerei/linie1/mischer1
+    interval_ms: 1000
+  # Mischlinie 1 – Waage (füllt auf 50 kg, steht 15 s still, wird geleert)
+  - name: gewicht
+    driver: sim
+    address: waage?ziel=50&dauer_s=20&halten_s=15
+    equipment: werk1/mischerei/linie1/waage1
+    unit: kg
+    interval_ms: 500
+  # Montagelinie A – Stückzähler
+  - name: stueckzahl
+    driver: sim
+    address: zaehler?rate=0.2
+    equipment: werk1/montage/linie-a
+    unit: Stk
+    interval_ms: 1000

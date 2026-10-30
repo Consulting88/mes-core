@@ -145,6 +145,10 @@ jobs:
           curl -fsS http://localhost:8080/config.json | grep -q '"oidcAuthority":"http://localhost:8081/realms/mes"'
           curl -fsS http://localhost:8081/realms/mes/.well-known/openid-configuration > /dev/null
           test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8000/api/v1/me)" = 401
+      - name: Edge sendet Simulator-Werte über MQTT
+        run: |
+          docker compose exec -T mqtt mosquitto_sub -t 'werk1/mischerei/linie1/waage1/gewicht'             -C 1 -W 20 | jq -e '.einheit == "kg" and (.qualitaet | IN("good", "uncertain"))'
+          docker compose exec -T mqtt mosquitto_sub -t 'werk1/edge/edge-demo/status' -C 1 -W 20             | jq -e '.status == "online"'
       - name: ERP-Middleware (Client-Credentials) darf importieren, aber nicht lesen
         run: |
           secret="$(grep '^MES_ERP_CLIENT_SECRET=' .env | cut -d= -f2-)"

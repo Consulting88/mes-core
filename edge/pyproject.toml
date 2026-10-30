@@ -9,8 +9,11 @@ license = "AGPL-3.0-or-later"
 requires-python = ">=3.12,<3.13"
 dependencies = [
   "aiomqtt>=2.3",
+  "asyncua>=1.1",
   "pydantic>=2.9",
   "pydantic-settings>=2.6",
+  "pymodbus>=3.8",
+  "pyserial-asyncio-fast>=0.14",
   "pyyaml>=6.0",
 ]
 
@@ -42,6 +45,11 @@ ignore = ["RUF001", "RUF002", "RUF003"]
 strict = true
 python_version = "3.12"
 plugins = ["pydantic.mypy"]
+
+[[tool.mypy.overrides]]
+# Der pymodbus-Testserver ist nicht typisiert.
+module = "tests.test_protokolle"
+disallow_untyped_calls = false
 
 [tool.pydantic-mypy]
 init_forbid_extra = true

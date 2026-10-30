@@ -148,8 +148,13 @@ services:
       MES_EDGE_MQTT_HOST: mqtt
       MES_EDGE_MQTT_PORT: "1883"
       MES_EDGE_LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      MES_EDGE_BUFFER_FILE: /data/puffer.sqlite
     volumes:
-      - ../edge/config.yaml:/srv/config.yaml:ro
+      # Tag-Mapping: Standard sind Simulator-Werte für die Demodaten; für echte Maschinen
+      # MES_EDGE_CONFIG_PATH auf die eigene config.yaml setzen (Beispiel: edge/config.yaml).
+      - ${MES_EDGE_CONFIG_PATH:-../edge/config.demo.yaml}:/srv/config.yaml:ro
+      # Puffer bei Broker-Ausfall – überlebt Neustarts des Containers.
+      - edge-data:/data
     depends_on:
       mqtt:
         condition: service_healthy
@@ -170,3 +175,4 @@ services:
 volumes:
   db-data:
   mqtt-data:
+  edge-data:

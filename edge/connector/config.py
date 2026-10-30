@@ -7,7 +7,14 @@ from pathlib import Path
 from typing import Annotated, Any, Literal
 
 import yaml
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    SecretStr,
+    StringConstraints,
+    model_validator,
+)
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 _SEGMENT = r"[a-z0-9][a-z0-9_-]*"
@@ -16,7 +23,7 @@ Segment = Annotated[str, StringConstraints(pattern=rf"^{_SEGMENT}$")]
 UnsPath = Annotated[str, StringConstraints(pattern=rf"^{_SEGMENT}(/{_SEGMENT})*$")]
 """Pfad im Unified Namespace: werk/bereich/linie/maschine."""
 
-DriverType = Literal["opcua", "modbus", "serial", "mqtt", "mettler_sics", "sartorius_sbi"]
+DriverType = Literal["opcua", "modbus", "serial", "mettler_sics", "sartorius_sbi", "simulator"]
 
 
 class DriverConfig(BaseModel):
@@ -36,6 +43,10 @@ class TagConfig(BaseModel):
     equipment: UnsPath
     unit: str | None = None
     interval_ms: int = Field(default=1000, ge=50)
+    deadband: float | None = Field(default=None, ge=0)
+    """Nur senden, wenn sich der Wert um mehr als ``deadband`` ändert (oder die Qualität)."""
+    max_interval_s: float = Field(default=60.0, gt=0)
+    """Spätestens nach dieser Zeit wird auch ein unveränderter Wert erneut gesendet."""
 
     @property
     def topic(self) -> str:
@@ -75,7 +86,14 @@ class EdgeSettings(BaseSettings):
     config_file: Path = Path("config.yaml")
     mqtt_host: str = "localhost"
     mqtt_port: int = 1883
+    mqtt_username: str | None = None
+    mqtt_password: SecretStr | None = None
     reconnect_delay_s: float = 5.0
+    buffer_file: Path = Field(
+        default_factory=lambda: Path(tempfile.gettempdir()) / "mes-edge-puffer.sqlite"
+    )
+    buffer_max: int = Field(default=100_000, gt=0)
+    """Maximal gepufferte Werte bei Broker-Ausfall; darüber fallen die ältesten weg."""
     health_file: Path = Field(
         default_factory=lambda: Path(tempfile.gettempdir()) / "mes-edge-heartbeat"
     )
