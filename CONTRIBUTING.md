@@ -4,8 +4,13 @@ Danke für dein Interesse an MES Core!
 
 ## Contributor License Agreement (CLA)
 
-> **Hinweis:** Beiträge von außen setzen eine unterschriebene CLA voraus.
-> Die CLA wird derzeit vorbereitet – bis dahin nehmen wir **keine externen Pull Requests** an.
+Beiträge von außen setzen die Zustimmung zur [CLA](CLA.md) voraus. Sie räumt Tedex die
+Rechte ein, Beiträge neben der AGPL auch unter anderen Lizenzen zu verbreiten (Open Core).
+Beim ersten Pull Request fragt der CLA-Assistent danach. Zugestimmt wird mit dem Kommentar
+`Ich habe die CLA gelesen und stimme ihr zu.`, mit `recheck` prüft er erneut.
+
+> **Hinweis:** Die CLA ist ein Entwurf und noch nicht juristisch geprüft. Bis dahin nehmen
+> wir **keine externen Pull Requests** an.
 
 ## Werkzeuge
 

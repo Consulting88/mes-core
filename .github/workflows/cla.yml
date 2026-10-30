@@ -1,0 +1,45 @@
+# SPDX-FileCopyrightText: 2026 Tedex
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# CLA-Prüfung für Pull Requests (CLA.md). Unterschriften liegen als JSON auf dem eigenen
+# Branch cla-signatures, nicht auf main. Kein Checkout: pull_request_target führt keinen
+# Code aus dem Pull Request aus.
+
+name: CLA
+
+on:
+  issue_comment:
+    types: [created]
+  pull_request_target:
+    types: [opened, closed, synchronize]
+
+permissions:
+  actions: write
+  contents: write
+  pull-requests: write
+  statuses: write
+
+jobs:
+  cla:
+    name: CLA unterschrieben
+    runs-on: ubuntu-latest
+    if: >-
+      github.event_name == 'pull_request_target' ||
+      github.event.comment.body == 'recheck' ||
+      github.event.comment.body == 'Ich habe die CLA gelesen und stimme ihr zu.'
+    steps:
+      - uses: contributor-assistant/github-action@v2.6.1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          path-to-document: https://github.com/${{ github.repository }}/blob/main/CLA.md
+          path-to-signatures: signatures/cla.json
+          branch: cla-signatures
+          allowlist: Consulting88,dependabot[bot],github-actions[bot]
+          custom-pr-sign-comment: Ich habe die CLA gelesen und stimme ihr zu.
+          custom-notsigned-prcomment: >-
+            Danke für deinen Beitrag! Bevor wir ihn übernehmen können, brauchen wir deine
+            Zustimmung zur [CLA](https://github.com/${{ github.repository }}/blob/main/CLA.md).
+            Schreib dazu bitte genau diesen Satz als Kommentar:
+          custom-allsigned-prcomment: Alle Beitragenden haben der CLA zugestimmt. Danke!
+          lock-pullrequest-aftermerge: false
