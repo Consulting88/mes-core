@@ -5,6 +5,8 @@
 Start: ``uvicorn app.main:create_app --factory``
 """
 
+import asyncio
+import contextlib
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -13,19 +15,55 @@ import httpx
 from fastapi import FastAPI
 
 from app import __version__
-from app.api import equipment, health, materialien, me, personal, rezepturen
+from app.api import auftraege, equipment, health, materialien, me, personal, rezepturen
 from app.api.errors import register_error_handlers
 from app.api.security import configure_oauth2_urls
 from app.auth.oidc import JwksCache, TokenVerifier
 from app.config import Settings
 from app.db.session import create_engine, create_sessionmaker, database_probe
+from app.domain.enums import Role
+from app.domain.permissions import Principal
 from app.events.mqtt import mqtt_probe
+from app.integrations.erp import BEISPIEL_DATEI, AuftragsQuelle, SapMockQuelle
+from app.services import auftraege as auftrag_service
+from app.services.common import Sessionmaker
+
+logger = logging.getLogger(__name__)
+
+ERP_ABRUF = Principal(
+    subject="system:erp-abruf",
+    username="erp-abruf",
+    name="Automatischer ERP-Abruf",
+    roles=frozenset({Role.ERP_IMPORT}),
+)
+
+
+def build_erp_quelle(settings: Settings) -> AuftragsQuelle | None:
+    if settings.erp_adapter == "mock":
+        return SapMockQuelle(
+            settings.erp_mock_datei or BEISPIEL_DATEI, settings.erp_arbeitsplatz_linie
+        )
+    return None
+
+
+async def erp_abruf_schleife(
+    sessionmaker: Sessionmaker, quelle: AuftragsQuelle, intervall_s: float
+) -> None:
+    """Ruft offene Aufträge periodisch ab; Fehler werden geloggt, die Schleife läuft weiter."""
+    while True:
+        await asyncio.sleep(intervall_s)
+        try:
+            bericht = await auftrag_service.abrufen(sessionmaker, ERP_ABRUF, quelle)
+            logger.info("ERP-Abruf (%s): %s", quelle.name, bericht.zaehler)
+        except Exception:
+            logger.exception("ERP-Abruf (%s) fehlgeschlagen", quelle.name)
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or Settings()
     logging.basicConfig(level=settings.log_level)
 
+    erp_quelle = build_erp_quelle(settings)
     http = httpx.AsyncClient(timeout=5.0)
     token_verifier = TokenVerifier(
         JwksCache(settings.jwks_url, http, ttl_s=settings.jwks_cache_ttl_s),
@@ -42,9 +80,20 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "database": database_probe(engine),
             "mqtt": mqtt_probe(settings),
         }
+        abruf = None
+        if erp_quelle is not None and settings.erp_abruf_intervall_s:
+            abruf = asyncio.create_task(
+                erp_abruf_schleife(
+                    app.state.sessionmaker, erp_quelle, settings.erp_abruf_intervall_s
+                )
+            )
         try:
             yield
         finally:
+            if abruf is not None:
+                abruf.cancel()
+                with contextlib.suppress(asyncio.CancelledError):
+                    await abruf
             await engine.dispose()
             await http.aclose()
 
@@ -60,9 +109,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         },
     )
     app.state.token_verifier = token_verifier
+    app.state.settings = settings
+    app.state.erp_quelle = erp_quelle
     register_error_handlers(app)
     app.include_router(health.router)
     app.include_router(me.router)
-    for stammdaten in (materialien, equipment, rezepturen, personal):
-        app.include_router(stammdaten.router)
+    for modul in (materialien, equipment, rezepturen, personal, auftraege):
+        app.include_router(modul.router)
     return app

@@ -78,6 +78,31 @@ def _jsonable(value: Any) -> Any:
     return value
 
 
+async def resolve_user_id(session: AsyncSession, principal: Principal) -> uuid.UUID | None:
+    """Personal-ID des Benutzers (``None`` für technische Konten ohne Personalsatz)."""
+    return await session.scalar(
+        select(Personnel.id).where(Personnel.keycloak_sub == principal.subject)
+    )
+
+
+def make_event(
+    principal: Principal,
+    typ: str,
+    payload: Mapping[str, Any],
+    *,
+    user_id: uuid.UUID | None,
+    equipment_id: uuid.UUID | None = None,
+    job_order_id: uuid.UUID | None = None,
+) -> Event:
+    return Event(
+        typ=typ,
+        equipment_id=equipment_id,
+        job_order_id=job_order_id,
+        user_id=user_id,
+        payload={"benutzer": principal.username, **_jsonable(payload)},
+    )
+
+
 async def record_event(
     session: AsyncSession,
     principal: Principal,
@@ -85,16 +110,16 @@ async def record_event(
     payload: Mapping[str, Any],
     *,
     equipment_id: uuid.UUID | None = None,
+    job_order_id: uuid.UUID | None = None,
 ) -> None:
     """Domain-Event in derselben Transaktion (Transactional Outbox)."""
-    personnel_id = await session.scalar(
-        select(Personnel.id).where(Personnel.keycloak_sub == principal.subject)
-    )
     session.add(
-        Event(
-            typ=typ,
+        make_event(
+            principal,
+            typ,
+            payload,
+            user_id=await resolve_user_id(session, principal),
             equipment_id=equipment_id,
-            user_id=personnel_id,
-            payload={"benutzer": principal.username, **_jsonable(payload)},
+            job_order_id=job_order_id,
         )
     )

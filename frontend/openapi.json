@@ -2110,10 +2110,1114 @@
           }
         }
       }
+    },
+    "/api/v1/auftraege/import": {
+      "post": {
+        "tags": [
+          "aufträge"
+        ],
+        "summary": "Aufträge importieren (JSON, z. B. aus ERP-Middleware)",
+        "description": "Ergebnis je Zeile; vorhandene Aufträge werden aktualisiert, nicht dupliziert.",
+        "operationId": "import_json_api_v1_auftraege_import_post",
+        "security": [
+          {
+            "keycloak": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "probelauf",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Nur prüfen und Ergebnis je Zeile zeigen, nichts speichern",
+              "default": false,
+              "title": "Probelauf"
+            },
+            "description": "Nur prüfen und Ergebnis je Zeile zeigen, nichts speichern"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportAnfrage"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportBerichtOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Konflikt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Zwischenzeitlich geändert",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ungültig",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "If-Match fehlt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Datei bzw. Liste zu groß"
+          }
+        }
+      }
+    },
+    "/api/v1/auftraege/import/csv": {
+      "post": {
+        "tags": [
+          "aufträge"
+        ],
+        "summary": "Aufträge aus CSV importieren",
+        "description": "Semikolon, Dezimalkomma, Datum TT.MM.JJJJ [HH:MM], UTF-8 oder Windows-1252. Spalten standardmäßig: Auftrag;Material;Menge;Einheit;Termin;Linie.",
+        "operationId": "import_csv_api_v1_auftraege_import_csv_post",
+        "security": [
+          {
+            "keycloak": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "probelauf",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Nur prüfen und Ergebnis je Zeile zeigen, nichts speichern",
+              "default": false,
+              "title": "Probelauf"
+            },
+            "description": "Nur prüfen und Ergebnis je Zeile zeigen, nichts speichern"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_import_csv_api_v1_auftraege_import_csv_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportBerichtOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Konflikt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Zwischenzeitlich geändert",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ungültig",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "If-Match fehlt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Datei bzw. Liste zu groß"
+          }
+        }
+      }
+    },
+    "/api/v1/auftraege/erp": {
+      "get": {
+        "tags": [
+          "aufträge"
+        ],
+        "summary": "Konfigurierte ERP-Anbindung",
+        "operationId": "erp_info_api_v1_auftraege_erp_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErpInfo"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "keycloak": []
+          }
+        ]
+      }
+    },
+    "/api/v1/auftraege/abruf": {
+      "post": {
+        "tags": [
+          "aufträge"
+        ],
+        "summary": "Offene Aufträge aus dem ERP abrufen",
+        "operationId": "erp_abruf_api_v1_auftraege_abruf_post",
+        "security": [
+          {
+            "keycloak": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "probelauf",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Nur prüfen und Ergebnis je Zeile zeigen, nichts speichern",
+              "default": false,
+              "title": "Probelauf"
+            },
+            "description": "Nur prüfen und Ergebnis je Zeile zeigen, nichts speichern"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportBerichtOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Konflikt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Zwischenzeitlich geändert",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ungültig",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "If-Match fehlt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Datei bzw. Liste zu groß"
+          }
+        }
+      }
+    },
+    "/api/v1/auftraege/importe": {
+      "get": {
+        "tags": [
+          "aufträge"
+        ],
+        "summary": "Letzte Importläufe",
+        "operationId": "importe_api_v1_auftraege_importe_get",
+        "security": [
+          {
+            "keycloak": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ImportLaufOut"
+                  },
+                  "title": "Response Importe Api V1 Auftraege Importe Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auftraege": {
+      "get": {
+        "tags": [
+          "aufträge"
+        ],
+        "summary": "Aufträge auflisten",
+        "operationId": "list_auftraege_api_v1_auftraege_get",
+        "security": [
+          {
+            "keycloak": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/JobOrderStatus"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "name": "equipment_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Equipment Id"
+            }
+          },
+          {
+            "name": "suche",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "ERP- oder Materialnr.",
+              "title": "Suche"
+            },
+            "description": "ERP- oder Materialnr."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "description": "Max. Anzahl Einträge",
+              "default": 50,
+              "title": "Limit"
+            },
+            "description": "Max. Anzahl Einträge"
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Anzahl übersprungener Einträge",
+              "default": 0,
+              "title": "Offset"
+            },
+            "description": "Anzahl übersprungener Einträge"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_AuftragOut_"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auftraege/{auftrag_id}": {
+      "get": {
+        "tags": [
+          "aufträge"
+        ],
+        "summary": "Auftrag lesen",
+        "operationId": "get_auftrag_api_v1_auftraege__auftrag_id__get",
+        "security": [
+          {
+            "keycloak": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "auftrag_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Auftrag Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuftragOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auftraege/{auftrag_id}/freigeben": {
+      "post": {
+        "tags": [
+          "aufträge"
+        ],
+        "summary": "Für die Fertigung freigeben",
+        "operationId": "freigeben_api_v1_auftraege__auftrag_id__freigeben_post",
+        "security": [
+          {
+            "keycloak": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "auftrag_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Auftrag Id"
+            }
+          },
+          {
+            "name": "if-match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "ETag aus dem letzten Lesen – schützt vor Überschreiben",
+              "title": "If-Match"
+            },
+            "description": "ETag aus dem letzten Lesen – schützt vor Überschreiben"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuftragOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Konflikt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Zwischenzeitlich geändert",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ungültig",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "If-Match fehlt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auftraege/{auftrag_id}/abbrechen": {
+      "post": {
+        "tags": [
+          "aufträge"
+        ],
+        "summary": "Auftrag abbrechen",
+        "operationId": "abbrechen_api_v1_auftraege__auftrag_id__abbrechen_post",
+        "security": [
+          {
+            "keycloak": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "auftrag_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Auftrag Id"
+            }
+          },
+          {
+            "name": "if-match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "ETag aus dem letzten Lesen – schützt vor Überschreiben",
+              "title": "If-Match"
+            },
+            "description": "ETag aus dem letzten Lesen – schützt vor Überschreiben"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuftragOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Konflikt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Zwischenzeitlich geändert",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ungültig",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "If-Match fehlt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "AuftragOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "erp_nr": {
+            "type": "string",
+            "title": "Erp Nr"
+          },
+          "status": {
+            "$ref": "#/components/schemas/JobOrderStatus"
+          },
+          "sollmenge": {
+            "type": "string",
+            "title": "Sollmenge",
+            "description": "Dezimalzahl als String, z. B. \"50.25\" – ohne Rundungsfehler"
+          },
+          "einheit": {
+            "type": "string",
+            "title": "Einheit"
+          },
+          "termin": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Termin"
+          },
+          "material_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Material Id"
+          },
+          "material_nummer": {
+            "type": "string",
+            "title": "Material Nummer"
+          },
+          "material_bezeichnung": {
+            "type": "string",
+            "title": "Material Bezeichnung"
+          },
+          "rezeptur_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Rezeptur Id"
+          },
+          "rezeptur_version_nr": {
+            "type": "integer",
+            "title": "Rezeptur Version Nr"
+          },
+          "equipment_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Equipment Id"
+          },
+          "linie": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Linie",
+            "description": "UNS-Pfad der zugeordneten Linie/Maschine"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version",
+            "description": "Für If-Match bei Freigabe/Abbruch"
+          },
+          "geaendert_am": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Geaendert Am"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "erp_nr",
+          "status",
+          "sollmenge",
+          "einheit",
+          "termin",
+          "material_id",
+          "material_nummer",
+          "material_bezeichnung",
+          "rezeptur_id",
+          "rezeptur_version_nr",
+          "equipment_id",
+          "linie",
+          "version",
+          "geaendert_am"
+        ],
+        "title": "AuftragOut"
+      },
+      "Body_import_csv_api_v1_auftraege_import_csv_post": {
+        "properties": {
+          "datei": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "Datei"
+          }
+        },
+        "type": "object",
+        "required": [
+          "datei"
+        ],
+        "title": "Body_import_csv_api_v1_auftraege_import_csv_post"
+      },
       "EquipmentCreate": {
         "properties": {
           "parent_id": {
@@ -2271,6 +3375,43 @@
         "type": "object",
         "title": "EquipmentUpdate"
       },
+      "ErpInfo": {
+        "properties": {
+          "adapter": {
+            "type": "string",
+            "title": "Adapter"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "automatischer_abruf_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Automatischer Abruf S"
+          }
+        },
+        "type": "object",
+        "required": [
+          "adapter",
+          "name",
+          "automatischer_abruf_s"
+        ],
+        "title": "ErpInfo"
+      },
       "FieldError": {
         "properties": {
           "feld": {
@@ -2330,6 +3471,230 @@
         ],
         "title": "HealthStatus"
       },
+      "ImportAnfrage": {
+        "properties": {
+          "zeilen": {
+            "items": {
+              "$ref": "#/components/schemas/ImportZeile"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Zeilen"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "zeilen"
+        ],
+        "title": "ImportAnfrage"
+      },
+      "ImportBerichtOut": {
+        "properties": {
+          "lauf_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lauf Id",
+            "description": "Leer im Probelauf"
+          },
+          "probelauf": {
+            "type": "boolean",
+            "title": "Probelauf"
+          },
+          "zaehler": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Zaehler"
+          },
+          "zeilen": {
+            "items": {
+              "$ref": "#/components/schemas/ZeilenErgebnisOut"
+            },
+            "type": "array",
+            "title": "Zeilen"
+          }
+        },
+        "type": "object",
+        "required": [
+          "lauf_id",
+          "probelauf",
+          "zaehler",
+          "zeilen"
+        ],
+        "title": "ImportBerichtOut"
+      },
+      "ImportErgebnis": {
+        "type": "string",
+        "enum": [
+          "angelegt",
+          "aktualisiert",
+          "unveraendert",
+          "uebersprungen",
+          "fehler"
+        ],
+        "title": "ImportErgebnis"
+      },
+      "ImportLaufOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "zeitpunkt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Zeitpunkt"
+          },
+          "quelle": {
+            "$ref": "#/components/schemas/ImportQuelle"
+          },
+          "benutzer": {
+            "type": "string",
+            "title": "Benutzer"
+          },
+          "dateiname": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dateiname"
+          },
+          "zaehler": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Zaehler"
+          },
+          "meldungen": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Meldungen"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "zeitpunkt",
+          "quelle",
+          "benutzer",
+          "dateiname",
+          "zaehler",
+          "meldungen"
+        ],
+        "title": "ImportLaufOut"
+      },
+      "ImportQuelle": {
+        "type": "string",
+        "enum": [
+          "csv",
+          "rest",
+          "erp"
+        ],
+        "title": "ImportQuelle"
+      },
+      "ImportZeile": {
+        "properties": {
+          "erp_nr": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Erp Nr",
+            "examples": [
+              "1000123"
+            ]
+          },
+          "material": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Material",
+            "examples": [
+              "100-4711"
+            ]
+          },
+          "menge": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Menge",
+            "description": "Dezimalzahl als String, z. B. \"50.25\" – ohne Rundungsfehler",
+            "examples": [
+              "1200"
+            ]
+          },
+          "einheit": {
+            "type": "string",
+            "maxLength": 16,
+            "minLength": 1,
+            "title": "Einheit",
+            "examples": [
+              "kg"
+            ]
+          },
+          "termin": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Termin",
+            "examples": [
+              "2026-11-02T06:00:00+01:00"
+            ]
+          },
+          "linie": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 512
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Linie",
+            "examples": [
+              "werk1/mischerei/linie1"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "erp_nr",
+          "material",
+          "menge",
+          "einheit"
+        ],
+        "title": "ImportZeile"
+      },
       "InhaltSchema-Input": {
         "properties": {
           "schritte": {
@@ -2375,6 +3740,18 @@
         "additionalProperties": false,
         "type": "object",
         "title": "InhaltSchema"
+      },
+      "JobOrderStatus": {
+        "type": "string",
+        "enum": [
+          "angelegt",
+          "freigegeben",
+          "laufend",
+          "unterbrochen",
+          "beendet",
+          "abgebrochen"
+        ],
+        "title": "JobOrderStatus"
       },
       "MaterialCreate": {
         "properties": {
@@ -2591,6 +3968,37 @@
         ],
         "title": "OperationsDefinitionStatus"
       },
+      "Page_AuftragOut_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AuftragOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset"
+        ],
+        "title": "Page[AuftragOut]"
+      },
       "Page_MaterialOut_": {
         "properties": {
           "items": {
@@ -2660,6 +4068,7 @@
           "stammdaten.pflegen",
           "rezeptur.freigeben",
           "auftrag.planen",
+          "auftrag.importieren",
           "auftrag.ausfuehren",
           "charge.status_setzen",
           "benutzer.verwalten"
@@ -3083,7 +4492,8 @@
           "admin",
           "planer",
           "werker",
-          "qualitaet"
+          "qualitaet",
+          "erp_import"
         ],
         "title": "Role"
       },
@@ -3359,6 +4769,33 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "ZeilenErgebnisOut": {
+        "properties": {
+          "zeile": {
+            "type": "integer",
+            "title": "Zeile"
+          },
+          "erp_nr": {
+            "type": "string",
+            "title": "Erp Nr"
+          },
+          "ergebnis": {
+            "$ref": "#/components/schemas/ImportErgebnis"
+          },
+          "meldung": {
+            "type": "string",
+            "title": "Meldung",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "zeile",
+          "erp_nr",
+          "ergebnis"
+        ],
+        "title": "ZeilenErgebnisOut"
       }
     },
     "securitySchemes": {

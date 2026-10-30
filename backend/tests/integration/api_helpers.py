@@ -39,3 +39,37 @@ async def create_material(
     return ok(
         await api.post("/api/v1/materialien", json=payload, headers=as_role(idp, "planer")), 201
     )
+
+
+async def released_material(api: AsyncClient, idp: TestIdp, **fields: Any) -> dict[str, Any]:
+    """Material mit freigegebener Rezeptur (Version 1) – Voraussetzung für Aufträge."""
+    material = await create_material(api, idp, **fields)
+    await release_new_recipe(api, idp, material)
+    return material
+
+
+async def release_new_recipe(
+    api: AsyncClient, idp: TestIdp, material: dict[str, Any]
+) -> dict[str, Any]:
+    planer = as_role(idp, "planer")
+    created = await api.post(
+        "/api/v1/rezepturen",
+        json={"material_id": material["id"], "bezeichnung": "Standard"},
+        headers=planer,
+    )
+    rezeptur = ok(created, 201)
+    filled = await api.put(
+        f"/api/v1/rezepturen/{rezeptur['id']}/inhalt",
+        json={
+            "schritte": [{"bezeichnung": "Mischen"}],
+            "stueckliste": [{"material_id": material["id"], "rolle": "erzeugnis", "menge": "1"}],
+        },
+        headers={**planer, **if_match(created)},
+    )
+    ok(filled)
+    return ok(
+        await api.post(
+            f"/api/v1/rezepturen/{rezeptur['id']}/freigeben",
+            headers={**as_role(idp, "qualitaet"), **if_match(filled)},
+        )
+    )

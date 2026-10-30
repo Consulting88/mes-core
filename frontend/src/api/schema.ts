@@ -277,10 +277,227 @@ export interface paths {
         patch: operations["update_personal_api_v1_personal__personnel_id__patch"];
         trace?: never;
     };
+    "/api/v1/auftraege/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Aufträge importieren (JSON, z. B. aus ERP-Middleware)
+         * @description Ergebnis je Zeile; vorhandene Aufträge werden aktualisiert, nicht dupliziert.
+         */
+        post: operations["import_json_api_v1_auftraege_import_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auftraege/import/csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Aufträge aus CSV importieren
+         * @description Semikolon, Dezimalkomma, Datum TT.MM.JJJJ [HH:MM], UTF-8 oder Windows-1252. Spalten standardmäßig: Auftrag;Material;Menge;Einheit;Termin;Linie.
+         */
+        post: operations["import_csv_api_v1_auftraege_import_csv_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auftraege/erp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Konfigurierte ERP-Anbindung */
+        get: operations["erp_info_api_v1_auftraege_erp_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auftraege/abruf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Offene Aufträge aus dem ERP abrufen */
+        post: operations["erp_abruf_api_v1_auftraege_abruf_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auftraege/importe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Letzte Importläufe */
+        get: operations["importe_api_v1_auftraege_importe_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auftraege": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Aufträge auflisten */
+        get: operations["list_auftraege_api_v1_auftraege_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auftraege/{auftrag_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Auftrag lesen */
+        get: operations["get_auftrag_api_v1_auftraege__auftrag_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auftraege/{auftrag_id}/freigeben": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Für die Fertigung freigeben */
+        post: operations["freigeben_api_v1_auftraege__auftrag_id__freigeben_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auftraege/{auftrag_id}/abbrechen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Auftrag abbrechen */
+        post: operations["abbrechen_api_v1_auftraege__auftrag_id__abbrechen_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AuftragOut */
+        AuftragOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Erp Nr */
+            erp_nr: string;
+            status: components["schemas"]["JobOrderStatus"];
+            /**
+             * Sollmenge
+             * @description Dezimalzahl als String, z. B. "50.25" – ohne Rundungsfehler
+             */
+            sollmenge: string;
+            /** Einheit */
+            einheit: string;
+            /** Termin */
+            termin: string | null;
+            /**
+             * Material Id
+             * Format: uuid
+             */
+            material_id: string;
+            /** Material Nummer */
+            material_nummer: string;
+            /** Material Bezeichnung */
+            material_bezeichnung: string;
+            /**
+             * Rezeptur Id
+             * Format: uuid
+             */
+            rezeptur_id: string;
+            /** Rezeptur Version Nr */
+            rezeptur_version_nr: number;
+            /** Equipment Id */
+            equipment_id: string | null;
+            /**
+             * Linie
+             * @description UNS-Pfad der zugeordneten Linie/Maschine
+             */
+            linie: string | null;
+            /**
+             * Version
+             * @description Für If-Match bei Freigabe/Abbruch
+             */
+            version: number;
+            /**
+             * Geaendert Am
+             * Format: date-time
+             */
+            geaendert_am: string;
+        };
+        /** Body_import_csv_api_v1_auftraege_import_csv_post */
+        Body_import_csv_api_v1_auftraege_import_csv_post: {
+            /** Datei */
+            datei: string;
+        };
         /** EquipmentCreate */
         EquipmentCreate: {
             /**
@@ -344,6 +561,15 @@ export interface components {
             /** Aktiv */
             aktiv?: boolean | null;
         };
+        /** ErpInfo */
+        ErpInfo: {
+            /** Adapter */
+            adapter: string;
+            /** Name */
+            name: string | null;
+            /** Automatischer Abruf S */
+            automatischer_abruf_s: number | null;
+        };
         /** FieldError */
         FieldError: {
             /** Feld */
@@ -368,6 +594,97 @@ export interface components {
                 [key: string]: "ok" | "error";
             };
         };
+        /** ImportAnfrage */
+        ImportAnfrage: {
+            /** Zeilen */
+            zeilen: components["schemas"]["ImportZeile"][];
+        };
+        /** ImportBerichtOut */
+        ImportBerichtOut: {
+            /**
+             * Lauf Id
+             * @description Leer im Probelauf
+             */
+            lauf_id: string | null;
+            /** Probelauf */
+            probelauf: boolean;
+            /** Zaehler */
+            zaehler: {
+                [key: string]: number;
+            };
+            /** Zeilen */
+            zeilen: components["schemas"]["ZeilenErgebnisOut"][];
+        };
+        /**
+         * ImportErgebnis
+         * @enum {string}
+         */
+        ImportErgebnis: "angelegt" | "aktualisiert" | "unveraendert" | "uebersprungen" | "fehler";
+        /** ImportLaufOut */
+        ImportLaufOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Zeitpunkt
+             * Format: date-time
+             */
+            zeitpunkt: string;
+            quelle: components["schemas"]["ImportQuelle"];
+            /** Benutzer */
+            benutzer: string;
+            /** Dateiname */
+            dateiname: string | null;
+            /** Zaehler */
+            zaehler: {
+                [key: string]: number;
+            };
+            /** Meldungen */
+            meldungen: {
+                [key: string]: unknown;
+            }[];
+        };
+        /**
+         * ImportQuelle
+         * @enum {string}
+         */
+        ImportQuelle: "csv" | "rest" | "erp";
+        /** ImportZeile */
+        ImportZeile: {
+            /**
+             * Erp Nr
+             * @example 1000123
+             */
+            erp_nr: string;
+            /**
+             * Material
+             * @example 100-4711
+             */
+            material: string;
+            /**
+             * Menge
+             * @description Dezimalzahl als String, z. B. "50.25" – ohne Rundungsfehler
+             * @example 1200
+             */
+            menge: number | string;
+            /**
+             * Einheit
+             * @example kg
+             */
+            einheit: string;
+            /**
+             * Termin
+             * @example 2026-11-02T06:00:00+01:00
+             */
+            termin?: string | null;
+            /**
+             * Linie
+             * @example werk1/mischerei/linie1
+             */
+            linie?: string | null;
+        };
         /** InhaltSchema */
         "InhaltSchema-Input": {
             /** Schritte */
@@ -382,6 +699,11 @@ export interface components {
             /** Stueckliste */
             stueckliste?: components["schemas"]["PositionSchema-Output"][];
         };
+        /**
+         * JobOrderStatus
+         * @enum {string}
+         */
+        JobOrderStatus: "angelegt" | "freigegeben" | "laufend" | "unterbrochen" | "beendet" | "abgebrochen";
         /** MaterialCreate */
         MaterialCreate: {
             /**
@@ -479,6 +801,17 @@ export interface components {
          * @enum {string}
          */
         OperationsDefinitionStatus: "entwurf" | "freigegeben" | "archiviert";
+        /** Page[AuftragOut] */
+        Page_AuftragOut_: {
+            /** Items */
+            items: components["schemas"]["AuftragOut"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+        };
         /** Page[MaterialOut] */
         Page_MaterialOut_: {
             /** Items */
@@ -505,7 +838,7 @@ export interface components {
          * Permission
          * @enum {string}
          */
-        Permission: "lesen" | "stammdaten.pflegen" | "rezeptur.freigeben" | "auftrag.planen" | "auftrag.ausfuehren" | "charge.status_setzen" | "benutzer.verwalten";
+        Permission: "lesen" | "stammdaten.pflegen" | "rezeptur.freigeben" | "auftrag.planen" | "auftrag.importieren" | "auftrag.ausfuehren" | "charge.status_setzen" | "benutzer.verwalten";
         /** PersonalOut */
         PersonalOut: {
             /**
@@ -689,7 +1022,7 @@ export interface components {
          * Role
          * @enum {string}
          */
-        Role: "admin" | "planer" | "werker" | "qualitaet";
+        Role: "admin" | "planer" | "werker" | "qualitaet" | "erp_import";
         /** SchrittSchema */
         "SchrittSchema-Input": {
             /**
@@ -800,6 +1133,19 @@ export interface components {
             input?: unknown;
             /** Context */
             ctx?: Record<string, never>;
+        };
+        /** ZeilenErgebnisOut */
+        ZeilenErgebnisOut: {
+            /** Zeile */
+            zeile: number;
+            /** Erp Nr */
+            erp_nr: string;
+            ergebnis: components["schemas"]["ImportErgebnis"];
+            /**
+             * Meldung
+             * @default
+             */
+            meldung: string;
         };
     };
     responses: never;
@@ -2220,6 +2566,697 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PersonalOut"];
+                };
+            };
+            /** @description Nicht angemeldet */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Keine Berechtigung */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Nicht gefunden */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Konflikt */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Zwischenzeitlich geändert */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Ungültig */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description If-Match fehlt */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    import_json_api_v1_auftraege_import_post: {
+        parameters: {
+            query?: {
+                /** @description Nur prüfen und Ergebnis je Zeile zeigen, nichts speichern */
+                probelauf?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportAnfrage"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportBerichtOut"];
+                };
+            };
+            /** @description Nicht angemeldet */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Keine Berechtigung */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Nicht gefunden */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Konflikt */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Zwischenzeitlich geändert */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Datei bzw. Liste zu groß */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Ungültig */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description If-Match fehlt */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    import_csv_api_v1_auftraege_import_csv_post: {
+        parameters: {
+            query?: {
+                /** @description Nur prüfen und Ergebnis je Zeile zeigen, nichts speichern */
+                probelauf?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_import_csv_api_v1_auftraege_import_csv_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportBerichtOut"];
+                };
+            };
+            /** @description Nicht angemeldet */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Keine Berechtigung */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Nicht gefunden */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Konflikt */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Zwischenzeitlich geändert */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Datei bzw. Liste zu groß */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Ungültig */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description If-Match fehlt */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    erp_info_api_v1_auftraege_erp_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErpInfo"];
+                };
+            };
+            /** @description Nicht angemeldet */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Keine Berechtigung */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Nicht gefunden */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    erp_abruf_api_v1_auftraege_abruf_post: {
+        parameters: {
+            query?: {
+                /** @description Nur prüfen und Ergebnis je Zeile zeigen, nichts speichern */
+                probelauf?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportBerichtOut"];
+                };
+            };
+            /** @description Nicht angemeldet */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Keine Berechtigung */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Nicht gefunden */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Konflikt */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Zwischenzeitlich geändert */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Datei bzw. Liste zu groß */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Ungültig */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description If-Match fehlt */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    importe_api_v1_auftraege_importe_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportLaufOut"][];
+                };
+            };
+            /** @description Nicht angemeldet */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Keine Berechtigung */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Nicht gefunden */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_auftraege_api_v1_auftraege_get: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["JobOrderStatus"] | null;
+                equipment_id?: string | null;
+                /** @description ERP- oder Materialnr. */
+                suche?: string | null;
+                /** @description Max. Anzahl Einträge */
+                limit?: number;
+                /** @description Anzahl übersprungener Einträge */
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_AuftragOut_"];
+                };
+            };
+            /** @description Nicht angemeldet */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Keine Berechtigung */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Nicht gefunden */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_auftrag_api_v1_auftraege__auftrag_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                auftrag_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuftragOut"];
+                };
+            };
+            /** @description Nicht angemeldet */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Keine Berechtigung */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Nicht gefunden */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    freigeben_api_v1_auftraege__auftrag_id__freigeben_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description ETag aus dem letzten Lesen – schützt vor Überschreiben */
+                "if-match"?: string | null;
+            };
+            path: {
+                auftrag_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuftragOut"];
+                };
+            };
+            /** @description Nicht angemeldet */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Keine Berechtigung */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Nicht gefunden */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Konflikt */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Zwischenzeitlich geändert */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Ungültig */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description If-Match fehlt */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    abbrechen_api_v1_auftraege__auftrag_id__abbrechen_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description ETag aus dem letzten Lesen – schützt vor Überschreiben */
+                "if-match"?: string | null;
+            };
+            path: {
+                auftrag_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuftragOut"];
                 };
             };
             /** @description Nicht angemeldet */

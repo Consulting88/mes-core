@@ -15,11 +15,12 @@ export const PERMISSIONS: Record<Role, Permission[]> = {
     "stammdaten.pflegen",
     "rezeptur.freigeben",
     "auftrag.planen",
+    "auftrag.importieren",
     "auftrag.ausfuehren",
     "charge.status_setzen",
     "benutzer.verwalten",
   ],
-  planer: ["lesen", "stammdaten.pflegen", "auftrag.planen"],
+  planer: ["lesen", "stammdaten.pflegen", "auftrag.planen", "auftrag.importieren"],
   werker: ["lesen", "auftrag.ausfuehren"],
   qualitaet: ["lesen", "rezeptur.freigeben", "charge.status_setzen"],
 };

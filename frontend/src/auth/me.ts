@@ -13,6 +13,7 @@ export type Permission =
   | "stammdaten.pflegen"
   | "rezeptur.freigeben"
   | "auftrag.planen"
+  | "auftrag.importieren"
   | "auftrag.ausfuehren"
   | "charge.status_setzen"
   | "benutzer.verwalten";
