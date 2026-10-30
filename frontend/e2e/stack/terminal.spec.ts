@@ -1,0 +1,93 @@
+// SPDX-FileCopyrightText: 2026 Tedex
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// Werkerterminal Ende-zu-Ende auf den Demodaten (scripts/demo_daten.py):
+// Planer importiert einen Auftrag für Mischlinie 1, der Werker arbeitet ihn ab.
+
+import { expect, test } from "@playwright/test";
+
+import { login } from "./helpers";
+
+test("Werker arbeitet einen Auftrag an Mischlinie 1 ab", async ({ browser }) => {
+  // Eigener Auftrag je Lauf: Demodaten bleiben unberührt, Wiederholungen kollidieren nicht.
+  const erpNr = `E2E-T${Date.now()}`;
+
+  // --- Planer: Auftrag für die Linie importieren und freigeben
+  const planerContext = await browser.newContext();
+  const planer = await planerContext.newPage();
+  await login(planer, "demo-planer", "/auftraege");
+  await planer.getByRole("button", { name: "CSV importieren" }).click();
+  const dialog = planer.getByRole("dialog", { name: "CSV importieren" });
+  await dialog.getByLabel("CSV-Datei").setInputFiles({
+    name: "auftraege.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from(
+      `Auftrag;Material;Menge;Einheit;Termin;Linie
+${erpNr};100-4711;600;kg;02.11.2026 06:00;werk1/mischerei/linie1
+`,
+      "utf-8",
+    ),
+  });
+  await dialog.getByRole("button", { name: "1 Aufträge übernehmen" }).click();
+  await expect(dialog.getByText("Ergebnis:")).toBeVisible();
+  await dialog.getByRole("button", { name: "Schließen" }).last().click();
+  const zeile = planer.getByRole("row").filter({ hasText: erpNr });
+  await zeile.getByRole("button", { name: "Freigeben" }).click();
+  await expect(zeile).toContainText("Freigegeben");
+  await planerContext.close();
+
+  // --- Werker: Linie wählen, Auftrag starten
+  const werkerContext = await browser.newContext();
+  const werker = await werkerContext.newPage();
+  await login(werker, "demo-werker", "/terminal");
+  // Neuer Browser-Kontext: das Terminal kennt seine Linie noch nicht.
+  await werker.getByRole("button", { name: /Mischlinie 1/ }).click();
+  await werker.getByRole("button", { name: new RegExp(erpNr) }).click();
+  await werker.getByRole("button", { name: /Auftrag starten/ }).click();
+  await expect(werker.getByText("Läuft")).toBeVisible();
+
+  // Beenden ist gesperrt, solange Pflichtschritte offen sind.
+  await werker.getByRole("button", { name: "Auftrag beenden" }).click();
+  const beenden = werker.getByRole("dialog");
+  await expect(beenden.getByRole("alert")).toContainText("Schritt 4, 5");
+  await beenden.getByRole("button", { name: "Schließen" }).click();
+
+  // --- Pflichtschritte quittieren: Mischen mit Abweichung, Abfüllen ohne Parameter
+  await werker.getByRole("button", { name: /Mischen/ }).click();
+  await werker.getByLabel("Drehzahl").fill("47");
+  await expect(werker.getByRole("button", { name: /Quittieren/ })).toBeDisabled();
+  await werker.getByLabel(/Außerhalb der Toleranz/).fill("Mischgut zu fest");
+  await werker.getByRole("button", { name: /Quittieren/ }).click();
+  await expect(werker.getByText(/mit Abweichung/)).toBeVisible();
+
+  await werker.getByRole("button", { name: /Abfüllen und Probe ziehen/ }).click();
+  await werker.getByRole("button", { name: /Quittieren/ }).click();
+  await expect(werker.getByText(/Quittiert von/)).toBeVisible();
+
+  // --- Menge über den Ziffernblock buchen
+  await werker.getByRole("button", { name: /Menge \/ Ausschuss buchen/ }).click();
+  const menge = werker.getByRole("dialog");
+  const taste = (name: string) => menge.getByRole("button", { name, exact: true });
+  for (const ziffer of ["5", "9", "8"]) await taste(ziffer).click();
+  await menge.getByRole("button", { name: /Ausschuss/ }).click();
+  await taste("2").click();
+  await menge.getByRole("button", { name: "Buchen" }).click();
+  await expect(werker.getByText("598 / 600 kg")).toBeVisible();
+
+  // --- Unterbrechen und fortsetzen
+  await werker.getByRole("button", { name: /Unterbrechen/ }).click();
+  const stillstand = werker.getByRole("dialog");
+  await stillstand.getByRole("button", { name: "Materialmangel" }).click();
+  await stillstand.getByRole("button", { name: /Unterbrechen/ }).click();
+  await expect(werker.getByText(/Stillstand:/)).toBeVisible();
+  await werker.getByRole("button", { name: /Fortsetzen/ }).click();
+  await expect(werker.getByText(/Stillstand:/)).toHaveCount(0);
+
+  // --- Beenden
+  await werker.getByRole("button", { name: "Auftrag beenden" }).click();
+  await werker.getByRole("dialog").getByRole("button", { name: "Auftrag beenden" }).click();
+  await expect(werker.getByText("Beendet")).toBeVisible();
+  await werker.getByRole("button", { name: "Nächster Auftrag" }).click();
+  await expect(werker.getByRole("button", { name: new RegExp(erpNr) })).toHaveCount(0);
+  await werkerContext.close();
+});

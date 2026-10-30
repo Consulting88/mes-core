@@ -1,0 +1,235 @@
+// SPDX-FileCopyrightText: 2026 Tedex
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { http, HttpResponse } from "msw";
+import { afterEach, describe, expect, it } from "vitest";
+
+import type { Auftrag, Ausfuehrung, Equipment, Stillstandsgrund } from "../api/types";
+import { server } from "../test/server";
+import { renderWith } from "../test/render";
+import { TerminalPage } from "./TerminalPage";
+
+const linie: Equipment = {
+  id: "44444444-4444-4444-4444-444444444444",
+  parent_id: null,
+  typ: "linie",
+  kennung: "linie1",
+  bezeichnung: "Mischlinie 1",
+  uns_pfad: "werk1/mischerei/linie1",
+  aktiv: true,
+  version: 1,
+  erstellt_am: "2026-10-01T08:00:00Z",
+  geaendert_am: "2026-10-01T08:00:00Z",
+};
+
+const auftrag: Auftrag = {
+  id: "33333333-3333-3333-3333-333333333333",
+  erp_nr: "4500123987",
+  status: "laufend",
+  sollmenge: "1200",
+  einheit: "kg",
+  termin: "2026-11-02T05:00:00Z",
+  material_id: "11111111-1111-1111-1111-111111111111",
+  material_nummer: "100-4711",
+  material_bezeichnung: "Gewürzmischung Paprika",
+  rezeptur_id: "22222222-2222-2222-2222-222222222222",
+  rezeptur_version_nr: 1,
+  equipment_id: linie.id,
+  linie: linie.uns_pfad,
+  version: 7,
+  geaendert_am: "2026-10-30T08:00:00Z",
+};
+
+function ausfuehrung(teil: Partial<Ausfuehrung> = {}): Ausfuehrung {
+  return {
+    auftrag,
+    start: "2026-10-30T06:00:00Z",
+    ende: null,
+    istmenge: "400",
+    ausschuss: "5",
+    schritte: [
+      {
+        nr: 1,
+        bezeichnung: "Mischen",
+        anweisung: "Mischer auf Drehzahl bringen",
+        quittierpflicht: true,
+        sollparameter: [
+          {
+            name: "Drehzahl",
+            sollwert: "40",
+            einheit: "U/min",
+            toleranz_min: "38",
+            toleranz_max: "42",
+          },
+        ],
+        quittung: null,
+      },
+    ],
+    offene_pflichtschritte: [1],
+    buchungen: [],
+    stillstaende: [],
+    ...teil,
+  };
+}
+
+const gruende: Stillstandsgrund[] = [
+  { id: "g1", code: "STOERUNG", bezeichnung: "Störung", geplant: false, aktiv: true, version: 1 },
+  { id: "g2", code: "PAUSE", bezeichnung: "Pause", geplant: true, aktiv: true, version: 1 },
+];
+
+function basis(auftraege: Auftrag[] = [auftrag], a: Ausfuehrung = ausfuehrung()) {
+  server.use(
+    http.get("*/api/v1/equipment", () => HttpResponse.json([linie])),
+    http.get("*/api/v1/terminal/linien/:id/auftraege", () => HttpResponse.json(auftraege)),
+    http.get("*/api/v1/auftraege/:id/ausfuehrung", () => HttpResponse.json(a)),
+    http.get("*/api/v1/stillstandsgruende", () => HttpResponse.json(gruende)),
+  );
+}
+
+function linieMerken() {
+  window.localStorage.setItem("mes.terminal.linie", linie.id);
+}
+
+afterEach(() => window.localStorage.clear());
+
+describe("TerminalPage", () => {
+  it("fragt nach der Linie und merkt sie sich", async () => {
+    basis([{ ...auftrag, status: "freigegeben" }]);
+    renderWith(<TerminalPage />, { role: "werker" });
+
+    fireEvent.click(await screen.findByRole("button", { name: /Mischlinie 1/ }));
+
+    expect(await screen.findByText("4500123987")).toBeInTheDocument();
+    expect(window.localStorage.getItem("mes.terminal.linie")).toBe(linie.id);
+  });
+
+  it("öffnet den laufenden Auftrag direkt", async () => {
+    linieMerken();
+    basis();
+    renderWith(<TerminalPage />, { role: "werker" });
+
+    expect(await screen.findByText("Gewürzmischung Paprika")).toBeInTheDocument();
+    expect(screen.getByText("400 / 1.200 kg")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Zur Auftragsliste/ })).not.toBeInTheDocument();
+  });
+
+  it("verlangt einen Kommentar, wenn ein Istwert außerhalb der Toleranz liegt", async () => {
+    let body: unknown = null;
+    linieMerken();
+    basis();
+    server.use(
+      http.post("*/api/v1/auftraege/:id/schritte/1/quittieren", async ({ request }) => {
+        body = await request.json();
+        return HttpResponse.json(ausfuehrung({ offene_pflichtschritte: [] }));
+      }),
+    );
+    renderWith(<TerminalPage />, { role: "werker" });
+
+    const eingabe = await screen.findByLabelText("Drehzahl");
+    expect(eingabe).toHaveValue("40");
+    fireEvent.change(eingabe, { target: { value: "45,5" } });
+
+    expect(eingabe).toHaveAttribute("aria-invalid", "true");
+    const quittieren = screen.getByRole("button", { name: /Quittieren/ });
+    expect(quittieren).toBeDisabled();
+
+    fireEvent.change(screen.getByLabelText(/Außerhalb der Toleranz/), {
+      target: { value: "Lager warm" },
+    });
+    fireEvent.click(quittieren);
+
+    await waitFor(() =>
+      expect(body).toEqual({ istwerte: { Drehzahl: "45.5" }, kommentar: "Lager warm" }),
+    );
+  });
+
+  it("bucht über den Ziffernblock und wiederholt mit derselben ID", async () => {
+    const ids: string[] = [];
+    const bodies: unknown[] = [];
+    linieMerken();
+    basis();
+    server.use(
+      http.post("*/api/v1/auftraege/:id/buchungen", async ({ request }) => {
+        const body = (await request.json()) as { id: string };
+        ids.push(body.id);
+        bodies.push(body);
+        // Erster Versuch scheitert (z. B. Netz weg), der zweite klappt.
+        if (ids.length === 1) return HttpResponse.json({ title: "Fehler" }, { status: 503 });
+        return HttpResponse.json(ausfuehrung({ istmenge: "425.5" }));
+      }),
+    );
+    renderWith(<TerminalPage />, { role: "werker" });
+
+    fireEvent.click(await screen.findByRole("button", { name: /Menge \/ Ausschuss buchen/ }));
+    const dialog = screen.getByRole("dialog");
+    for (const taste of ["2", "5", ",", "5"]) {
+      fireEvent.click(within(dialog).getByRole("button", { name: taste }));
+    }
+    const buchen = within(dialog).getByRole("button", { name: "Buchen" });
+    fireEvent.click(buchen);
+    await waitFor(() => expect(ids).toHaveLength(1));
+    await waitFor(() => expect(buchen).toBeEnabled());
+    fireEvent.click(buchen);
+
+    await waitFor(() => expect(ids).toHaveLength(2));
+    expect(ids[0]).toBe(ids[1]);
+    expect(bodies[1]).toMatchObject({ menge: "25.5", ausschuss: "0", kommentar: "" });
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  });
+
+  it("unterbricht mit Grund und If-Match", async () => {
+    let body: unknown = null;
+    let ifMatch: string | null = null;
+    linieMerken();
+    basis();
+    server.use(
+      http.post("*/api/v1/auftraege/:id/unterbrechen", async ({ request }) => {
+        body = await request.json();
+        ifMatch = request.headers.get("If-Match");
+        return HttpResponse.json(
+          ausfuehrung({
+            auftrag: { ...auftrag, status: "unterbrochen", version: 8 },
+            stillstaende: [
+              {
+                id: "s1",
+                grund_code: "STOERUNG",
+                grund_bezeichnung: "Störung",
+                geplant: false,
+                beginn: new Date().toISOString(),
+                ende: null,
+                benutzer: "demo-werker",
+                kommentar: "",
+              },
+            ],
+          }),
+        );
+      }),
+    );
+    renderWith(<TerminalPage />, { role: "werker" });
+
+    fireEvent.click(await screen.findByRole("button", { name: /Unterbrechen/ }));
+    const dialog = screen.getByRole("dialog");
+    const absenden = within(dialog).getByRole("button", { name: /Unterbrechen/ });
+    expect(absenden).toBeDisabled();
+    fireEvent.click(await within(dialog).findByRole("button", { name: "Störung" }));
+    fireEvent.click(absenden);
+
+    expect(await screen.findByText(/Stillstand: Störung seit/)).toBeInTheDocument();
+    expect(body).toEqual({ grund_id: "g1", kommentar: "" });
+    expect(ifMatch).toBe('"7"');
+    expect(screen.getByRole("button", { name: /Fortsetzen/ })).toBeInTheDocument();
+  });
+
+  it("sperrt das Beenden, solange Pflichtschritte offen sind", async () => {
+    linieMerken();
+    basis();
+    renderWith(<TerminalPage />, { role: "werker" });
+
+    fireEvent.click(await screen.findByRole("button", { name: "Auftrag beenden" }));
+    const dialog = screen.getByRole("dialog");
+
+    expect(within(dialog).getByRole("alert")).toHaveTextContent("Schritt 1");
+    expect(within(dialog).getByRole("button", { name: "Auftrag beenden" })).toBeDisabled();
+  });
+});

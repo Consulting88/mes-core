@@ -135,6 +135,8 @@ jobs:
       - run: docker compose up -d --build --wait --wait-timeout 300
       # Einmal-Dienst ohne Healthcheck: "run" wartet auf das Ende und liefert den Exit-Code.
       - run: docker compose --profile demo run --rm keycloak-demo-users
+      # Demodaten (Werk, Linien, Rezepturen) für die Terminal-E2E; idempotent.
+      - run: docker compose run --rm migrate python -m scripts.demo_daten
       - name: Endpunkte prüfen
         run: |
           curl -fsS http://localhost:8000/health/ready
@@ -165,7 +167,7 @@ jobs:
           node-version: 22
           cache: pnpm
           cache-dependency-path: frontend/pnpm-lock.yaml
-      - name: E2E gegen den Stack (Login, Rollen, Abmelden)
+      - name: E2E gegen den Stack (Login, Rollen, Stammdaten, Terminal)
         working-directory: frontend
         env:
           DEMO_PASSWORD: ${{ env.E2E_DEMO_PASSWORD }}
