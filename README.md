@@ -24,6 +24,12 @@ docker compose up -d --build --wait
 docker compose --profile demo run --rm keycloak-demo-users
 ```
 
+Demodaten (Werk mit Misch- und Montagelinie, Materialien, Rezepturen, Aufträge) anlegen:
+
+```bash
+docker compose run --rm migrate python -m scripts.demo_daten
+```
+
 Produktiv werden Benutzer in Keycloak (Realm `mes`) angelegt und einer der Rollen
 `admin`, `planer`, `werker`, `qualitaet` zugeordnet.
 
