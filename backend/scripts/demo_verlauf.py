@@ -66,6 +66,8 @@ class Linie:
     """Nachkommastellen der Mengen (kg: 1, Stk: 0)."""
     leistung: tuple[float, float]
     ausschuss: tuple[float, float]
+    ausschussgruende: tuple[str, ...] = ("Ausschuss bei der Sichtprüfung",)
+    """Kommentare zum Ausschuss (das Beispiel-Plugin ``pflichtkommentar`` verlangt einen)."""
 
 
 FRUEH, SPAET = time(6), time(14)
@@ -81,6 +83,7 @@ LINIEN = (
         1,
         (0.82, 0.95),
         (0.005, 0.02),
+        ("Sackware beschädigt", "Fremdkörper im Sieb", "Rückstellproben", "Klumpen im Mischgut"),
     ),
     Linie(
         "werk1/montage/linie-a",
@@ -91,6 +94,7 @@ LINIEN = (
         0,
         (0.75, 0.92),
         (0.01, 0.05),
+        ("Gewinde ausgerissen", "Gehäuse verkratzt", "Schraube fehlt", "Dichtung verdreht"),
     ),
 )
 
@@ -240,6 +244,7 @@ async def _schicht(
                     zeitpunkt=zeitpunkt,
                     menge=gut,
                     ausschuss=ausschuss,
+                    kommentar=zufall.choice(linie.ausschussgruende) if ausschuss else "",
                     benutzer="demo-daten",
                 )
             )
@@ -282,7 +287,8 @@ async def anlegen(
     """Legt den Verlauf an; Rückgabe: Anzahl Aufträge (0 = schon vorhanden)."""
     zone = ZoneInfo(os.environ.get("MES_ZEITZONE") or "Europe/Berlin")
     jetzt = jetzt or datetime.now(UTC)
-    zufall = random.Random(4711)  # noqa: S311 – reproduzierbare Demo, keine Kryptografie
+    # Je Präfix eigene Folge: Buchungs-IDs (und damit Outbox-Schlüssel) kollidieren nicht.
+    zufall = random.Random(f"4711-{prefix}")  # noqa: S311 – reproduzierbare Demo
     async with write(sm, principal) as session:
         if await session.scalar(select(JobOrder.id).where(JobOrder.erp_nr.startswith(prefix))):
             return 0
