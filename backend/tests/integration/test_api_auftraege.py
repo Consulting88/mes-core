@@ -7,6 +7,7 @@ from httpx import AsyncClient
 
 from tests.auth_helpers import TestIdp
 from tests.integration.api_helpers import (
+    create_linie,
     create_material,
     if_match,
     ok,
@@ -45,31 +46,9 @@ async def _auftrag(api: AsyncClient, idp: TestIdp, erp_nr: str) -> dict[str, Any
     return auftrag
 
 
-async def _linie(api: AsyncClient, idp: TestIdp) -> dict[str, Any]:
-    planer = as_role(idp, "planer")
-    parent: dict[str, Any] | None = None
-    for typ in ("werk", "bereich", "linie"):
-        kennung = unique(typ).lower()
-        parent = ok(
-            await api.post(
-                "/api/v1/equipment",
-                json={
-                    "typ": typ,
-                    "kennung": kennung,
-                    "bezeichnung": kennung,
-                    "parent_id": parent["id"] if parent else None,
-                },
-                headers=planer,
-            ),
-            201,
-        )
-    assert parent is not None
-    return parent
-
-
 async def test_csv_import_creates_orders_and_logs_run(api: AsyncClient, idp: TestIdp) -> None:
     material = await released_material(api, idp)
-    linie = await _linie(api, idp)
+    linie = await create_linie(api, idp)
     a1, a2 = unique("A"), unique("A")
 
     bericht = ok(

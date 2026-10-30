@@ -73,3 +73,26 @@ async def release_new_recipe(
             headers={**as_role(idp, "qualitaet"), **if_match(filled)},
         )
     )
+
+
+async def create_linie(api: AsyncClient, idp: TestIdp) -> dict[str, Any]:
+    """Werk > Bereich > Linie mit eindeutigen Kennungen; gibt die Linie zurück."""
+    planer = as_role(idp, "planer")
+    parent: dict[str, Any] | None = None
+    for typ in ("werk", "bereich", "linie"):
+        kennung = unique(typ).lower()
+        parent = ok(
+            await api.post(
+                "/api/v1/equipment",
+                json={
+                    "typ": typ,
+                    "kennung": kennung,
+                    "bezeichnung": kennung,
+                    "parent_id": parent["id"] if parent else None,
+                },
+                headers=planer,
+            ),
+            201,
+        )
+    assert parent is not None
+    return parent
