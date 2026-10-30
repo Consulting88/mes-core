@@ -134,11 +134,10 @@ jobs:
           demo_password="$(grep '^DEMO_PASSWORD=' .env | cut -d= -f2-)"
           echo "::add-mask::${demo_password}"
           echo "E2E_DEMO_PASSWORD=${demo_password}" >> "$GITHUB_ENV"
-      - run: docker compose up -d --build --wait --wait-timeout 300
-      # Einmal-Dienst ohne Healthcheck: "run" wartet auf das Ende und liefert den Exit-Code.
-      - run: docker compose --profile demo run --rm keycloak-demo-users
-      # Demodaten (Werk, Linien, Rezepturen) für die Terminal-E2E; idempotent.
-      - run: docker compose run --rm migrate python -m scripts.demo_daten
+      # Stack, Demo-Benutzer und Demodaten (für die E2E) – derselbe Befehl wie im README.
+      - run: sh demo.sh
+      - name: Demo-Befehl ist idempotent
+        run: sh demo.sh | grep "schon vorhanden"
       - name: Endpunkte prüfen
         run: |
           curl -fsS http://localhost:8000/health/ready

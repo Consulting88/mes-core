@@ -16,20 +16,19 @@ cp .env.example .env   # Passwörter in .env anpassen!
 docker compose up -d --build --wait
 ```
 
-Zum Ausprobieren mit Demo-Benutzern je Rolle (`demo-admin`, `demo-planer`, `demo-werker`,
-`demo-qualitaet`, Passwort = `DEMO_PASSWORD` aus `.env`):
+### Demo
+
+Ein Befehl startet den Stack und legt Demo-Benutzer je Rolle (`demo-admin`, `demo-planer`,
+`demo-werker`, `demo-qualitaet`, Passwort = `DEMO_PASSWORD` aus `.env`) sowie Demodaten an:
+ein Werk mit Mischlinie (Simulator-Waage) und Montagelinie, Rezepturen, Chargen, Aufträge in
+allen Status und ein Produktionsverlauf der letzten 7 Tage. Mehrfach aufrufbar.
 
 ```bash
-docker compose up -d --build --wait
-docker compose --profile demo run --rm keycloak-demo-users
+sh demo.sh          # im Ordner deploy
+sh demo.sh --neu    # Demo zurücksetzen: löscht ALLE Daten des Stacks
 ```
 
-Demodaten (Werk mit Misch- und Montagelinie, Materialien, Rezepturen, Aufträge und ein
-Produktionsverlauf der letzten 7 Tage für das OEE-Dashboard) anlegen:
-
-```bash
-docker compose run --rm migrate python -m scripts.demo_daten
-```
+Was sich wo vorführen lässt: [docs/demo.md](docs/demo.md).
 
 Produktiv werden Benutzer in Keycloak (Realm `mes`) angelegt und einer der Rollen
 `admin`, `planer`, `werker`, `qualitaet` zugeordnet.
