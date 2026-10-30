@@ -192,6 +192,13 @@ class JobOrder(AuditedEntity):
     __table_args__ = (
         check_in("status", JobOrderStatus),
         CheckConstraint("sollmenge > 0", name="sollmenge_positiv"),
+        # Je Linie/Maschine höchstens ein aktiver (laufender oder unterbrochener) Auftrag.
+        Index(
+            "uq_job_order_aktiv_je_linie",
+            "equipment_id",
+            unique=True,
+            postgresql_where=text("status IN ('laufend', 'unterbrochen')"),
+        ),
     )
 
     erp_nr: Mapped[str] = mapped_column(String(64), unique=True)
@@ -207,8 +214,11 @@ class JobOrder(AuditedEntity):
 
 
 class JobResponse(AuditedEntity):
+    """Rückmeldung je Auftrag: Laufzeit und Summen aus den Mengenbuchungen."""
+
     __tablename__ = "job_response"
     __table_args__ = (
+        UniqueConstraint("job_order_id"),
         CheckConstraint("istmenge >= 0", name="istmenge_nicht_negativ"),
         CheckConstraint("ausschuss >= 0", name="ausschuss_nicht_negativ"),
         CheckConstraint("ende IS NULL OR ende >= start", name="ende_nach_start"),
@@ -219,6 +229,70 @@ class JobResponse(AuditedEntity):
     ausschuss: Mapped[Decimal] = mapped_column(server_default=text("0"))
     start: Mapped[datetime]
     ende: Mapped[datetime | None]
+
+
+class Stillstandsgrund(AuditedEntity):
+    """Stammdaten: warum eine Linie steht. ``geplant`` steuert die OEE-Verfügbarkeit."""
+
+    __tablename__ = "stillstandsgrund"
+
+    code: Mapped[str] = mapped_column(String(32), unique=True)
+    bezeichnung: Mapped[str] = mapped_column(String(255))
+    geplant: Mapped[bool] = mapped_column(server_default=text("false"))
+    aktiv: Mapped[bool] = mapped_column(server_default=text("true"))
+
+
+class Stillstand(AuditedEntity):
+    __tablename__ = "stillstand"
+    __table_args__ = (
+        CheckConstraint("ende IS NULL OR ende >= beginn", name="ende_nach_beginn"),
+        # Je Linie höchstens ein offener Stillstand.
+        Index(
+            "uq_stillstand_offen_je_linie",
+            "equipment_id",
+            unique=True,
+            postgresql_where=text("ende IS NULL"),
+        ),
+    )
+
+    equipment_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("equipment.id"), index=True)
+    job_order_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("job_order.id"), index=True)
+    grund_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("stillstandsgrund.id"))
+    beginn: Mapped[datetime]
+    ende: Mapped[datetime | None]
+    benutzer: Mapped[str] = mapped_column(String(255))
+    kommentar: Mapped[str] = mapped_column(Text, server_default="")
+
+
+class SchrittQuittung(AuditedEntity):
+    """Quittierung eines Arbeitsschritts mit Istwerten (Zahlen als Strings)."""
+
+    __tablename__ = "schritt_quittung"
+    __table_args__ = (UniqueConstraint("job_order_id", "segment_id"),)
+
+    job_order_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("job_order.id"), index=True)
+    segment_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("segment.id"))
+    reihenfolge: Mapped[int]
+    quittiert_am: Mapped[datetime] = mapped_column(server_default=func.now())
+    benutzer: Mapped[str] = mapped_column(String(255))
+    istwerte: Mapped[dict[str, Any]] = mapped_column(server_default=_EMPTY_JSON)
+    abweichung: Mapped[bool] = mapped_column(server_default=text("false"))
+    kommentar: Mapped[str] = mapped_column(Text, server_default="")
+
+
+class MengenBuchung(Base):
+    """Gut- und Ausschussmenge. Append-only; die ID erzeugt das Terminal (Idempotenz)."""
+
+    __tablename__ = "mengen_buchung"
+    __table_args__ = (CheckConstraint("menge <> 0 OR ausschuss <> 0", name="nicht_leer"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    job_order_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("job_order.id"), index=True)
+    zeitpunkt: Mapped[datetime] = mapped_column(server_default=func.now())
+    menge: Mapped[Decimal]
+    ausschuss: Mapped[Decimal]
+    kommentar: Mapped[str] = mapped_column(Text, server_default="")
+    benutzer: Mapped[str] = mapped_column(String(255))
 
 
 class Event(Base):
@@ -297,4 +371,4 @@ class ChangeLog(Base):
 AUDITED_TABLES: tuple[str, ...] = tuple(
     sorted(cls.__tablename__ for cls in AuditedEntity.__subclasses__())
 )
-APPEND_ONLY_TABLES: tuple[str, ...] = ("change_log", "event", "import_lauf")
+APPEND_ONLY_TABLES: tuple[str, ...] = ("change_log", "event", "import_lauf", "mengen_buchung")
