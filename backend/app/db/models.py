@@ -353,6 +353,21 @@ class MqttCursor(Base):
     nr: Mapped[int] = mapped_column(BigInteger)
 
 
+class PluginCursor(Base):
+    """Bis zu welcher ``event.nr`` ein Plugin ``on_event`` erfolgreich verarbeitet hat."""
+
+    __tablename__ = "plugin_cursor"
+    __table_args__ = (CheckConstraint("versuche >= 0", name="versuche_nicht_negativ"),)
+
+    name: Mapped[str] = mapped_column(String(64), primary_key=True)
+    nr: Mapped[int] = mapped_column(BigInteger)
+    versuche: Mapped[int] = mapped_column(server_default=text("0"))
+    """Gescheiterte Versuche am Event ``nr + 1`` in Folge."""
+    naechster_versuch: Mapped[datetime] = mapped_column(server_default=func.now())
+    letzter_fehler: Mapped[str | None] = mapped_column(Text)
+    aktualisiert_am: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
 class TagValue(Base):
     """Maschinen-Messwert. TimescaleDB-Hypertable auf ``zeit``."""
 

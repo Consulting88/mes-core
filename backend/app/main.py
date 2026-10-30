@@ -46,6 +46,7 @@ from app.integrations.erp import (
     SapMockZiel,
 )
 from app.plugins.registry import PluginRegistry
+from app.plugins.zustellung import plugin_event_schleife
 from app.services import auftraege as auftrag_service
 from app.services import erp_rueckmeldung as rueckmeldung_service
 from app.services.common import Sessionmaker
@@ -153,6 +154,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             hintergrund.append(
                 asyncio.create_task(
                     erp_rueckmelde_schleife(app.state.sessionmaker, erp_ziel, settings)
+                )
+            )
+        for plugin in plugins.mit_hook("on_event"):
+            hintergrund.append(
+                asyncio.create_task(
+                    plugin_event_schleife(
+                        app.state.sessionmaker, plugin, settings.plugin_event_intervall_s
+                    )
                 )
             )
         if settings.mqtt_bridge:
