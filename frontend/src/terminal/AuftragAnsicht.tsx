@@ -1,0 +1,414 @@
+// SPDX-FileCopyrightText: 2026 Tedex
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
+
+import { useApi } from "../api/client";
+import { normalizeDecimal } from "../api/forms";
+import type { Ausfuehrung, Equipment, Schritt } from "../api/types";
+import { STATUS_TONE } from "../auftraege/format";
+import { Badge, Button, Card, ErrorBanner, inputClass } from "../components/ui";
+import { BeendenDialog, MengeDialog, UnterbrechenDialog } from "./Dialoge";
+import { AKTUALISIERUNG_MS } from "./TerminalPage";
+import { ausserhalbToleranz, formatZahl, istZahl, toleranzText } from "./toleranz";
+
+type Dialog = "menge" | "unterbrechen" | "beenden" | null;
+
+export function AuftragAnsicht({
+  auftragId,
+  linie,
+  onZurueck,
+  onFertig,
+}: {
+  auftragId: string;
+  linie: Equipment;
+  onZurueck?: () => void;
+  onFertig: () => void;
+}) {
+  const { t, i18n } = useTranslation();
+  const api = useApi();
+  const queryClient = useQueryClient();
+  const [dialog, setDialog] = useState<Dialog>(null);
+  const [schrittNr, setSchrittNr] = useState<number | null>(null);
+  const key = ["terminal", "ausfuehrung", auftragId];
+  const query = useQuery({
+    queryKey: key,
+    queryFn: () => api.get<Ausfuehrung>(`/api/v1/auftraege/${auftragId}/ausfuehrung`),
+    refetchInterval: AKTUALISIERUNG_MS,
+  });
+
+  const uebernehmen = (neu: Ausfuehrung) => {
+    queryClient.setQueryData(key, neu);
+    void queryClient.invalidateQueries({ queryKey: ["terminal", linie.id, "auftraege"] });
+  };
+  const aktion = useMutation({
+    mutationFn: (art: "starten" | "fortsetzen") => {
+      const a = query.data?.auftrag;
+      if (!a) throw new Error("Auftrag nicht geladen");
+      return api.post<Ausfuehrung>(
+        `/api/v1/auftraege/${a.id}/${art}`,
+        art === "starten" ? { equipment_id: a.equipment_id ?? linie.id } : undefined,
+        a.version,
+      );
+    },
+    onSuccess: uebernehmen,
+  });
+
+  const a = query.data;
+  if (!a) return <ErrorBanner error={query.error} />;
+  const { auftrag } = a;
+  const laeuft = auftrag.status === "laufend";
+  const unterbrochen = auftrag.status === "unterbrochen";
+  const aktuell = a.schritte.find((s) => !s.quittung) ?? a.schritte.at(-1);
+  const gewaehlt = a.schritte.find((s) => s.nr === schrittNr) ?? aktuell;
+  const fortschritt = Math.min(100, (Number(a.istmenge) / Number(auftrag.sollmenge)) * 100);
+  const offenerStillstand = a.stillstaende.find((s) => !s.ende);
+  const zahl = (w: string) => formatZahl(w, i18n.language);
+
+  return (
+    <div className="flex flex-col gap-4">
+      <ErrorBanner
+        error={query.error ?? aktion.error}
+        onReload={() => queryClient.invalidateQueries({ queryKey: key })}
+      />
+      <Card className="flex flex-wrap items-start gap-6 p-5">
+        <div className="min-w-64 flex-1">
+          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+            {t("terminal.auftrag")} {auftrag.erp_nr} ·{" "}
+            {t("stammdaten.rezepturen.version", { nr: auftrag.rezeptur_version_nr })}
+          </p>
+          <h2 className="mt-1 text-2xl font-bold">{auftrag.material_bezeichnung}</h2>
+          <div className="mt-3 h-3 overflow-hidden rounded-full bg-slate-200">
+            <div className="h-full rounded-full bg-blue-600" style={{ width: `${fortschritt}%` }} />
+          </div>
+        </div>
+        <Kennzahl
+          label={t("terminal.istSoll")}
+          wert={`${zahl(a.istmenge)} / ${zahl(auftrag.sollmenge)} ${auftrag.einheit}`}
+        />
+        <Kennzahl
+          label={t("terminal.ausschuss")}
+          wert={`${zahl(a.ausschuss)} ${auftrag.einheit}`}
+        />
+        <Kennzahl
+          label={t("terminal.laufzeit")}
+          wert={<Laufzeit start={a.start} ende={a.ende} />}
+        />
+        <Badge tone={STATUS_TONE[auftrag.status]}>{t(`auftraege.status.${auftrag.status}`)}</Badge>
+      </Card>
+
+      {offenerStillstand && (
+        <div className="rounded-xl border-2 border-amber-300 bg-amber-50 p-4 text-lg text-amber-900">
+          ⏸ {t("terminal.stillstandSeit", { grund: offenerStillstand.grund_bezeichnung })}{" "}
+          <Laufzeit start={offenerStillstand.beginn} ende={null} />
+          {offenerStillstand.kommentar && ` – ${offenerStillstand.kommentar}`}
+        </div>
+      )}
+
+      <div className="grid gap-4 lg:grid-cols-[300px_1fr_260px]">
+        <Card className="flex flex-col gap-1 p-2">
+          <p className="px-2 pt-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
+            {t("stammdaten.rezepturen.schritte")}
+          </p>
+          {a.schritte.map((s) => (
+            <button
+              key={s.nr}
+              type="button"
+              onClick={() => setSchrittNr(s.nr)}
+              className={`flex items-center gap-3 rounded-lg p-3 text-left ${
+                gewaehlt?.nr === s.nr
+                  ? "bg-blue-50 outline outline-2 outline-blue-600"
+                  : "hover:bg-slate-50"
+              }`}
+            >
+              <span
+                className={`grid h-9 w-9 shrink-0 place-items-center rounded-full text-sm font-bold ${
+                  s.quittung
+                    ? s.quittung.abweichung
+                      ? "bg-amber-500 text-white"
+                      : "bg-emerald-600 text-white"
+                    : "bg-slate-200 text-slate-700"
+                }`}
+              >
+                {s.quittung ? "✓" : s.nr}
+              </span>
+              <span>
+                <span className="block font-semibold">{s.bezeichnung}</span>
+                <span className="block text-xs text-slate-500">
+                  {s.quittung
+                    ? t("terminal.quittiertVon", { benutzer: s.quittung.benutzer })
+                    : s.quittierpflicht
+                      ? t("terminal.pflicht")
+                      : t("terminal.optional")}
+                </span>
+              </span>
+            </button>
+          ))}
+        </Card>
+
+        {gewaehlt ? (
+          <SchrittPanel
+            key={`${gewaehlt.nr}-${gewaehlt.quittung ? "q" : "o"}`}
+            auftragId={auftrag.id}
+            schritt={gewaehlt}
+            aktiv={laeuft}
+            onQuittiert={uebernehmen}
+          />
+        ) : (
+          <Card className="p-5 text-slate-500">{t("terminal.keineSchritte")}</Card>
+        )}
+
+        <Card className="flex flex-col gap-3 p-4">
+          <h3 className="font-semibold">{t("terminal.aktionen")}</h3>
+          {auftrag.status === "freigegeben" && (
+            <Button
+              variant="ok"
+              className="py-4 text-lg"
+              disabled={aktion.isPending}
+              onClick={() => aktion.mutate("starten")}
+            >
+              ▶ {t("terminal.starten")}
+            </Button>
+          )}
+          {unterbrochen && (
+            <Button
+              variant="ok"
+              className="py-4 text-lg"
+              disabled={aktion.isPending}
+              onClick={() => aktion.mutate("fortsetzen")}
+            >
+              ▶ {t("terminal.fortsetzen")}
+            </Button>
+          )}
+          {(laeuft || unterbrochen) && (
+            <Button className="py-4 text-lg" onClick={() => setDialog("menge")}>
+              {t("terminal.mengeBuchen")}
+            </Button>
+          )}
+          {laeuft && (
+            <>
+              <Button
+                variant="warn"
+                className="py-4 text-lg"
+                onClick={() => setDialog("unterbrechen")}
+              >
+                ⏸ {t("terminal.unterbrechen")}
+              </Button>
+              <Button
+                variant="primary"
+                className="py-4 text-lg"
+                onClick={() => setDialog("beenden")}
+              >
+                {t("terminal.beenden")}
+              </Button>
+            </>
+          )}
+          {onZurueck && (
+            <Button className="py-3" onClick={onZurueck}>
+              ← {t("terminal.zurueck")}
+            </Button>
+          )}
+          {auftrag.status === "beendet" && (
+            <Button variant="primary" className="py-4 text-lg" onClick={onFertig}>
+              {t("terminal.naechsterAuftrag")}
+            </Button>
+          )}
+        </Card>
+      </div>
+
+      {dialog === "menge" && (
+        <MengeDialog
+          ausfuehrung={a}
+          onClose={() => setDialog(null)}
+          onGebucht={(neu) => {
+            uebernehmen(neu);
+            setDialog(null);
+          }}
+        />
+      )}
+      {dialog === "unterbrechen" && (
+        <UnterbrechenDialog
+          ausfuehrung={a}
+          onClose={() => setDialog(null)}
+          onFertig={(neu) => {
+            uebernehmen(neu);
+            setDialog(null);
+          }}
+        />
+      )}
+      {dialog === "beenden" && (
+        <BeendenDialog
+          ausfuehrung={a}
+          onClose={() => setDialog(null)}
+          onFertig={(neu) => {
+            uebernehmen(neu);
+            setDialog(null);
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+function Kennzahl({ label, wert }: { label: string; wert: React.ReactNode }) {
+  return (
+    <div className="min-w-36 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3">
+      <p className="text-xs text-slate-500">{label}</p>
+      <p className="text-xl font-bold tabular-nums">{wert}</p>
+    </div>
+  );
+}
+
+function Laufzeit({ start, ende }: { start: string | null; ende: string | null }) {
+  const [jetzt, setJetzt] = useState(() => Date.now());
+  useEffect(() => {
+    if (ende) return;
+    const timer = window.setInterval(() => setJetzt(Date.now()), 30_000);
+    return () => window.clearInterval(timer);
+  }, [ende]);
+  if (!start) return <>–</>;
+  const minuten = Math.max(
+    0,
+    Math.floor(((ende ? new Date(ende).getTime() : jetzt) - new Date(start).getTime()) / 60_000),
+  );
+  return (
+    <span className="tabular-nums">
+      {Math.floor(minuten / 60)}:{String(minuten % 60).padStart(2, "0")} h
+    </span>
+  );
+}
+
+function SchrittPanel({
+  auftragId,
+  schritt,
+  aktiv,
+  onQuittiert,
+}: {
+  auftragId: string;
+  schritt: Schritt;
+  aktiv: boolean;
+  onQuittiert: (neu: Ausfuehrung) => void;
+}) {
+  const { t, i18n } = useTranslation();
+  const api = useApi();
+  const [werte, setWerte] = useState<Record<string, string>>(() =>
+    Object.fromEntries(
+      schritt.sollparameter.map((p) => [
+        p.name,
+        schritt.quittung?.istwerte[p.name] ?? formatZahl(p.sollwert, i18n.language),
+      ]),
+    ),
+  );
+  const [kommentar, setKommentar] = useState(schritt.quittung?.kommentar ?? "");
+  const quittiert = Boolean(schritt.quittung);
+  const abweichend = schritt.sollparameter.filter((p) =>
+    ausserhalbToleranz(p, werte[p.name] ?? ""),
+  );
+  const ungueltig = schritt.sollparameter.some((p) => !istZahl(werte[p.name] ?? ""));
+  const kommentarFehlt = abweichend.length > 0 && !kommentar.trim();
+
+  const quittieren = useMutation({
+    mutationFn: () =>
+      api.post<Ausfuehrung>(`/api/v1/auftraege/${auftragId}/schritte/${schritt.nr}/quittieren`, {
+        istwerte: Object.fromEntries(
+          Object.entries(werte).map(([k, v]) => [k, normalizeDecimal(v)]),
+        ),
+        kommentar,
+      }),
+    onSuccess: onQuittiert,
+  });
+
+  return (
+    <Card className="flex flex-col gap-4 p-5">
+      <div>
+        <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+          {t("terminal.schritt", { nr: schritt.nr })}
+          {schritt.quittierpflicht && ` · ${t("terminal.pflicht")}`}
+        </p>
+        <h3 className="mt-1 text-2xl font-bold">{schritt.bezeichnung}</h3>
+        {schritt.anweisung && <p className="mt-2 text-lg text-slate-700">{schritt.anweisung}</p>}
+      </div>
+
+      {schritt.sollparameter.length > 0 && (
+        <div className="flex flex-col gap-3">
+          {schritt.sollparameter.map((p) => {
+            const ausserhalb = ausserhalbToleranz(p, werte[p.name] ?? "");
+            return (
+              <label
+                key={p.name}
+                className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1"
+              >
+                <span className="text-lg font-semibold">{p.name}</span>
+                <span className="row-span-2 flex items-center gap-2">
+                  <input
+                    inputMode="decimal"
+                    aria-label={p.name}
+                    aria-invalid={ausserhalb}
+                    disabled={quittiert || !aktiv}
+                    className={`${inputClass} w-36 py-3 text-right text-2xl font-bold ${
+                      ausserhalb ? "border-red-500 bg-red-50 text-red-800" : ""
+                    }`}
+                    value={werte[p.name] ?? ""}
+                    onChange={(e) => setWerte({ ...werte, [p.name]: e.target.value })}
+                  />
+                  <span className="w-14 text-lg text-slate-600">{p.einheit}</span>
+                </span>
+                <span
+                  className={`text-sm ${ausserhalb ? "font-semibold text-red-700" : "text-slate-500"}`}
+                >
+                  {t("terminal.soll")} {formatZahl(p.sollwert, i18n.language)} {p.einheit}
+                  {toleranzText(p, i18n.language) &&
+                    ` · ${t("terminal.toleranz")} ${toleranzText(p, i18n.language)}`}
+                </span>
+              </label>
+            );
+          })}
+        </div>
+      )}
+
+      {(abweichend.length > 0 || (quittiert && kommentar)) && (
+        <label className="flex flex-col gap-1">
+          <span className={`font-semibold ${kommentarFehlt ? "text-red-700" : ""}`}>
+            {quittiert ? t("terminal.kommentar") : t("terminal.abweichungBegruenden")}
+          </span>
+          <textarea
+            rows={2}
+            disabled={quittiert}
+            className={`${inputClass} text-lg`}
+            value={kommentar}
+            onChange={(e) => setKommentar(e.target.value)}
+          />
+        </label>
+      )}
+
+      <ErrorBanner error={quittieren.error} />
+      {quittiert && schritt.quittung ? (
+        <p className="rounded-lg bg-emerald-50 p-3 text-emerald-900">
+          ✓{" "}
+          {t("terminal.quittiertAm", {
+            benutzer: schritt.quittung.benutzer,
+            zeit: new Date(schritt.quittung.quittiert_am).toLocaleTimeString(i18n.language, {
+              hour: "2-digit",
+              minute: "2-digit",
+            }),
+          })}
+          {schritt.quittung.abweichung && ` · ${t("terminal.mitAbweichung")}`}
+        </p>
+      ) : (
+        <Button
+          variant="ok"
+          className="py-4 text-lg"
+          disabled={!aktiv || ungueltig || kommentarFehlt || quittieren.isPending}
+          onClick={() => quittieren.mutate()}
+        >
+          ✓ {t("terminal.quittieren")}
+        </Button>
+      )}
+      {!aktiv && !quittiert && (
+        <p className="text-sm text-slate-500">{t("terminal.erstStarten")}</p>
+      )}
+    </Card>
+  );
+}

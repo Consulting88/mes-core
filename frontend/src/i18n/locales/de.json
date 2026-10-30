@@ -10,7 +10,48 @@
     "auftraege": "Aufträge"
   },
   "terminal": {
-    "title": "Werkerterminal"
+    "title": "Werkerterminal",
+    "linieWechseln": "Linie wechseln",
+    "linieWaehlen": "An welcher Linie steht dieses Terminal?",
+    "keineLinien": "Es sind noch keine Linien angelegt (Stammdaten → Anlagen).",
+    "anstehend": "Anstehende Aufträge",
+    "keineAuftraege": "Für diese Linie sind keine Aufträge freigegeben.",
+    "auftrag": "Auftrag",
+    "istSoll": "Ist / Soll",
+    "ausschuss": "Ausschuss",
+    "laufzeit": "Laufzeit",
+    "stillstandSeit": "Stillstand: {{grund}} seit",
+    "pflicht": "Quittierpflicht",
+    "optional": "optional",
+    "quittiertVon": "quittiert · {{benutzer}}",
+    "keineSchritte": "Diese Rezeptur hat keine Arbeitsschritte.",
+    "aktionen": "Aktionen",
+    "starten": "Auftrag starten",
+    "fortsetzen": "Fortsetzen",
+    "mengeBuchen": "Menge / Ausschuss buchen",
+    "unterbrechen": "Unterbrechen",
+    "beenden": "Auftrag beenden",
+    "zurueck": "Zur Auftragsliste",
+    "naechsterAuftrag": "Nächster Auftrag",
+    "schritt": "Schritt {{nr}}",
+    "soll": "Soll",
+    "toleranz": "Toleranz",
+    "kommentar": "Kommentar",
+    "abweichungBegruenden": "Außerhalb der Toleranz – bitte begründen",
+    "quittieren": "Quittieren",
+    "quittiertAm": "Quittiert von {{benutzer}} um {{zeit}} Uhr",
+    "mitAbweichung": "mit Abweichung",
+    "erstStarten": "Zum Quittieren den Auftrag starten bzw. fortsetzen.",
+    "bisher": "Bisher: {{menge}} {{einheit}} gut, {{ausschuss}} {{einheit}} Ausschuss",
+    "gutmenge": "Gutmenge",
+    "korrektur": "Korrektur (abziehen)",
+    "korrekturGrund": "Grund der Korrektur",
+    "buchen": "Buchen",
+    "warumStillstand": "Warum wird unterbrochen?",
+    "geplant": "geplant",
+    "kommentarOptional": "Kommentar (optional)",
+    "beendenFrage": "Auftrag {{nr}} beenden?",
+    "pflichtOffen": "Noch nicht quittiert: Schritt {{schritte}}. Bitte zuerst quittieren."
   },
   "admin": {
     "title": "Stammdaten"
@@ -39,7 +80,8 @@
       "materialien": "Materialien",
       "rezepturen": "Rezepturen",
       "anlagen": "Anlagen",
-      "personal": "Personal"
+      "personal": "Personal",
+      "stillstandsgruende": "Stillstandsgründe"
     },
     "suche": "Suche",
     "nurAktive": "Nur aktive",
@@ -186,5 +228,16 @@
       "rest": "Schnittstelle",
       "erp": "ERP"
     }
+  },
+  "stillstand": {
+    "hinweis": "Gründe, die der Werker beim Unterbrechen wählt. „Geplant“ (z. B. Pause) zählt in der OEE nicht als Verlust.",
+    "neu": "Neuer Grund",
+    "bearbeiten": "Grund bearbeiten",
+    "code": "Code",
+    "codeHinweis": "Großbuchstaben, Ziffern und _. Nach dem Anlegen fest – Auswertungen beziehen sich darauf.",
+    "art": "Art",
+    "geplant": "Geplant",
+    "ungeplant": "Ungeplant",
+    "geplantFrage": "Geplanter Stillstand (z. B. Pause, Wartung)"
   }
 }

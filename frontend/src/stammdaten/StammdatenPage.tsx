@@ -8,11 +8,17 @@ import { AnlagenTab } from "./AnlagenTab";
 import { MaterialienTab } from "./MaterialienTab";
 import { PersonalTab } from "./PersonalTab";
 import { RezepturenTab } from "./RezepturenTab";
+import { StillstandsgruendeTab } from "./StillstandsgruendeTab";
 
 const tabs = [
   { path: "materialien", labelKey: "stammdaten.tabs.materialien", element: <MaterialienTab /> },
   { path: "rezepturen", labelKey: "stammdaten.tabs.rezepturen", element: <RezepturenTab /> },
   { path: "anlagen", labelKey: "stammdaten.tabs.anlagen", element: <AnlagenTab /> },
+  {
+    path: "stillstandsgruende",
+    labelKey: "stammdaten.tabs.stillstandsgruende",
+    element: <StillstandsgruendeTab />,
+  },
   { path: "personal", labelKey: "stammdaten.tabs.personal", element: <PersonalTab /> },
 ] as const;
 

@@ -10,7 +10,48 @@
     "auftraege": "Orders"
   },
   "terminal": {
-    "title": "Operator terminal"
+    "title": "Operator terminal",
+    "linieWechseln": "Change line",
+    "linieWaehlen": "Which line is this terminal at?",
+    "keineLinien": "No lines defined yet (Master data → Equipment).",
+    "anstehend": "Upcoming orders",
+    "keineAuftraege": "No released orders for this line.",
+    "auftrag": "Order",
+    "istSoll": "Actual / target",
+    "ausschuss": "Scrap",
+    "laufzeit": "Run time",
+    "stillstandSeit": "Downtime: {{grund}} since",
+    "pflicht": "Confirmation required",
+    "optional": "optional",
+    "quittiertVon": "confirmed · {{benutzer}}",
+    "keineSchritte": "This recipe has no process steps.",
+    "aktionen": "Actions",
+    "starten": "Start order",
+    "fortsetzen": "Resume",
+    "mengeBuchen": "Book quantity / scrap",
+    "unterbrechen": "Pause",
+    "beenden": "Finish order",
+    "zurueck": "Back to order list",
+    "naechsterAuftrag": "Next order",
+    "schritt": "Step {{nr}}",
+    "soll": "Target",
+    "toleranz": "Tolerance",
+    "kommentar": "Comment",
+    "abweichungBegruenden": "Out of tolerance – please explain",
+    "quittieren": "Confirm",
+    "quittiertAm": "Confirmed by {{benutzer}} at {{zeit}}",
+    "mitAbweichung": "with deviation",
+    "erstStarten": "Start or resume the order to confirm steps.",
+    "bisher": "So far: {{menge}} {{einheit}} good, {{ausschuss}} {{einheit}} scrap",
+    "gutmenge": "Good quantity",
+    "korrektur": "Correction (subtract)",
+    "korrekturGrund": "Reason for correction",
+    "buchen": "Book",
+    "warumStillstand": "Why is the order paused?",
+    "geplant": "planned",
+    "kommentarOptional": "Comment (optional)",
+    "beendenFrage": "Finish order {{nr}}?",
+    "pflichtOffen": "Not yet confirmed: step {{schritte}}. Please confirm first."
   },
   "admin": {
     "title": "Master data"
@@ -39,7 +80,8 @@
       "materialien": "Materials",
       "rezepturen": "Recipes",
       "anlagen": "Equipment",
-      "personal": "Personnel"
+      "personal": "Personnel",
+      "stillstandsgruende": "Downtime reasons"
     },
     "suche": "Search",
     "nurAktive": "Active only",
@@ -186,5 +228,16 @@
       "rest": "Interface",
       "erp": "ERP"
     }
+  },
+  "stillstand": {
+    "hinweis": "Reasons the operator selects when pausing. 'Planned' (e.g. break) does not count as a loss in OEE.",
+    "neu": "New reason",
+    "bearbeiten": "Edit reason",
+    "code": "Code",
+    "codeHinweis": "Upper-case letters, digits and _. Fixed after creation – reports refer to it.",
+    "art": "Type",
+    "geplant": "Planned",
+    "ungeplant": "Unplanned",
+    "geplantFrage": "Planned downtime (e.g. break, maintenance)"
   }
 }

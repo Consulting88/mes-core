@@ -31,3 +31,10 @@ export type ImportBericht = Schemas["ImportBerichtOut"];
 export type ImportErgebnis = Schemas["ImportErgebnis"];
 export type ImportLauf = Schemas["ImportLaufOut"];
 export type ErpInfo = Schemas["ErpInfo"];
+
+export type Ausfuehrung = Schemas["AusfuehrungOut"];
+export type Schritt = Schemas["SchrittOut"];
+export type Sollparameter = Schemas["SollparameterSchema-Output"];
+export type Buchung = Schemas["BuchungOut"];
+export type Stillstand = Schemas["StillstandOut"];
+export type Stillstandsgrund = Schemas["GrundOut"];
