@@ -1258,7 +1258,7 @@
         "tags": [
           "stammdaten: rezepturen"
         ],
-        "summary": "Bezeichnung ändern (nur Entwurf)",
+        "summary": "Kopfdaten ändern: Bezeichnung, Idealleistung (nur Entwurf)",
         "operationId": "update_rezeptur_api_v1_rezepturen__rezeptur_id__patch",
         "security": [
           {
@@ -7635,6 +7635,30 @@
             "maxLength": 255,
             "minLength": 1,
             "title": "Bezeichnung"
+          },
+          "ideal_leistung_je_h": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "exclusiveMinimum": 0.0
+                  },
+                  {
+                    "type": "string"
+                  }
+                ],
+                "description": "Dezimalzahl als String, z. B. \"50.25\" – ohne Rundungsfehler"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ideal Leistung Je H",
+            "description": "Menge (Einheit des Materials) je Stunde bei Idealtakt; Grundlage der OEE-Leistung",
+            "examples": [
+              "600"
+            ]
           }
         },
         "additionalProperties": false,
@@ -7673,6 +7697,18 @@
             "type": "string",
             "title": "Bezeichnung"
           },
+          "ideal_leistung_je_h": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "Dezimalzahl als String, z. B. \"50.25\" – ohne Rundungsfehler"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ideal Leistung Je H"
+          },
           "status": {
             "$ref": "#/components/schemas/OperationsDefinitionStatus"
           },
@@ -7710,6 +7746,7 @@
           "material_bezeichnung",
           "version_nr",
           "bezeichnung",
+          "ideal_leistung_je_h",
           "status",
           "freigegeben_am",
           "version",
@@ -7746,6 +7783,18 @@
             "type": "string",
             "title": "Bezeichnung"
           },
+          "ideal_leistung_je_h": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "Dezimalzahl als String, z. B. \"50.25\" – ohne Rundungsfehler"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ideal Leistung Je H"
+          },
           "status": {
             "$ref": "#/components/schemas/OperationsDefinitionStatus"
           },
@@ -7780,6 +7829,7 @@
           "material_bezeichnung",
           "version_nr",
           "bezeichnung",
+          "ideal_leistung_je_h",
           "status",
           "freigegeben_am",
           "version",
@@ -7794,6 +7844,30 @@
             "maxLength": 255,
             "minLength": 1,
             "title": "Bezeichnung"
+          },
+          "ideal_leistung_je_h": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "exclusiveMinimum": 0.0
+                  },
+                  {
+                    "type": "string"
+                  }
+                ],
+                "description": "Dezimalzahl als String, z. B. \"50.25\" – ohne Rundungsfehler"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ideal Leistung Je H",
+            "description": "Menge (Einheit des Materials) je Stunde bei Idealtakt; Grundlage der OEE-Leistung",
+            "examples": [
+              "600"
+            ]
           }
         },
         "additionalProperties": false,
@@ -7801,7 +7875,8 @@
         "required": [
           "bezeichnung"
         ],
-        "title": "RezepturUpdate"
+        "title": "RezepturUpdate",
+        "description": "Kopfdaten vollständig: ein fehlendes ``ideal_leistung_je_h`` löscht den Wert."
       },
       "Role": {
         "type": "string",

@@ -165,7 +165,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Bezeichnung ändern (nur Entwurf) */
+        /** Kopfdaten ändern: Bezeichnung, Idealleistung (nur Entwurf) */
         patch: operations["update_rezeptur_api_v1_rezepturen__rezeptur_id__patch"];
         trace?: never;
     };
@@ -1660,6 +1660,12 @@ export interface components {
             material_id: string;
             /** Bezeichnung */
             bezeichnung: string;
+            /**
+             * Ideal Leistung Je H
+             * @description Menge (Einheit des Materials) je Stunde bei Idealtakt; Grundlage der OEE-Leistung
+             * @example 600
+             */
+            ideal_leistung_je_h?: (number | string) | null;
         };
         /** RezepturOut */
         RezepturOut: {
@@ -1681,6 +1687,8 @@ export interface components {
             version_nr: number;
             /** Bezeichnung */
             bezeichnung: string;
+            /** Ideal Leistung Je H */
+            ideal_leistung_je_h: string | null;
             status: components["schemas"]["OperationsDefinitionStatus"];
             /** Freigegeben Am */
             freigegeben_am: string | null;
@@ -1716,6 +1724,8 @@ export interface components {
             version_nr: number;
             /** Bezeichnung */
             bezeichnung: string;
+            /** Ideal Leistung Je H */
+            ideal_leistung_je_h: string | null;
             status: components["schemas"]["OperationsDefinitionStatus"];
             /** Freigegeben Am */
             freigegeben_am: string | null;
@@ -1730,10 +1740,19 @@ export interface components {
              */
             geaendert_am: string;
         };
-        /** RezepturUpdate */
+        /**
+         * RezepturUpdate
+         * @description Kopfdaten vollständig: ein fehlendes ``ideal_leistung_je_h`` löscht den Wert.
+         */
         RezepturUpdate: {
             /** Bezeichnung */
             bezeichnung: string;
+            /**
+             * Ideal Leistung Je H
+             * @description Menge (Einheit des Materials) je Stunde bei Idealtakt; Grundlage der OEE-Leistung
+             * @example 600
+             */
+            ideal_leistung_je_h?: (number | string) | null;
         };
         /**
          * Role

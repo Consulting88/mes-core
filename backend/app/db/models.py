@@ -90,6 +90,7 @@ class OperationsDefinition(AuditedEntity):
         UniqueConstraint("material_id", "version_nr"),
         check_in("status", OperationsDefinitionStatus),
         CheckConstraint("version_nr >= 1", name="version_nr_positiv"),
+        CheckConstraint("ideal_leistung_je_h > 0", name="ideal_leistung_positiv"),
         # Höchstens eine freigegebene Version und höchstens ein Entwurf je Material.
         Index(
             "uq_operations_definition_freigegeben",
@@ -112,6 +113,8 @@ class OperationsDefinition(AuditedEntity):
         String(16), server_default=OperationsDefinitionStatus.ENTWURF.value
     )
     freigegeben_am: Mapped[datetime | None]
+    ideal_leistung_je_h: Mapped[Decimal | None]
+    """Menge (Einheit des Materials) je Stunde bei Idealtakt – Grundlage der OEE-Leistung."""
 
 
 class Segment(AuditedEntity):
@@ -258,6 +261,7 @@ class Stillstand(AuditedEntity):
             unique=True,
             postgresql_where=text("ende IS NULL"),
         ),
+        Index("ix_stillstand_equipment_beginn", "equipment_id", "beginn"),
     )
 
     equipment_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("equipment.id"), index=True)
@@ -291,7 +295,10 @@ class MengenBuchung(Base):
     """Gut- und Ausschussmenge. Append-only; die ID erzeugt das Terminal (Idempotenz)."""
 
     __tablename__ = "mengen_buchung"
-    __table_args__ = (CheckConstraint("menge <> 0 OR ausschuss <> 0", name="nicht_leer"),)
+    __table_args__ = (
+        CheckConstraint("menge <> 0 OR ausschuss <> 0", name="nicht_leer"),
+        Index("ix_mengen_buchung_zeitpunkt", "zeitpunkt"),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
     job_order_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("job_order.id"), index=True)

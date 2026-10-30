@@ -84,3 +84,51 @@ def test_secret_not_in_repr(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("MES_DATABASE_URL", "postgresql+asyncpg://u:geheim@db/mes")
 
     assert "geheim" not in repr(DatabaseSettings())
+
+
+def test_default_shift_model(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("MES_DATABASE_URL", "postgresql+asyncpg://u@db/mes")
+    monkeypatch.setenv("MES_OIDC_ISSUER", ISSUER)
+
+    settings = Settings()
+
+    assert [s.name for s in settings.schichtmodell] == ["Früh", "Spät", "Nacht"]
+    assert settings.werkszone.key == "Europe/Berlin"
+
+
+def test_shift_model_from_environment(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("MES_DATABASE_URL", "postgresql+asyncpg://u@db/mes")
+    monkeypatch.setenv("MES_OIDC_ISSUER", ISSUER)
+    monkeypatch.setenv(
+        "MES_SCHICHTEN",
+        '[{"name": "Tag", "beginn": "07:00", "ende": "15:30"},'
+        ' {"name": "Abend", "beginn": "15:30", "ende": "23:00"}]',
+    )
+
+    assert [(s.name, s.ende.minute) for s in Settings().schichtmodell] == [
+        ("Tag", 30),
+        ("Abend", 0),
+    ]
+
+
+@pytest.mark.parametrize(
+    ("name", "value", "meldung"),
+    [
+        (
+            "MES_SCHICHTEN",
+            '[{"name": "A", "beginn": "06:00", "ende": "14:00"},'
+            ' {"name": "B", "beginn": "13:00", "ende": "20:00"}]',
+            "überschneiden",
+        ),
+        ("MES_ZEITZONE", "Mars/Olympus", "Unbekannte Zeitzone"),
+    ],
+)
+def test_invalid_shift_model_or_zone(
+    monkeypatch: pytest.MonkeyPatch, name: str, value: str, meldung: str
+) -> None:
+    monkeypatch.setenv("MES_DATABASE_URL", "postgresql+asyncpg://u@db/mes")
+    monkeypatch.setenv("MES_OIDC_ISSUER", ISSUER)
+    monkeypatch.setenv(name, value)
+
+    with pytest.raises(ValidationError, match=meldung):
+        Settings()

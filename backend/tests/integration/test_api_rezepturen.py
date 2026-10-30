@@ -193,3 +193,53 @@ async def test_recipe_for_unknown_material_422(api: AsyncClient, idp: TestIdp) -
     response = await _create(api, idp, {"id": "00000000-0000-0000-0000-000000000000"})
 
     problem(response, 422)
+
+
+async def test_ideal_rate_in_header_and_copied_to_new_version(
+    api: AsyncClient, idp: TestIdp, materials: tuple[dict[str, Any], dict[str, Any]]
+) -> None:
+    produkt, rohstoff = materials
+    planer = as_role(idp, "planer")
+    created = await api.post(
+        URL,
+        json={
+            "material_id": produkt["id"],
+            "bezeichnung": "Standard",
+            "ideal_leistung_je_h": "600",
+        },
+        headers=planer,
+    )
+    rezeptur = ok(created, 201)
+    assert rezeptur["ideal_leistung_je_h"] == "600"
+    url = f"{URL}/{rezeptur['id']}"
+
+    zero = await api.patch(
+        url,
+        json={"bezeichnung": "Standard", "ideal_leistung_je_h": "0"},
+        headers={**planer, **if_match(created)},
+    )
+    problem(zero, 422)
+    changed = await api.patch(
+        url,
+        json={"bezeichnung": "Schnell", "ideal_leistung_je_h": "750.5"},
+        headers={**planer, **if_match(created)},
+    )
+    assert ok(changed)["ideal_leistung_je_h"] == "750.5"
+
+    filled = await api.put(
+        f"{url}/inhalt", json=_inhalt(produkt, rohstoff), headers={**planer, **if_match(changed)}
+    )
+    ok(
+        await api.post(
+            f"{url}/freigeben", headers={**as_role(idp, "qualitaet"), **if_match(filled)}
+        )
+    )
+    copy = await api.post(f"{url}/neue-version", headers=planer)
+    assert ok(copy, 201)["ideal_leistung_je_h"] == "750.5"
+
+    cleared = await api.patch(
+        f"{URL}/{copy.json()['id']}",
+        json={"bezeichnung": "Ohne Takt"},
+        headers={**planer, **if_match(copy)},
+    )
+    assert ok(cleared)["ideal_leistung_je_h"] is None

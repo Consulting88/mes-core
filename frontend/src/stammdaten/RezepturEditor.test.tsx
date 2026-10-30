@@ -21,6 +21,7 @@ function rezeptur(status: Rezeptur["status"]): Rezeptur {
     material_bezeichnung: "Gewürzmischung",
     version_nr: 4,
     bezeichnung: "Standard",
+    ideal_leistung_je_h: null,
     status,
     freigegeben_am: null,
     version: 7,

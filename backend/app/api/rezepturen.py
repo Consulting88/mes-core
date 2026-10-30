@@ -127,17 +127,29 @@ class InhaltSchema(BaseModel):
         )
 
 
+_IDEAL_LEISTUNG = Field(
+    None,
+    gt=0,
+    description="Menge (Einheit des Materials) je Stunde bei Idealtakt; Grundlage der OEE-Leistung",
+    examples=["600"],
+)
+
+
 class RezepturCreate(BaseModel):
     model_config = _STRICT
 
     material_id: uuid.UUID
     bezeichnung: str = Field(min_length=1, max_length=255)
+    ideal_leistung_je_h: Menge | None = _IDEAL_LEISTUNG
 
 
 class RezepturUpdate(BaseModel):
+    """Kopfdaten vollständig: ein fehlendes ``ideal_leistung_je_h`` löscht den Wert."""
+
     model_config = _STRICT
 
     bezeichnung: str = Field(min_length=1, max_length=255)
+    ideal_leistung_je_h: Menge | None = _IDEAL_LEISTUNG
 
 
 class RezepturSummary(BaseModel):
@@ -147,6 +159,7 @@ class RezepturSummary(BaseModel):
     material_bezeichnung: str
     version_nr: int
     bezeichnung: str
+    ideal_leistung_je_h: Menge | None
     status: OperationsDefinitionStatus
     freigegeben_am: datetime | None
     version: int = Field(description="Für If-Match beim Ändern")
@@ -166,6 +179,7 @@ def _summary(item: service.RezepturUebersicht | service.RezepturDetail) -> Rezep
         material_bezeichnung=m.bezeichnung,
         version_nr=r.version_nr,
         bezeichnung=r.bezeichnung,
+        ideal_leistung_je_h=r.ideal_leistung_je_h,
         status=OperationsDefinitionStatus(r.status),
         freigegeben_am=r.freigegeben_am,
         version=r.version,
@@ -212,14 +226,20 @@ async def create_rezeptur(
     body: RezepturCreate, principal: Pfleger, sessionmaker: Sessionmaker, response: Response
 ) -> RezepturOut:
     detail = await service.create_rezeptur(
-        sessionmaker, principal, material_id=body.material_id, bezeichnung=body.bezeichnung
+        sessionmaker,
+        principal,
+        material_id=body.material_id,
+        bezeichnung=body.bezeichnung,
+        ideal_leistung_je_h=body.ideal_leistung_je_h,
     )
     response.headers["Location"] = f"{router.prefix}/{detail.rezeptur.id}"
     return _detail(detail, response)
 
 
 @router.patch(
-    "/{rezeptur_id}", summary="Bezeichnung ändern (nur Entwurf)", responses=WRITE_RESPONSES
+    "/{rezeptur_id}",
+    summary="Kopfdaten ändern: Bezeichnung, Idealleistung (nur Entwurf)",
+    responses=WRITE_RESPONSES,
 )
 async def update_rezeptur(
     rezeptur_id: uuid.UUID,
@@ -229,8 +249,8 @@ async def update_rezeptur(
     sessionmaker: Sessionmaker,
     response: Response,
 ) -> RezepturOut:
-    detail = await service.update_bezeichnung(
-        sessionmaker, principal, rezeptur_id, version, body.bezeichnung
+    detail = await service.update_kopf(
+        sessionmaker, principal, rezeptur_id, version, body.bezeichnung, body.ideal_leistung_je_h
     )
     return _detail(detail, response)
 

@@ -208,7 +208,12 @@ async def get_rezeptur(sessionmaker: Sessionmaker, rezeptur_id: uuid.UUID) -> Re
 
 
 async def create_rezeptur(
-    sessionmaker: Sessionmaker, principal: Principal, *, material_id: uuid.UUID, bezeichnung: str
+    sessionmaker: Sessionmaker,
+    principal: Principal,
+    *,
+    material_id: uuid.UUID,
+    bezeichnung: str,
+    ideal_leistung_je_h: Decimal | None = None,
 ) -> RezepturDetail:
     async with write(sessionmaker, principal) as session:
         material = await session.get(Material, material_id)
@@ -220,6 +225,7 @@ async def create_rezeptur(
             material_id=material_id,
             version_nr=await _next_version_nr(session, material_id),
             bezeichnung=bezeichnung,
+            ideal_leistung_je_h=ideal_leistung_je_h,
             status=Status.ENTWURF.value,
         )
         session.add(rezeptur)
@@ -234,17 +240,19 @@ async def create_rezeptur(
         return RezepturDetail(rezeptur, material, RezepturInhalt())
 
 
-async def update_bezeichnung(
+async def update_kopf(
     sessionmaker: Sessionmaker,
     principal: Principal,
     rezeptur_id: uuid.UUID,
     expected_version: int,
     bezeichnung: str,
+    ideal_leistung_je_h: Decimal | None,
 ) -> RezepturDetail:
     async with write(sessionmaker, principal) as session:
         rezeptur = await _get_for_update(session, rezeptur_id, expected_version)
         ensure_operations_definition_editable(Status(rezeptur.status))
         rezeptur.bezeichnung = bezeichnung
+        rezeptur.ideal_leistung_je_h = ideal_leistung_je_h
         await session.flush()
         await session.refresh(rezeptur)
         await record_event(session, principal, "rezeptur.geaendert", {"id": rezeptur.id})
@@ -349,6 +357,7 @@ async def new_version(
             material_id=source.material_id,
             version_nr=await _next_version_nr(session, source.material_id),
             bezeichnung=source.bezeichnung,
+            ideal_leistung_je_h=source.ideal_leistung_je_h,
             status=Status.ENTWURF.value,
         )
         session.add(draft)

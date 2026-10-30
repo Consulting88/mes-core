@@ -6,16 +6,37 @@ Priorität: Konstruktor > Umgebung > YAML (``MES_CONFIG_FILE``) > Secret-Dateien
 """
 
 import os
+from datetime import time
 from pathlib import Path
 from typing import Literal
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from pydantic import Field, SecretStr
+from pydantic import BaseModel, Field, SecretStr, field_validator
 from pydantic_settings import (
     BaseSettings,
     PydanticBaseSettingsSource,
     SettingsConfigDict,
     YamlConfigSettingsSource,
 )
+
+from app.domain.oee import Schicht, pruefe_schichtmodell
+from app.domain.rules import DomainError
+
+DEFAULT_SCHICHTEN: list[dict[str, str]] = [
+    {"name": "Früh", "beginn": "06:00", "ende": "14:00"},
+    {"name": "Spät", "beginn": "14:00", "ende": "22:00"},
+    {"name": "Nacht", "beginn": "22:00", "ende": "06:00"},
+]
+
+
+class SchichtConfig(BaseModel):
+    name: str = Field(min_length=1, max_length=32)
+    beginn: time
+    ende: time
+
+    def to_domain(self) -> Schicht:
+        return Schicht(self.name, self.beginn, self.ende)
+
 
 DEFAULT_CSV_SPALTEN: dict[str, str] = {
     "erp_nr": "Auftrag",
@@ -79,6 +100,12 @@ class Settings(DatabaseSettings):
     zeitzone: str = "Europe/Berlin"
     """Werkszeitzone: Termine ohne Zeitzone (CSV) gelten hier und werden als UTC gespeichert."""
 
+    schichten: list[SchichtConfig] = Field(
+        default_factory=lambda: [SchichtConfig.model_validate(s) for s in DEFAULT_SCHICHTEN],
+        description="Schichtmodell in Werkszeit; als Umgebungsvariable JSON-Liste",
+    )
+    """OEE je Schicht. Endet eine Schicht nicht nach ihrem Beginn, geht sie über Mitternacht."""
+
     csv_trennzeichen: str = Field(";", min_length=1, max_length=1)
     csv_spalten: dict[str, str] = Field(
         default_factory=lambda: dict(DEFAULT_CSV_SPALTEN),
@@ -94,6 +121,32 @@ class Settings(DatabaseSettings):
     """SAP-Arbeitsplatz → UNS-Pfad der Linie, z. B. {"MISCH01": "werk1/mischerei/linie1"}."""
     erp_abruf_intervall_s: float | None = None
     """Automatischer Abruf; ``None`` = nur per Knopf/API."""
+
+    @field_validator("zeitzone")
+    @classmethod
+    def _zeitzone_bekannt(cls, wert: str) -> str:
+        try:
+            ZoneInfo(wert)
+        except (ZoneInfoNotFoundError, ValueError) as exc:
+            raise ValueError(f"Unbekannte Zeitzone {wert!r}") from exc
+        return wert
+
+    @field_validator("schichten")
+    @classmethod
+    def _schichtmodell_gueltig(cls, wert: list[SchichtConfig]) -> list[SchichtConfig]:
+        try:
+            pruefe_schichtmodell([s.to_domain() for s in wert])
+        except DomainError as exc:
+            raise ValueError(str(exc)) from exc
+        return wert
+
+    @property
+    def schichtmodell(self) -> list[Schicht]:
+        return [s.to_domain() for s in self.schichten]
+
+    @property
+    def werkszone(self) -> ZoneInfo:
+        return ZoneInfo(self.zeitzone)
 
     @property
     def jwks_url(self) -> str:
