@@ -128,7 +128,9 @@ jobs:
       - uses: actions/checkout@v4
       - name: CI-.env erzeugen
         run: |
-          sed -e "s/bitte-aendern/ci-$(openssl rand -hex 8)/" .env.example > .env
+          # SAP-Mock an: die E2E prüft, dass erneut gesendete Rückmeldungen zugestellt werden.
+          sed -e "s/bitte-aendern/ci-$(openssl rand -hex 8)/" \
+            -e"s/^MES_ERP_ADAPTER=keiner$/MES_ERP_ADAPTER=mock/" .env.example > .env
           demo_password="$(grep '^DEMO_PASSWORD=' .env | cut -d= -f2-)"
           echo "::add-mask::${demo_password}"
           echo "E2E_DEMO_PASSWORD=${demo_password}" >> "$GITHUB_ENV"
@@ -186,7 +188,7 @@ jobs:
           node-version: 22
           cache: pnpm
           cache-dependency-path: frontend/pnpm-lock.yaml
-      - name: E2E gegen den Stack (Login, Rollen, Stammdaten, Terminal)
+      - name: E2E gegen den Stack (Login, Rollen, Stammdaten, Terminal, ERP-Rückmeldung)
         working-directory: frontend
         env:
           DEMO_PASSWORD: ${{ env.E2E_DEMO_PASSWORD }}

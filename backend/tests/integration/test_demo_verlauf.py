@@ -6,8 +6,10 @@ from decimal import Decimal
 from typing import Any
 
 from httpx import AsyncClient
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from app.db.models import ErpRueckmeldung, JobOrder
 from scripts import demo_daten, demo_verlauf
 from tests.auth_helpers import TestIdp
 from tests.integration.api_helpers import create_linie, ok
@@ -42,6 +44,19 @@ async def test_history_fills_the_dashboard(
         sessionmaker, demo_daten.DEMO, jetzt=jetzt, linien=(test_linie,), prefix=prefix
     )
     assert again == 0, "idempotent"
+
+    async with sessionmaker() as session:
+        outbox = (
+            await session.execute(
+                select(ErpRueckmeldung.art, ErpRueckmeldung.status, JobOrder.erp_nr)
+                .join(JobOrder, JobOrder.id == ErpRueckmeldung.job_order_id)
+                .where(JobOrder.erp_nr.startswith(prefix))
+            )
+        ).all()
+    assert sum(art == "abschluss" for art, _, _ in outbox) == 12
+    assert sum(art == "menge" for art, _, _ in outbox) > 12 * 6
+    # Nur die Endrückmeldung des jüngsten Auftrags ist aufgegeben.
+    assert [(a, nr) for a, s, nr in outbox if s != "gesendet"] == [("abschluss", f"{prefix}0012")]
 
     params: dict[str, Any] = {
         "von": (jetzt - timedelta(days=7)).isoformat(),

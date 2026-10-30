@@ -8,16 +8,20 @@ werktags Früh, samstags nur die Frühschicht der Mischlinie. Die laufende Schic
 die füllt man selbst am Terminal.
 
 Die Rückmeldungen werden direkt in die Tabellen geschrieben (rückdatiert, was über die
-Terminal-API nicht geht); der Änderungslog vermerkt sie als „demo-daten“.
+Terminal-API nicht geht); der Änderungslog vermerkt sie als „demo-daten“. Dazu passend die
+ERP-Rückmeldungen in der Outbox: alle gesendet, nur die Endrückmeldung des jüngsten Auftrags
+je Linie ist nach mehreren Ausfällen aufgegeben – zum Vorführen von „Erneut senden“.
 Idempotent: gibt es schon Verlaufsaufträge, passiert nichts.
 """
 
+import itertools
 import os
 import random
 import uuid
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta
 from decimal import Decimal
+from typing import Any
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import select
@@ -25,6 +29,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import (
     Equipment,
+    ErpRueckmeldung,
     JobOrder,
     JobResponse,
     Material,
@@ -33,12 +38,20 @@ from app.db.models import (
     Stillstand,
     Stillstandsgrund,
 )
-from app.domain.enums import JobOrderStatus, OperationsDefinitionStatus
+from app.domain import erp_rueckmeldung as erp
+from app.domain.enums import (
+    JobOrderStatus,
+    OperationsDefinitionStatus,
+    RueckmeldeArt,
+    RueckmeldeStatus,
+)
 from app.domain.permissions import Principal
 from app.services.common import Sessionmaker, write
 
 PREFIX = "VERLAUF-"
 TAGE = 7
+AUSFALL = "ErpNichtErreichbar: SAP-Mock: simulierter Ausfall (HTTP 503)"
+AUSFALL_VERSUCHE = 10
 
 
 @dataclass(frozen=True)
@@ -100,6 +113,60 @@ async def _ideal_leistung(
         await session.flush()
 
 
+@dataclass
+class Rueckmelder:
+    """Outbox-Einträge zu den rückdatierten Buchungen, mit fortlaufenden Belegnummern."""
+
+    session: AsyncSession
+    belege: "itertools.count[int]"
+
+    def gesendet(
+        self,
+        auftrag: JobOrder,
+        art: RueckmeldeArt,
+        schluessel: str,
+        payload: dict[str, Any],
+        zeit: datetime,
+    ) -> None:
+        self.session.add(
+            ErpRueckmeldung(
+                schluessel=schluessel,
+                job_order_id=auftrag.id,
+                art=art,
+                payload=payload,
+                status=RueckmeldeStatus.GESENDET,
+                versuche=1,
+                naechster_versuch=zeit,
+                erp_beleg=f"10{next(self.belege):08d}",
+                angelegt_am=zeit,
+                gesendet_am=zeit + timedelta(seconds=3),
+            )
+        )
+
+    def aufgegeben(
+        self,
+        auftrag: JobOrder,
+        art: RueckmeldeArt,
+        schluessel: str,
+        payload: dict[str, Any],
+        zeit: datetime,
+    ) -> None:
+        letzter = zeit + erp.naechster_versuch_in(AUSFALL_VERSUCHE)
+        self.session.add(
+            ErpRueckmeldung(
+                schluessel=schluessel,
+                job_order_id=auftrag.id,
+                art=art,
+                payload=payload,
+                status=RueckmeldeStatus.AUFGEGEBEN,
+                versuche=AUSFALL_VERSUCHE,
+                naechster_versuch=letzter,
+                letzter_fehler=AUSFALL,
+                angelegt_am=zeit,
+            )
+        )
+
+
 async def _schicht(
     session: AsyncSession,
     zufall: random.Random,
@@ -109,6 +176,10 @@ async def _schicht(
     gruende: dict[str, Stillstandsgrund],
     beginn: datetime,
     erp_nr: str,
+    einheit: str,
+    rueckmelder: Rueckmelder,
+    *,
+    ausfall: bool,
 ) -> None:
     start = beginn + timedelta(minutes=10)
     ende = beginn + timedelta(hours=8, minutes=-10)
@@ -134,18 +205,21 @@ async def _schicht(
             (start + timedelta(hours=stunde, minutes=versatz), dauer, zufall.choice(linie.gruende))
         )
         stillstand_min[stunde] = dauer
+    unterbrechungen = []
     for beginn_st, dauer, code in ereignisse:
+        bis = min(beginn_st + timedelta(minutes=dauer), ende)
         session.add(
             Stillstand(
                 equipment_id=anlage.id,
                 job_order_id=auftrag.id,
                 grund_id=gruende[code].id,
                 beginn=beginn_st,
-                ende=min(beginn_st + timedelta(minutes=dauer), ende),
+                ende=bis,
                 benutzer="demo-daten",
                 kommentar="",
             )
         )
+        unterbrechungen.append(erp.Unterbrechung(beginn_st, bis, gruende[code].geplant))
 
     gut_summe = aus_summe = Decimal(0)
     stunden = (ende - start) / timedelta(hours=1)
@@ -157,15 +231,24 @@ async def _schicht(
         ausschuss = _runden(menge * zufall.uniform(*linie.ausschuss), linie.stellen)
         gut = _runden(menge, linie.stellen) - ausschuss
         if gut > 0 or ausschuss > 0:
+            buchung_id = _uuid(zufall)
+            zeitpunkt = min(start + timedelta(hours=stunde + anteil), ende)
             session.add(
                 MengenBuchung(
-                    id=_uuid(zufall),
+                    id=buchung_id,
                     job_order_id=auftrag.id,
-                    zeitpunkt=min(start + timedelta(hours=stunde + anteil), ende),
+                    zeitpunkt=zeitpunkt,
                     menge=gut,
                     ausschuss=ausschuss,
                     benutzer="demo-daten",
                 )
+            )
+            rueckmelder.gesendet(
+                auftrag,
+                RueckmeldeArt.MENGE,
+                erp.schluessel_buchung(buchung_id),
+                erp.menge_payload(erp_nr, gut, ausschuss, einheit),
+                zeitpunkt,
             )
             gut_summe += gut
             aus_summe += ausschuss
@@ -175,6 +258,17 @@ async def _schicht(
             job_order_id=auftrag.id, istmenge=gut_summe, ausschuss=aus_summe, start=start, ende=ende
         )
     )
+    abschluss = erp.abschluss_payload(
+        erp_nr,
+        istmenge=gut_summe,
+        ausschuss=aus_summe,
+        einheit=einheit,
+        start=start,
+        ende=ende,
+        unterbrechungen=unterbrechungen,
+    )
+    melden = rueckmelder.aufgegeben if ausfall else rueckmelder.gesendet
+    melden(auftrag, RueckmeldeArt.ABSCHLUSS, erp.schluessel_abschluss(auftrag.id), abschluss, ende)
 
 
 async def anlegen(
@@ -194,6 +288,7 @@ async def anlegen(
             return 0
         gruende = {g.code: g for g in await session.scalars(select(Stillstandsgrund))}
         heute: date = jetzt.astimezone(zone).date()
+        rueckmelder = Rueckmelder(session, itertools.count(1))
         nr = 0
         for linie in linien:
             anlage = await session.scalar(select(Equipment).where(Equipment.uns_pfad == linie.pfad))
@@ -208,21 +303,31 @@ async def anlegen(
             if anlage is None or rezeptur is None:
                 continue
             await _ideal_leistung(session, rezeptur, linie)
-            for tage_zurueck in range(TAGE - 1, -1, -1):
-                tag = heute - timedelta(days=tage_zurueck)
-                for schichtbeginn in linie.schichten.get(tag.weekday(), ()):
-                    beginn = datetime.combine(tag, schichtbeginn, tzinfo=zone).astimezone(UTC)
-                    if beginn + timedelta(hours=8) > jetzt:
-                        continue  # laufende und künftige Schichten bleiben frei
-                    nr += 1
-                    await _schicht(
-                        session,
-                        zufall,
-                        linie,
-                        anlage,
-                        rezeptur,
-                        gruende,
-                        beginn,
-                        f"{prefix}{nr:04d}",
-                    )
+            einheit = await session.scalar(
+                select(Material.einheit).where(Material.id == rezeptur.material_id)
+            )
+            schichten = [
+                beginn
+                for tage_zurueck in range(TAGE - 1, -1, -1)
+                for tag in [heute - timedelta(days=tage_zurueck)]
+                for schichtbeginn in linie.schichten.get(tag.weekday(), ())
+                for beginn in [datetime.combine(tag, schichtbeginn, tzinfo=zone).astimezone(UTC)]
+                # laufende und künftige Schichten bleiben frei
+                if beginn + timedelta(hours=8) <= jetzt
+            ]
+            for i, beginn in enumerate(schichten):
+                nr += 1
+                await _schicht(
+                    session,
+                    zufall,
+                    linie,
+                    anlage,
+                    rezeptur,
+                    gruende,
+                    beginn,
+                    f"{prefix}{nr:04d}",
+                    einheit or "",
+                    rueckmelder,
+                    ausfall=i == len(schichten) - 1,
+                )
         return nr

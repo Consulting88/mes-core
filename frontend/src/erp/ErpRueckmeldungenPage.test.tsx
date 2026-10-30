@@ -60,11 +60,11 @@ const wartend = eintrag({
   payload: { erp_nr: "1000123", istmenge: "240", ausschuss: "2.5", einheit: "kg" },
 });
 
-function basis() {
+function basis(verbrauch: ErpRueckmeldung = aufgegeben) {
   server.use(
     http.get("*/api/v1/erp-rueckmeldungen", ({ request }) => {
       const status = new URL(request.url).searchParams.get("status");
-      const alle = [wartend, aufgegeben, eintrag({})];
+      const alle = [wartend, verbrauch, eintrag({})];
       const items = status ? alle.filter((e) => e.status === status) : alle;
       return HttpResponse.json({ items, total: items.length, limit: 50, offset: 0 });
     }),
@@ -103,7 +103,9 @@ describe("ErpRueckmeldungenPage", () => {
     server.use(
       http.post(`*/api/v1/erp-rueckmeldungen/${aufgegeben.id}/erneut-senden`, () => {
         gesendet = true;
-        return HttpResponse.json({ ...aufgegeben, status: "offen", versuche: 0 });
+        const neu: ErpRueckmeldung = { ...aufgegeben, status: "offen", versuche: 0 };
+        basis(neu);
+        return HttpResponse.json(neu);
       }),
     );
     renderWith(<ErpRueckmeldungenPage />, { role: "planer" });

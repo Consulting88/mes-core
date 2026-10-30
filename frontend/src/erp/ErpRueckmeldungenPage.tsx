@@ -220,7 +220,8 @@ export function ErpRueckmeldungenPage() {
       )}
       {offen && (
         <Detail
-          rueckmeldung={offen}
+          // Aus der Liste, sobald vorhanden: zeigt den Fortschritt des Workers live.
+          rueckmeldung={list.data?.items.find((r) => r.id === offen.id) ?? offen}
           zeit={zeit}
           onChange={setOffen}
           onClose={() => setOffen(null)}
