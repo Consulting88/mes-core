@@ -154,6 +154,7 @@ def register_error_handlers(app: FastAPI) -> None:
         VersionConflictError,
         StaleDataError,
         DomainError,
+        UngueltigerZeitraumError,
     ):
         app.add_exception_handler(exc_type, _handle)
     app.add_exception_handler(RequestValidationError, _handle_validation)

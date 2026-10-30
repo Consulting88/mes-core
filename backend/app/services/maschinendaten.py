@@ -7,7 +7,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
-from sqlalchemy import func, or_, select, text
+from sqlalchemy import DateTime, Interval, Uuid, bindparam, func, or_, select, text
 
 from app.db.models import EdgeStatus, Equipment, TagAktuell
 from app.services.common import Sessionmaker
@@ -98,6 +98,11 @@ async def verlauf(
         WHERE equipment_id = :equipment_id AND tag = :tag AND zeit >= :von AND zeit < :bis
         GROUP BY 1 ORDER BY 1
         """
+    ).bindparams(
+        bindparam("breite", type_=Interval()),
+        bindparam("von", type_=DateTime(timezone=True)),
+        bindparam("bis", type_=DateTime(timezone=True)),
+        bindparam("equipment_id", type_=Uuid()),
     )
     async with sm() as session:
         rows = await session.execute(

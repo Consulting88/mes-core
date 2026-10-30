@@ -122,9 +122,7 @@ def upgrade() -> None:
 def downgrade() -> None:
     op.execute("SELECT remove_retention_policy('tag_value', if_exists => true)")
     op.execute("SELECT remove_compression_policy('tag_value', if_exists => true)")
-    op.execute(
-        "SELECT decompress_chunk(c, if_not_compressed => true) FROM show_chunks('tag_value') c"
-    )
+    op.execute("SELECT decompress_chunk(c, true) FROM show_chunks('tag_value') c")
     op.execute("ALTER TABLE tag_value SET (timescaledb.compress = false)")
     op.drop_table("mqtt_cursor")
     op.drop_constraint(op.f("uq_event_nr"), "event", type_="unique")
