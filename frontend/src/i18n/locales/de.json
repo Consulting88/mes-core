@@ -78,7 +78,8 @@
     "verbrauchBuchen": "Verbrauch buchen",
     "rohstoffe": "Rohstoffe & Chargen",
     "erzeugnisCharge": "Erzeugnis-Charge",
-    "chargeScannenKurz": "Charge scannen"
+    "chargeScannenKurz": "Charge scannen",
+    "buchungKommentar": "Kommentar (z. B. Grund für Ausschuss)"
   },
   "admin": {
     "title": "Stammdaten"

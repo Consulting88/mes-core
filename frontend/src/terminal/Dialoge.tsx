@@ -144,16 +144,17 @@ export function MengeDialog({
         />
         {t("terminal.korrektur")}
       </label>
-      {korrektur && (
-        <label className="flex flex-col gap-1">
-          <span className="font-semibold">{t("terminal.korrekturGrund")}</span>
-          <input
-            className={`${inputClass} py-3 text-lg`}
-            value={kommentar}
-            onChange={(e) => setKommentar(e.target.value)}
-          />
-        </label>
-      )}
+      {/* Immer sichtbar: Plugins (z. B. Pflichtkommentar) können eine Begründung verlangen. */}
+      <label className="flex flex-col gap-1">
+        <span className="font-semibold">
+          {t(korrektur ? "terminal.korrekturGrund" : "terminal.buchungKommentar")}
+        </span>
+        <input
+          className={`${inputClass} py-3 text-lg`}
+          value={kommentar}
+          onChange={(e) => setKommentar(e.target.value)}
+        />
+      </label>
       <ErrorBanner error={buchen.error} />
       <Button
         variant="primary"

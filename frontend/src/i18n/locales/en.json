@@ -78,7 +78,8 @@
     "verbrauchBuchen": "Book consumption",
     "rohstoffe": "Raw materials & lots",
     "erzeugnisCharge": "Output lot",
-    "chargeScannenKurz": "Scan lot"
+    "chargeScannenKurz": "Scan lot",
+    "buchungKommentar": "Comment (e.g. reason for scrap)"
   },
   "admin": {
     "title": "Master data"

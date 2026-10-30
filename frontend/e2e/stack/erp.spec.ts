@@ -9,6 +9,7 @@ import { expect, test } from "@playwright/test";
 import { login } from "./helpers";
 
 test("Planung sendet eine aufgegebene ERP-Rückmeldung erneut", async ({ page }) => {
+  test.setTimeout(60_000);
   await login(page, "demo-planer", "/erp");
   await expect(page.getByRole("heading", { level: 1, name: "ERP-Rückmeldungen" })).toBeVisible();
   const mitZiel = await page.getByText(/^Ziel: /).isVisible();
@@ -22,10 +23,11 @@ test("Planung sendet eine aufgegebene ERP-Rückmeldung erneut", async ({ page })
   const detail = page.getByRole("dialog");
   await detail.getByRole("button", { name: "Erneut senden" }).click();
   await expect(detail.getByRole("button", { name: "Erneut senden" })).toHaveCount(0);
-  // Filter lösen und auf den Auftrag einschränken, damit die Liste den Eintrag live nachlädt.
+  // Panel schließen (sein Overlay deckt die Filter ab), Filter lösen und auf den Auftrag
+  // einschränken; die Liste lädt den Eintrag live nach, bis der Worker ihn zugestellt hat.
+  await detail.getByRole("button", { name: "Schließen" }).click();
   await page.getByRole("button", { name: /Aufgegeben/ }).click();
   await page.getByLabel("Suche").fill(erpNr);
-  await expect(detail.getByText(mitZiel ? "Gesendet" : "Offen", { exact: true })).toBeVisible({
-    timeout: 30_000,
-  });
+  const neu = page.getByRole("row").filter({ hasText: "Endrückmeldung" }).first();
+  await expect(neu).toContainText(mitZiel ? "Gesendet" : "Offen", { timeout: 30_000 });
 });
