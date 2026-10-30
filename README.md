@@ -24,7 +24,8 @@ docker compose up -d --build --wait
 docker compose --profile demo run --rm keycloak-demo-users
 ```
 
-Demodaten (Werk mit Misch- und Montagelinie, Materialien, Rezepturen, Aufträge) anlegen:
+Demodaten (Werk mit Misch- und Montagelinie, Materialien, Rezepturen, Aufträge und ein
+Produktionsverlauf der letzten 7 Tage für das OEE-Dashboard) anlegen:
 
 ```bash
 docker compose run --rm migrate python -m scripts.demo_daten

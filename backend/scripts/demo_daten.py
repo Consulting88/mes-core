@@ -1,6 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Tedex
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Legt Demodaten an: ein Werk mit Misch- und Montagelinie, Materialien, Rezepturen, Aufträge.
+"""Legt Demodaten an: ein Werk mit Misch- und Montagelinie, Materialien, Rezepturen, Aufträge
+und einen Produktionsverlauf der letzten 7 Tage (``scripts.demo_verlauf``) für das Dashboard.
 
 Läuft über die Services (gleiche Regeln, Events und Änderungslog wie die API).
 Idempotent: ist das Demomaterial schon vorhanden, passiert nichts.
@@ -23,6 +24,7 @@ from app.domain.permissions import Principal
 from app.domain.rezeptur import Arbeitsschritt, RezepturInhalt, Sollparameter, Stuecklistenposition
 from app.services import auftraege, chargen, equipment, materialien, rezepturen
 from app.services.common import Sessionmaker
+from scripts import demo_verlauf
 
 DEMO = Principal(
     subject="system:demo-daten",
@@ -93,9 +95,14 @@ async def _rezeptur(
     inhalt: RezepturInhalt,
     *,
     freigeben: bool,
+    ideal_leistung_je_h: str | None = None,
 ) -> None:
     detail = await rezepturen.create_rezeptur(
-        sm, DEMO, material_id=material.id, bezeichnung=bezeichnung
+        sm,
+        DEMO,
+        material_id=material.id,
+        bezeichnung=bezeichnung,
+        ideal_leistung_je_h=Decimal(ideal_leistung_je_h) if ideal_leistung_je_h else None,
     )
     detail = await rezepturen.replace_inhalt(
         sm, DEMO, detail.rezeptur.id, detail.rezeptur.version, inhalt
@@ -109,9 +116,12 @@ async def main() -> None:
     sm = create_sessionmaker(engine)
     try:
         async with sm() as session:
-            if await session.scalar(select(Material).where(Material.nummer == "100-4711")):
-                print("Demodaten sind schon vorhanden – nichts zu tun.")
-                return
+            vorhanden = await session.scalar(select(Material).where(Material.nummer == "100-4711"))
+        if vorhanden:
+            # Ältere Demo-Installationen bekommen den OEE-Verlauf nachgetragen.
+            anzahl = await demo_verlauf.anlegen(sm, DEMO)
+            print(f"Demodaten sind schon vorhanden – Verlauf: {anzahl} Aufträge ergänzt.")
+            return
 
         anlagen = await _anlagen(sm)
 
@@ -159,10 +169,17 @@ async def main() -> None:
                 Stuecklistenposition(mischung.id, MaterialRole.ERZEUGNIS, Decimal("59.2"), 5),
             ),
         )
-        await _rezeptur(sm, mischung, "Standard 59,2 kg", mischen, freigeben=True)
+        await _rezeptur(
+            sm, mischung, "Standard 59,2 kg", mischen, freigeben=True, ideal_leistung_je_h="240"
+        )
         # Version 2 als Entwurf – zum Ausprobieren der Freigabe durch die Qualität.
         await _rezeptur(
-            sm, mischung, "Standard 59,2 kg (längere Mischzeit)", mischen, freigeben=False
+            sm,
+            mischung,
+            "Standard 59,2 kg (längere Mischzeit)",
+            mischen,
+            freigeben=False,
+            ideal_leistung_je_h="220",
         )
 
         montage = RezepturInhalt(
@@ -180,7 +197,9 @@ async def main() -> None:
                 Stuecklistenposition(baugruppe.id, MaterialRole.ERZEUGNIS, Decimal("1")),
             ),
         )
-        await _rezeptur(sm, baugruppe, "Montage Standard", montage, freigeben=True)
+        await _rezeptur(
+            sm, baugruppe, "Montage Standard", montage, freigeben=True, ideal_leistung_je_h="30"
+        )
 
         morgen = datetime.now(UTC).replace(hour=5, minute=0, second=0, microsecond=0)
         zeilen = [
@@ -233,9 +252,10 @@ async def main() -> None:
                 sm, DEMO, charge.lot.id, charge.lot.version, "frei", "Demo: Wareneingang geprüft"
             )
 
+        verlauf = await demo_verlauf.anlegen(sm, DEMO)
         print(
             f"Demodaten angelegt: {len(anlagen)} Anlagen, 7 Materialien, "
-            f"3 Rezepturversionen, Aufträge {bericht.zaehler}"
+            f"3 Rezepturversionen, Aufträge {bericht.zaehler}, Verlauf {verlauf} Aufträge"
         )
     finally:
         await engine.dispose()
