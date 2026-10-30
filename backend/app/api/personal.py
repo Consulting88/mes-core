@@ -61,8 +61,8 @@ async def list_personal(
 async def update_personal(
     personnel_id: uuid.UUID,
     body: PersonalUpdate,
-    version: IfMatch,
     principal: Verwalter,
+    version: IfMatch,
     sessionmaker: Sessionmaker,
     response: Response,
 ) -> PersonalOut:

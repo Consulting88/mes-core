@@ -216,8 +216,8 @@ async def create_rezeptur(
 async def update_rezeptur(
     rezeptur_id: uuid.UUID,
     body: RezepturUpdate,
-    version: IfMatch,
     principal: Pfleger,
+    version: IfMatch,
     sessionmaker: Sessionmaker,
     response: Response,
 ) -> RezepturOut:
@@ -236,8 +236,8 @@ async def update_rezeptur(
 async def replace_inhalt(
     rezeptur_id: uuid.UUID,
     body: InhaltSchema,
-    version: IfMatch,
     principal: Pfleger,
+    version: IfMatch,
     sessionmaker: Sessionmaker,
     response: Response,
 ) -> RezepturOut:
@@ -255,8 +255,8 @@ async def replace_inhalt(
 )
 async def release(
     rezeptur_id: uuid.UUID,
-    version: IfMatch,
     principal: Freigeber,
+    version: IfMatch,
     sessionmaker: Sessionmaker,
     response: Response,
 ) -> RezepturOut:
@@ -270,8 +270,8 @@ async def release(
 )
 async def archive(
     rezeptur_id: uuid.UUID,
-    version: IfMatch,
     principal: Freigeber,
+    version: IfMatch,
     sessionmaker: Sessionmaker,
     response: Response,
 ) -> RezepturOut:

@@ -190,7 +190,7 @@ async def list_rezepturen(
             .limit(limit)
             .offset(offset)
         )
-        return [RezepturUebersicht(od, m) for od, m in rows.tuples()], total
+        return [RezepturUebersicht(od, m) for od, m in rows], total
 
 
 async def get_rezeptur(sessionmaker: Sessionmaker, rezeptur_id: uuid.UUID) -> RezepturDetail:

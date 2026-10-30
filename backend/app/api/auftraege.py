@@ -334,8 +334,8 @@ async def _wechsel(
 )
 async def freigeben(
     auftrag_id: uuid.UUID,
-    version: IfMatch,
     principal: Planer,
+    version: IfMatch,
     sessionmaker: Sessionmaker,
     response: Response,
 ) -> AuftragOut:
@@ -347,8 +347,8 @@ async def freigeben(
 @router.post("/{auftrag_id}/abbrechen", summary="Auftrag abbrechen", responses=WRITE_RESPONSES)
 async def abbrechen(
     auftrag_id: uuid.UUID,
-    version: IfMatch,
     principal: Planer,
+    version: IfMatch,
     sessionmaker: Sessionmaker,
     response: Response,
 ) -> AuftragOut:

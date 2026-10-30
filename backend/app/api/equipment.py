@@ -106,8 +106,8 @@ async def create_equipment(
 async def update_equipment(
     equipment_id: uuid.UUID,
     body: EquipmentUpdate,
-    version: IfMatch,
     principal: Pfleger,
+    version: IfMatch,
     sessionmaker: Sessionmaker,
     response: Response,
 ) -> EquipmentOut:

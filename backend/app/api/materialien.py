@@ -110,8 +110,8 @@ async def create_material(
 async def update_material(
     material_id: uuid.UUID,
     body: MaterialUpdate,
-    version: IfMatch,
     principal: Pfleger,
+    version: IfMatch,
     sessionmaker: Sessionmaker,
     response: Response,
 ) -> MaterialOut:
