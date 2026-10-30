@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from sqlalchemy import Select, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.models import Equipment, ImportLauf, JobOrder, Material, OperationsDefinition
+from app.db.models import Equipment, Event, ImportLauf, JobOrder, Material, OperationsDefinition
 from app.domain.auftrag import AuftragsZeile, ZeilenErgebnis, zaehle
 from app.domain.enums import (
     EquipmentType,
@@ -93,7 +93,7 @@ async def _lade_kontext(
     )
     if sperren:
         query = query.with_for_update(of=JobOrder)
-    vorhanden = {jo.erp_nr: (jo, mid) for jo, mid in (await session.execute(query)).tuples()}
+    vorhanden = {jo.erp_nr: (jo, mid) for jo, mid in await session.execute(query)}
     return _Kontext(materialien, freigegeben, equipment, vorhanden)
 
 
@@ -140,6 +140,7 @@ async def import_zeilen(
         ctx = await _lade_kontext(session, zeilen, sperren=not probelauf)
         user_id = None if probelauf else await resolve_user_id(session, principal)
         gesehen: set[str] = set()
+        events: list[Event] = []
 
         for z in zeilen:
 
@@ -188,7 +189,7 @@ async def import_zeilen(
                 if not probelauf:
                     for key, value in aenderungen.items():
                         setattr(auftrag, key, value)
-                    session.add(
+                    events.append(
                         make_event(
                             principal,
                             "auftrag.aktualisiert",
@@ -220,7 +221,7 @@ async def import_zeilen(
                     equipment_id=equipment_id,
                 )
                 session.add(auftrag)
-                session.add(
+                events.append(
                     make_event(
                         principal,
                         "auftrag.importiert",
@@ -235,6 +236,10 @@ async def import_zeilen(
         zaehler = zaehle(ergebnisse)
         lauf_id = None
         if not probelauf:
+            # Ohne ORM-Beziehung kennt SQLAlchemy die Abhängigkeit Event → Auftrag nicht:
+            # erst die Aufträge schreiben, dann die Events (sonst verletzt der Fremdschlüssel).
+            await session.flush()
+            session.add_all(events)
             lauf = ImportLauf(
                 id=uuid.uuid4(),
                 quelle=quelle.value,
@@ -311,14 +316,14 @@ async def list_auftraege(
             .limit(limit)
             .offset(offset)
         )
-        return [AuftragUebersicht(*row) for row in rows.tuples()], total
+        return [AuftragUebersicht(*row) for row in rows], total
 
 
 async def _uebersicht(session: AsyncSession, auftrag_id: uuid.UUID) -> AuftragUebersicht:
     row = (await session.execute(_uebersicht_query().where(JobOrder.id == auftrag_id))).first()
     if row is None:
         raise NotFoundError("Auftrag", auftrag_id)
-    return AuftragUebersicht(*row.tuple())
+    return AuftragUebersicht(*row)
 
 
 async def get_auftrag(sessionmaker: Sessionmaker, auftrag_id: uuid.UUID) -> AuftragUebersicht:
