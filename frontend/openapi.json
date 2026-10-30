@@ -6286,6 +6286,66 @@
           }
         }
       }
+    },
+    "/api/v1/plugins": {
+      "get": {
+        "tags": [
+          "plugins"
+        ],
+        "summary": "Geladene Plugins",
+        "operationId": "list_plugins_api_v1_plugins_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PluginOut"
+                  },
+                  "type": "array",
+                  "title": "Response List Plugins Api V1 Plugins Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "keycloak": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -6802,6 +6862,53 @@
           "verbraeuche"
         ],
         "title": "ChargenstandOut"
+      },
+      "CursorOut": {
+        "properties": {
+          "nr": {
+            "type": "integer",
+            "title": "Nr"
+          },
+          "rueckstand": {
+            "type": "integer",
+            "title": "Rueckstand"
+          },
+          "versuche": {
+            "type": "integer",
+            "title": "Versuche"
+          },
+          "naechster_versuch": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Naechster Versuch"
+          },
+          "letzter_fehler": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Letzter Fehler"
+          },
+          "aktualisiert_am": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Aktualisiert Am"
+          }
+        },
+        "type": "object",
+        "required": [
+          "nr",
+          "rueckstand",
+          "versuche",
+          "naechster_versuch",
+          "letzter_fehler",
+          "aktualisiert_am"
+        ],
+        "title": "CursorOut"
       },
       "EdgeOut": {
         "properties": {
@@ -8565,6 +8672,75 @@
         "additionalProperties": false,
         "type": "object",
         "title": "PersonalUpdate"
+      },
+      "PluginOut": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "beschreibung": {
+            "type": "string",
+            "title": "Beschreibung"
+          },
+          "hooks": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Hooks"
+          },
+          "event_typen": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Event Typen"
+          },
+          "routen": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Routen"
+          },
+          "cursor": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CursorOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "version",
+          "beschreibung",
+          "hooks",
+          "event_typen",
+          "routen",
+          "cursor"
+        ],
+        "title": "PluginOut"
       },
       "PositionOut": {
         "properties": {

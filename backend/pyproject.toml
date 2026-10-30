@@ -92,3 +92,20 @@ forbidden_modules = [
   "app.events",
   "app.plugins",
 ]
+
+[[tool.importlinter.contracts]]
+name = "Beispiel-Plugins nutzen nur die öffentliche Plugin-API"
+type = "forbidden"
+source_modules = ["app.plugins.beispiele"]
+forbidden_modules = [
+  "app.api",
+  "app.auth",
+  "app.db",
+  "app.services",
+  "app.integrations",
+  "app.events",
+  "app.plugins.registry",
+  "app.plugins.typen",
+  "app.plugins.zustellung",
+]
+allow_indirect_imports = true

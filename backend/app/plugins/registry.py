@@ -8,6 +8,7 @@ from collections.abc import Awaitable, Callable, Iterable, Sequence
 from importlib.metadata import entry_points
 from typing import Any
 
+from fastapi import APIRouter, FastAPI
 from sqlalchemy import event as sa_event
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from sqlalchemy.orm import Session
@@ -30,6 +31,10 @@ ENTRY_POINT_GRUPPE = "mes_core.plugins"
 INFO_SCHLUESSEL = "mes_plugins"
 
 HOOKS = ("before_write", "after_write", "on_event", "register_routes")
+
+
+def routen_praefix(plugin: Plugin) -> str:
+    return f"/api/v1/plugins/{plugin.name}"
 
 
 class PluginLadefehler(Exception):
@@ -93,6 +98,13 @@ class PluginRegistry:
 
     def mit_hook(self, hook: str) -> list[Plugin]:
         return [p for p in self.plugins if hook in hooks_von(p)]
+
+    def routen_einhaengen(self, app: FastAPI) -> None:
+        """Je Plugin ein eigener Router unter ``/api/v1/plugins/<name>``."""
+        for p in self.mit_hook("register_routes"):
+            router = APIRouter(prefix=routen_praefix(p), tags=[f"plugin:{p.name}"])
+            p.register_routes(router)
+            app.include_router(router)
 
     def binden(self, sessionmaker: async_sessionmaker[AsyncSession]) -> None:
         """Schreibvorgänge über ``write()`` mit diesem Sessionmaker durchlaufen die Hooks."""

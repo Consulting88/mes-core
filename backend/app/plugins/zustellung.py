@@ -9,6 +9,8 @@ wartet mit Backoff; andere Plugins und der Core laufen weiter.
 
 import asyncio
 import logging
+from collections.abc import Sequence
+from dataclasses import dataclass
 from datetime import UTC, datetime
 
 from sqlalchemy import func, literal, select
@@ -87,3 +89,32 @@ async def plugin_event_schleife(
             verarbeitet = 0
         if not verarbeitet:
             await asyncio.sleep(intervall_s)
+
+
+@dataclass(frozen=True, slots=True)
+class CursorStand:
+    nr: int
+    rueckstand: int
+    versuche: int
+    naechster_versuch: datetime
+    letzter_fehler: str | None
+    aktualisiert_am: datetime
+
+
+async def cursor_stand(sessionmaker: Sessionmaker, namen: Sequence[str]) -> dict[str, CursorStand]:
+    if not namen:
+        return {}
+    async with sessionmaker() as session:
+        letzte = await session.scalar(select(func.coalesce(func.max(Event.nr), 0))) or 0
+        cursors = await session.scalars(select(PluginCursor).where(PluginCursor.name.in_(namen)))
+        return {
+            c.name: CursorStand(
+                nr=c.nr,
+                rueckstand=max(letzte - c.nr, 0),
+                versuche=c.versuche,
+                naechster_versuch=c.naechster_versuch,
+                letzter_fehler=c.letzter_fehler,
+                aktualisiert_am=c.aktualisiert_am,
+            )
+            for c in cursors
+        }

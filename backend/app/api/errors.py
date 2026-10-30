@@ -196,6 +196,7 @@ def register_error_handlers(app: FastAPI) -> None:
         InvalidReferenceError,
         ConflictError,
         VersionConflictError,
+        PluginAbgelehnt,
         StaleDataError,
         DomainError,
         UngueltigerZeitraumError,

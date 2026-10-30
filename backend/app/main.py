@@ -30,6 +30,9 @@ from app.api import (
     rezepturen,
     stillstandsgruende,
 )
+from app.api import (
+    plugins as plugins_api,
+)
 from app.api.errors import register_error_handlers
 from app.api.security import configure_oauth2_urls
 from app.auth.oidc import JwksCache, TokenVerifier
@@ -210,6 +213,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         chargen,
         oee,
         erp_rueckmeldungen,
+        plugins_api,
     ):
         app.include_router(modul.router)
+    plugins.routen_einhaengen(app)
     return app

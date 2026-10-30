@@ -150,6 +150,10 @@ services:
       # Werkszeitzone und Schichtmodell für die OEE (leer = Europe/Berlin, Früh/Spät/Nacht).
       MES_ZEITZONE: ${MES_ZEITZONE:-}
       MES_SCHICHTEN: ${MES_SCHICHTEN:-}
+      # Plugins als JSON-Liste "modul:objekt" (dazu installierte Entry Points mes_core.plugins).
+      # Standard: Beispiel-Plugin Pflichtkommentar – Ausschuss über der Schwelle braucht Kommentar.
+      MES_PLUGINS: '${MES_PLUGINS:-["app.plugins.beispiele.pflichtkommentar:erstellen"]}'
+      MES_PFLICHTKOMMENTAR_SCHWELLE: ${MES_PFLICHTKOMMENTAR_SCHWELLE:-0}
     ports:
       - "${BACKEND_PORT:-8000}:8000"
     depends_on:

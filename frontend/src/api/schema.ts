@@ -930,6 +930,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/plugins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Geladene Plugins */
+        get: operations["list_plugins_api_v1_plugins_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1168,6 +1185,27 @@ export interface components {
             positionen: components["schemas"]["PositionOut"][];
             /** Verbraeuche */
             verbraeuche: components["schemas"]["VerbrauchOut"][];
+        };
+        /** CursorOut */
+        CursorOut: {
+            /** Nr */
+            nr: number;
+            /** Rueckstand */
+            rueckstand: number;
+            /** Versuche */
+            versuche: number;
+            /**
+             * Naechster Versuch
+             * Format: date-time
+             */
+            naechster_versuch: string;
+            /** Letzter Fehler */
+            letzter_fehler: string | null;
+            /**
+             * Aktualisiert Am
+             * Format: date-time
+             */
+            aktualisiert_am: string;
         };
         /** EdgeOut */
         EdgeOut: {
@@ -1878,6 +1916,22 @@ export interface components {
             qualifikationen?: string[] | null;
             /** Aktiv */
             aktiv?: boolean | null;
+        };
+        /** PluginOut */
+        PluginOut: {
+            /** Name */
+            name: string;
+            /** Version */
+            version: string;
+            /** Beschreibung */
+            beschreibung: string;
+            /** Hooks */
+            hooks: string[];
+            /** Event Typen */
+            event_typen: string[] | null;
+            /** Routen */
+            routen: string | null;
+            cursor: components["schemas"]["CursorOut"] | null;
         };
         /** PositionOut */
         PositionOut: {
@@ -6811,6 +6865,53 @@ export interface operations {
             };
             /** @description If-Match fehlt */
             428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    list_plugins_api_v1_plugins_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PluginOut"][];
+                };
+            };
+            /** @description Nicht angemeldet */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Keine Berechtigung */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Nicht gefunden */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
