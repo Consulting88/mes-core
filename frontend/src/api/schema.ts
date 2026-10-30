@@ -613,6 +613,63 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/equipment/{equipment_id}/tags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Aktuelle Messwerte einer Anlage
+         * @description Letzter Wert je Tag; mit ``unteranlagen`` auch die Maschinen einer Linie.
+         */
+        get: operations["aktuelle_werte_api_v1_equipment__equipment_id__tags_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/equipment/{equipment_id}/tags/{tag}/verlauf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Verlauf eines Messwerts
+         * @description Verdichtet auf höchstens ``punkte`` Intervalle (Mittel, Min, Max). Standard: letzte Stunde.
+         */
+        get: operations["verlauf_api_v1_equipment__equipment_id__tags__tag__verlauf_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/edge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Status der Edge-Konnektoren */
+        get: operations["edge_status_api_v1_edge_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -756,6 +813,27 @@ export interface components {
             ausschuss: string;
             /** Kommentar */
             kommentar: string;
+        };
+        /** EdgeOut */
+        EdgeOut: {
+            /** Edge Id */
+            edge_id: string;
+            /** Status */
+            status: string;
+            /**
+             * Zeit
+             * Format: date-time
+             */
+            zeit: string;
+            /** Puffer */
+            puffer: number | null;
+            /**
+             * Empfangen Am
+             * Format: date-time
+             */
+            empfangen_am: string;
+            /** Veraltet */
+            veraltet: boolean;
         };
         /** EquipmentCreate */
         EquipmentCreate: {
@@ -1510,6 +1588,33 @@ export interface components {
             /** Kommentar */
             kommentar: string;
         };
+        /** TagWertOut */
+        TagWertOut: {
+            /**
+             * Equipment Id
+             * Format: uuid
+             */
+            equipment_id: string;
+            /** Uns Pfad */
+            uns_pfad: string;
+            /** Equipment Bezeichnung */
+            equipment_bezeichnung: string;
+            /** Tag */
+            tag: string;
+            /** Einheit */
+            einheit: string | null;
+            /**
+             * Zeit
+             * Format: date-time
+             */
+            zeit: string;
+            /** Wert */
+            wert: number | null;
+            /** Wert Text */
+            wert_text: string | null;
+            /** Qualitaet */
+            qualitaet: string;
+        };
         /** UnterbrechenAnfrage */
         UnterbrechenAnfrage: {
             /**
@@ -1535,6 +1640,20 @@ export interface components {
             input?: unknown;
             /** Context */
             ctx?: Record<string, never>;
+        };
+        /** VerlaufspunktOut */
+        VerlaufspunktOut: {
+            /**
+             * Zeit
+             * Format: date-time
+             */
+            zeit: string;
+            /** Mittel */
+            mittel: number | null;
+            /** Min */
+            min: number | null;
+            /** Max */
+            max: number | null;
         };
         /** ZeilenErgebnisOut */
         ZeilenErgebnisOut: {
@@ -4617,6 +4736,176 @@ export interface operations {
             };
             /** @description If-Match fehlt */
             428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    aktuelle_werte_api_v1_equipment__equipment_id__tags_get: {
+        parameters: {
+            query?: {
+                unteranlagen?: boolean;
+            };
+            header?: never;
+            path: {
+                equipment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TagWertOut"][];
+                };
+            };
+            /** @description Nicht angemeldet */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Keine Berechtigung */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Nicht gefunden */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    verlauf_api_v1_equipment__equipment_id__tags__tag__verlauf_get: {
+        parameters: {
+            query?: {
+                von?: string | null;
+                bis?: string | null;
+                punkte?: number;
+            };
+            header?: never;
+            path: {
+                equipment_id: string;
+                tag: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VerlaufspunktOut"][];
+                };
+            };
+            /** @description Nicht angemeldet */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Keine Berechtigung */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Nicht gefunden */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    edge_status_api_v1_edge_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EdgeOut"][];
+                };
+            };
+            /** @description Nicht angemeldet */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Keine Berechtigung */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Nicht gefunden */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

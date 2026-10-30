@@ -309,6 +309,17 @@ class Event(Base):
     job_order_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("job_order.id"), index=True)
     user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("personnel.id"))
     payload: Mapped[dict[str, Any]] = mapped_column(server_default=_EMPTY_JSON)
+    nr: Mapped[int] = mapped_column(BigInteger, Identity(always=True), unique=True)
+    """Fortlaufend – Reihenfolge für die Weiterleitung nach MQTT."""
+
+
+class MqttCursor(Base):
+    """Bis zu welcher ``event.nr`` nach MQTT gesendet wurde."""
+
+    __tablename__ = "mqtt_cursor"
+
+    name: Mapped[str] = mapped_column(String(64), primary_key=True)
+    nr: Mapped[int] = mapped_column(BigInteger)
 
 
 class TagValue(Base):
@@ -317,7 +328,9 @@ class TagValue(Base):
     __tablename__ = "tag_value"
     __table_args__ = (
         check_in("qualitaet", TagQuality),
-        CheckConstraint("wert IS NOT NULL OR wert_text IS NOT NULL", name="wert_vorhanden"),
+        CheckConstraint(
+            "wert IS NOT NULL OR wert_text IS NOT NULL OR qualitaet = 'bad'", name="wert_vorhanden"
+        ),
     )
 
     equipment_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("equipment.id"), primary_key=True)
@@ -326,6 +339,36 @@ class TagValue(Base):
     wert: Mapped[float | None]
     wert_text: Mapped[str | None] = mapped_column(Text)
     qualitaet: Mapped[str] = mapped_column(String(16))
+
+
+class TagAktuell(Base):
+    """Letzter Wert je Tag (von der MQTT-Bridge gepflegt) – für die Live-Anzeige."""
+
+    __tablename__ = "tag_aktuell"
+    __table_args__ = (check_in("qualitaet", TagQuality),)
+
+    equipment_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("equipment.id", ondelete="CASCADE"), primary_key=True
+    )
+    tag: Mapped[str] = mapped_column(String(128), primary_key=True)
+    einheit: Mapped[str | None] = mapped_column(String(32))
+    zeit: Mapped[datetime]
+    wert: Mapped[float | None]
+    wert_text: Mapped[str | None] = mapped_column(Text)
+    qualitaet: Mapped[str] = mapped_column(String(16))
+
+
+class EdgeStatus(Base):
+    """Letzter Heartbeat eines Edge-Konnektors."""
+
+    __tablename__ = "edge_status"
+    __table_args__ = (CheckConstraint("status IN ('online', 'offline')", name="status"),)
+
+    edge_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    status: Mapped[str] = mapped_column(String(16))
+    zeit: Mapped[datetime]
+    puffer: Mapped[int | None]
+    empfangen_am: Mapped[datetime] = mapped_column(server_default=func.now())
 
 
 class ImportLauf(Base):

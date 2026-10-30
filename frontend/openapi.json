@@ -4364,6 +4364,297 @@
           }
         }
       }
+    },
+    "/api/v1/equipment/{equipment_id}/tags": {
+      "get": {
+        "tags": [
+          "maschinendaten"
+        ],
+        "summary": "Aktuelle Messwerte einer Anlage",
+        "description": "Letzter Wert je Tag; mit ``unteranlagen`` auch die Maschinen einer Linie.",
+        "operationId": "aktuelle_werte_api_v1_equipment__equipment_id__tags_get",
+        "security": [
+          {
+            "keycloak": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "equipment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Equipment Id"
+            }
+          },
+          {
+            "name": "unteranlagen",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": true,
+              "title": "Unteranlagen"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TagWertOut"
+                  },
+                  "title": "Response Aktuelle Werte Api V1 Equipment  Equipment Id  Tags Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/equipment/{equipment_id}/tags/{tag}/verlauf": {
+      "get": {
+        "tags": [
+          "maschinendaten"
+        ],
+        "summary": "Verlauf eines Messwerts",
+        "description": "Verdichtet auf höchstens ``punkte`` Intervalle (Mittel, Min, Max). Standard: letzte Stunde.",
+        "operationId": "verlauf_api_v1_equipment__equipment_id__tags__tag__verlauf_get",
+        "security": [
+          {
+            "keycloak": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "equipment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Equipment Id"
+            }
+          },
+          {
+            "name": "tag",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Tag"
+            }
+          },
+          {
+            "name": "von",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Von"
+            }
+          },
+          {
+            "name": "bis",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Bis"
+            }
+          },
+          {
+            "name": "punkte",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000,
+              "minimum": 2,
+              "default": 120,
+              "title": "Punkte"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/VerlaufspunktOut"
+                  },
+                  "title": "Response Verlauf Api V1 Equipment  Equipment Id  Tags  Tag  Verlauf Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/edge": {
+      "get": {
+        "tags": [
+          "maschinendaten"
+        ],
+        "summary": "Status der Edge-Konnektoren",
+        "operationId": "edge_status_api_v1_edge_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/EdgeOut"
+                  },
+                  "type": "array",
+                  "title": "Response Edge Status Api V1 Edge Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "keycloak": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -4672,6 +4963,53 @@
           "kommentar"
         ],
         "title": "BuchungOut"
+      },
+      "EdgeOut": {
+        "properties": {
+          "edge_id": {
+            "type": "string",
+            "title": "Edge Id"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "zeit": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Zeit"
+          },
+          "puffer": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Puffer"
+          },
+          "empfangen_am": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Empfangen Am"
+          },
+          "veraltet": {
+            "type": "boolean",
+            "title": "Veraltet"
+          }
+        },
+        "type": "object",
+        "required": [
+          "edge_id",
+          "status",
+          "zeit",
+          "puffer",
+          "empfangen_am",
+          "veraltet"
+        ],
+        "title": "EdgeOut"
       },
       "EquipmentCreate": {
         "properties": {
@@ -6499,6 +6837,82 @@
         ],
         "title": "StillstandOut"
       },
+      "TagWertOut": {
+        "properties": {
+          "equipment_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Equipment Id"
+          },
+          "uns_pfad": {
+            "type": "string",
+            "title": "Uns Pfad"
+          },
+          "equipment_bezeichnung": {
+            "type": "string",
+            "title": "Equipment Bezeichnung"
+          },
+          "tag": {
+            "type": "string",
+            "title": "Tag"
+          },
+          "einheit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Einheit"
+          },
+          "zeit": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Zeit"
+          },
+          "wert": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wert"
+          },
+          "wert_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wert Text"
+          },
+          "qualitaet": {
+            "type": "string",
+            "title": "Qualitaet"
+          }
+        },
+        "type": "object",
+        "required": [
+          "equipment_id",
+          "uns_pfad",
+          "equipment_bezeichnung",
+          "tag",
+          "einheit",
+          "zeit",
+          "wert",
+          "wert_text",
+          "qualitaet"
+        ],
+        "title": "TagWertOut"
+      },
       "UnterbrechenAnfrage": {
         "properties": {
           "grund_id": {
@@ -6559,6 +6973,56 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "VerlaufspunktOut": {
+        "properties": {
+          "zeit": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Zeit"
+          },
+          "mittel": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mittel"
+          },
+          "min": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min"
+          },
+          "max": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max"
+          }
+        },
+        "type": "object",
+        "required": [
+          "zeit",
+          "mittel",
+          "min",
+          "max"
+        ],
+        "title": "VerlaufspunktOut"
       },
       "ZeilenErgebnisOut": {
         "properties": {

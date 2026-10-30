@@ -32,13 +32,21 @@ services:
   mqtt:
     image: eclipse-mosquitto:2.0.20
     restart: unless-stopped
+    entrypoint: ["sh", "/start.sh"]
+    environment:
+      MQTT_EDGE_PASSWORD: ${MQTT_EDGE_PASSWORD:?MQTT_EDGE_PASSWORD fehlt in .env}
+      MQTT_BACKEND_PASSWORD: ${MQTT_BACKEND_PASSWORD:?MQTT_BACKEND_PASSWORD fehlt in .env}
     volumes:
       - ./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - ./mosquitto/acl:/mosquitto/config/acl:ro
+      - ./mosquitto/start.sh:/start.sh:ro
       - mqtt-data:/mosquitto/data
     ports:
       - "${MQTT_PORT:-1883}:1883"
     healthcheck:
-      test: ["CMD", "mosquitto_sub", "-t", "$$SYS/broker/uptime", "-C", "1", "-W", "3"]
+      test:
+        - CMD-SHELL
+        - mosquitto_sub -u backend -P "$$MQTT_BACKEND_PASSWORD" -t '$$SYS/broker/uptime' -C 1 -W 3
       interval: 5s
       timeout: 5s
       retries: 10
@@ -109,11 +117,12 @@ services:
   # Einmal-Dienst: bringt das Schema auf den neuesten Stand und beendet sich.
   migrate:
     build: ../backend
-    command: ["alembic", "upgrade", "head"]
+    command: ["sh", "-c", "alembic upgrade head && python -m scripts.zeitreihen"]
     restart: "no"
     environment:
       MES_DATABASE_URL: postgresql+asyncpg://mes_owner:${MES_OWNER_PASSWORD}@db:5432/${POSTGRES_DB:-mes}
       MES_DB_APP_ROLE: mes_app
+      MES_TAGWERTE_AUFBEWAHRUNG_TAGE: ${MES_TAGWERTE_AUFBEWAHRUNG_TAGE:-365}
     healthcheck:
       disable: true
     depends_on:
@@ -127,6 +136,9 @@ services:
       MES_DATABASE_URL: postgresql+asyncpg://mes_app:${MES_APP_PASSWORD}@db:5432/${POSTGRES_DB:-mes}
       MES_MQTT_HOST: mqtt
       MES_MQTT_PORT: "1883"
+      MES_MQTT_USERNAME: backend
+      MES_MQTT_PASSWORD: ${MQTT_BACKEND_PASSWORD}
+      MES_MQTT_BRIDGE: "true"
       MES_LOG_LEVEL: ${LOG_LEVEL:-INFO}
       MES_OIDC_ISSUER: ${MES_KEYCLOAK_URL:-http://localhost:8081}/realms/mes
       MES_OIDC_JWKS_URL: http://keycloak:8080/realms/mes/protocol/openid-connect/certs
@@ -147,6 +159,8 @@ services:
     environment:
       MES_EDGE_MQTT_HOST: mqtt
       MES_EDGE_MQTT_PORT: "1883"
+      MES_EDGE_MQTT_USERNAME: edge
+      MES_EDGE_MQTT_PASSWORD: ${MQTT_EDGE_PASSWORD}
       MES_EDGE_LOG_LEVEL: ${LOG_LEVEL:-INFO}
       MES_EDGE_BUFFER_FILE: /data/puffer.sqlite
     volumes:

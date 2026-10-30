@@ -147,8 +147,23 @@ jobs:
           test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8000/api/v1/me)" = 401
       - name: Edge sendet Simulator-Werte über MQTT
         run: |
-          docker compose exec -T mqtt mosquitto_sub -t 'werk1/mischerei/linie1/waage1/gewicht'             -C 1 -W 20 | jq -e '.einheit == "kg" and (.qualitaet | IN("good", "uncertain"))'
-          docker compose exec -T mqtt mosquitto_sub -t 'werk1/edge/edge-demo/status' -C 1 -W 20             | jq -e '.status == "online"'
+          sub() { docker compose exec -T mqtt sh -c "mosquitto_sub -u backend -P \"\$MQTT_BACKEND_PASSWORD\" $*"; }
+          sub -t werk1/mischerei/linie1/waage1/gewicht -C 1 -W 20 \
+            | jq -e '.einheit == "kg" and (.qualitaet | IN("good", "uncertain"))'
+          sub -t werk1/edge/edge-demo/status -C 1 -W 20 | jq -e '.status == "online"'
+      - name: Backend-Bridge speichert Messwerte und Edge-Status
+        run: |
+          sql() { docker compose exec -T db sh -c "psql -U \$POSTGRES_USER -d \$POSTGRES_DB -tAc \"$1\""; }
+          for i in $(seq 1 30); do
+            [ "$(sql 'SELECT count(*) FROM tag_aktuell')" -ge 4 ] && break
+            sleep 2
+          done
+          test "$(sql 'SELECT count(*) FROM tag_aktuell')" -ge 4
+          test "$(sql 'SELECT count(*) FROM tag_value')" -gt 0
+          test "$(sql "SELECT status FROM edge_status WHERE edge_id = 'edge-demo'")" = online
+      - name: Anonymer MQTT-Zugriff ist gesperrt
+        run: |
+          ! docker compose exec -T mqtt mosquitto_sub -t '#' -C 1 -W 3
       - name: ERP-Middleware (Client-Credentials) darf importieren, aber nicht lesen
         run: |
           secret="$(grep '^MES_ERP_CLIENT_SECRET=' .env | cut -d= -f2-)"

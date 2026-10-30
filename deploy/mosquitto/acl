@@ -1,0 +1,15 @@
+# SPDX-FileCopyrightText: 2026 Tedex
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# Edge: sendet Messwerte und seinen Status, darf aber keine MES-Events vortäuschen.
+# Backend: liest alles (Messwerte, Status, Broker-Statistik) und sendet die Domain-Events.
+# Ein Topic-Präfix gilt für alle Werke; "werk1" ist die Wurzel aus MES_MQTT_UNS_ROOT.
+
+user edge
+topic deny +/mes/#
+topic write #
+
+user backend
+topic read #
+topic read $SYS/#
+topic write +/mes/#

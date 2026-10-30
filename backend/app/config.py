@@ -56,6 +56,14 @@ class Settings(DatabaseSettings):
     mqtt_host: str = "localhost"
     mqtt_port: int = 1883
     mqtt_timeout_s: float = 3.0
+    mqtt_username: str | None = None
+    mqtt_password: SecretStr | None = None
+    mqtt_bridge: bool = False
+    """Messwerte empfangen und Events senden (im Compose-Stack an, in Tests aus)."""
+    mqtt_uns_root: str = Field("werk1", pattern=r"^[a-z0-9][a-z0-9_-]*$")
+    """Wurzel des Unified Namespace; Events gehen nach ``<root>/mes/events/<typ>``."""
+    mqtt_batch_max: int = Field(500, gt=0)
+    mqtt_batch_s: float = Field(1.0, gt=0)
     log_level: str = "INFO"
 
     oidc_issuer: str

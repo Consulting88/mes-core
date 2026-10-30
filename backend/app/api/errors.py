@@ -22,6 +22,7 @@ from app.services.errors import (
     NotFoundError,
     VersionConflictError,
 )
+from app.services.maschinendaten import UngueltigerZeitraumError
 
 PROBLEM_JSON = "application/problem+json"
 
@@ -97,7 +98,7 @@ def _to_problem(exc: Exception) -> ProblemError:
                 str(exc),
                 errors=[FieldError(feld="kommentar", meldung=str(exc))],
             )
-        case UngueltigeIstwerteError() | MengenkorrekturError():
+        case UngueltigeIstwerteError() | MengenkorrekturError() | UngueltigerZeitraumError():
             return ProblemError(
                 status.HTTP_422_UNPROCESSABLE_CONTENT, "Ungültige Eingabe", str(exc)
             )

@@ -20,6 +20,7 @@ from app.api import (
     ausfuehrung,
     equipment,
     health,
+    maschinendaten,
     materialien,
     me,
     personal,
@@ -33,7 +34,7 @@ from app.config import Settings
 from app.db.session import create_engine, create_sessionmaker, database_probe
 from app.domain.enums import Role
 from app.domain.permissions import Principal
-from app.events.mqtt import mqtt_probe
+from app.events.mqtt import Bridge, event_schleife, mqtt_probe
 from app.integrations.erp import BEISPIEL_DATEI, AuftragsQuelle, SapMockQuelle
 from app.services import auftraege as auftrag_service
 from app.services.common import Sessionmaker
@@ -90,20 +91,27 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "database": database_probe(engine),
             "mqtt": mqtt_probe(settings),
         }
-        abruf = None
+        hintergrund: list[asyncio.Task[None]] = []
         if erp_quelle is not None and settings.erp_abruf_intervall_s:
-            abruf = asyncio.create_task(
-                erp_abruf_schleife(
-                    app.state.sessionmaker, erp_quelle, settings.erp_abruf_intervall_s
+            hintergrund.append(
+                asyncio.create_task(
+                    erp_abruf_schleife(
+                        app.state.sessionmaker, erp_quelle, settings.erp_abruf_intervall_s
+                    )
                 )
+            )
+        if settings.mqtt_bridge:
+            hintergrund.append(asyncio.create_task(Bridge(app.state.sessionmaker, settings).run()))
+            hintergrund.append(
+                asyncio.create_task(event_schleife(app.state.sessionmaker, settings))
             )
         try:
             yield
         finally:
-            if abruf is not None:
-                abruf.cancel()
+            for task in hintergrund:
+                task.cancel()
                 with contextlib.suppress(asyncio.CancelledError):
-                    await abruf
+                    await task
             await engine.dispose()
             await http.aclose()
 
@@ -132,6 +140,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         stillstandsgruende,
         auftraege,
         ausfuehrung,
+        maschinendaten,
     ):
         app.include_router(modul.router)
     return app
