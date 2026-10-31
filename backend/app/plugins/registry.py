@@ -6,6 +6,7 @@ import importlib
 import logging
 from collections.abc import Awaitable, Callable, Iterable, Sequence
 from importlib.metadata import entry_points
+from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, FastAPI
@@ -18,6 +19,7 @@ from app.domain.permissions import Principal
 from app.plugins.typen import (
     AKTUELLE_SIGNATUR,
     NAME,
+    SEITEN_PFAD,
     Aenderung,
     EventDaten,
     NachSchreibKontext,
@@ -55,6 +57,11 @@ def _instanz(objekt: Any, herkunft: str) -> Plugin:
     name = getattr(objekt, "name", None)
     if not isinstance(name, str) or not NAME.fullmatch(name):
         raise PluginLadefehler(f"{herkunft}: ungültiger Plugin-Name {name!r}")
+    if objekt.seiten and not (objekt.oberflaeche and Path(objekt.oberflaeche).is_file()):
+        raise PluginLadefehler(f"{herkunft}: Seiten ohne Skript ({objekt.oberflaeche!r})")
+    for seite in objekt.seiten:
+        if not SEITEN_PFAD.fullmatch(seite.pfad) or "de" not in seite.titel:
+            raise PluginLadefehler(f"{herkunft}: Seite {seite.pfad!r} ungültig (Pfad, Titel de)")
     return objekt
 
 

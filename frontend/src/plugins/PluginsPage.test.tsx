@@ -17,6 +17,7 @@ const pflichtkommentar: PluginInfo = {
   hooks: ["before_write", "after_write", "on_event", "register_routes"],
   event_typen: ["menge.gebucht"],
   routen: "/api/v1/plugins/pflichtkommentar",
+  seiten: [],
   cursor: {
     nr: 120,
     rueckstand: 3,

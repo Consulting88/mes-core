@@ -10,6 +10,8 @@ import { ChargenPage } from "./chargen/ChargenPage";
 import { MeContext, type Me, type Permission } from "./auth/me";
 import { DashboardPage } from "./dashboard/DashboardPage";
 import { ErpFehlerBadge, ErpRueckmeldungenPage } from "./erp/ErpRueckmeldungenPage";
+import { PluginSeite } from "./plugins/PluginSeite";
+import { SEITEN_PRAEFIX, seitenPfad, usePluginSeiten } from "./plugins/pluginSeiten";
 import { PluginsPage } from "./plugins/PluginsPage";
 import { StammdatenPage } from "./stammdaten/StammdatenPage";
 import { TerminalPage } from "./terminal/TerminalPage";
@@ -87,7 +89,15 @@ export interface AppProps {
 }
 
 export function App({ me, onLogout }: AppProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const plugins = usePluginSeiten();
+  const sprache = i18n.language.slice(0, 2);
+  const pluginSeiten = (plugins.data ?? []).flatMap((p) =>
+    p.seiten.map((s) => ({
+      pfad: seitenPfad(p.name, s.pfad),
+      titel: s.titel[sprache] ?? s.titel.de ?? s.pfad,
+    })),
+  );
   const can = (area: Area) => area.permissions.some((p) => me.permissions.includes(p));
   const allowed = areas.filter(can);
   const home = allowed[0]?.path;
@@ -108,6 +118,17 @@ export function App({ me, onLogout }: AppProps) {
               >
                 {t(labelKey)}
                 {badge}
+              </NavLink>
+            ))}
+            {pluginSeiten.map(({ pfad, titel }) => (
+              <NavLink
+                key={pfad}
+                to={pfad}
+                className={({ isActive }) =>
+                  `rounded px-3 py-2 text-base ${isActive ? "bg-slate-700" : "hover:bg-slate-800"}`
+                }
+              >
+                {titel}
               </NavLink>
             ))}
           </nav>
@@ -137,6 +158,7 @@ export function App({ me, onLogout }: AppProps) {
                 element={can(area) ? area.element : <Forbidden />}
               />
             ))}
+            <Route path={`${SEITEN_PRAEFIX}/:plugin/:seite`} element={<PluginSeite />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </main>

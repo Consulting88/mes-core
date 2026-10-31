@@ -947,6 +947,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/plugins/{name}/oberflaeche.js": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** ES-Modul mit den Seiten eines Plugins */
+        get: operations["oberflaeche_api_v1_plugins__name__oberflaeche_js_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1932,6 +1949,13 @@ export interface components {
             /** Routen */
             routen: string | null;
             cursor: components["schemas"]["CursorOut"] | null;
+            /** Skript */
+            skript?: string | null;
+            /**
+             * Seiten
+             * @default []
+             */
+            seiten: components["schemas"]["SeiteOut"][];
         };
         /** PositionOut */
         PositionOut: {
@@ -2314,6 +2338,15 @@ export interface components {
             quittierpflicht: boolean;
             /** Sollparameter */
             sollparameter?: components["schemas"]["SollparameterSchema-Output"][];
+        };
+        /** SeiteOut */
+        SeiteOut: {
+            /** Pfad */
+            pfad: string;
+            /** Titel */
+            titel: {
+                [key: string]: string;
+            };
         };
         /** SignaturAnforderung */
         SignaturAnforderung: {
@@ -6931,6 +6964,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    oberflaeche_api_v1_plugins__name__oberflaeche_js_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Plugin ohne Oberfläche */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

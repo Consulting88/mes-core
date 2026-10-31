@@ -421,7 +421,8 @@
     "stand": "bis Event {{nr}}, {{rueckstand}} offen",
     "ohneCursor": "startet mit dem nächsten Durchgang",
     "letzterFehler": "Letzter Fehler",
-    "naechsterVersuch": "({{versuche}}. Versuch, nächster {{zeit}})"
+    "naechsterVersuch": "({{versuche}}. Versuch, nächster {{zeit}})",
+    "seiteUnbekannt": "Seite {{seite}} des Plugins {{plugin}} gibt es nicht oder sie ist für Sie nicht freigegeben."
   },
   "signatur": {
     "titel": "Elektronische Signatur: {{bedeutung}}",

@@ -17,6 +17,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 - Signaturpflicht: Plugins können für einen Schreibvorgang eine elektronische Signatur
   verlangen (HTTP 428). Die Oberfläche fragt sie mit erneuter Keycloak-Anmeldung ab und
   wiederholt die Anfrage; Beispiel-Plugin `signatur_freigabe` für Rezeptur-Freigaben.
+- Plugin-Seiten: Plugins bringen eigene Seiten als ES-Modul mit, die im Menü erscheinen
+  (`/erweiterung/<plugin>/<seite>`); Beispiel „Ausschussbegründungen“ von `pflichtkommentar`.
 
 ### Behoben
 

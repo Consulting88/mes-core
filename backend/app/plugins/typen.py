@@ -23,9 +23,25 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import ChangeLog, Event
-from app.domain.permissions import Principal
+from app.domain.permissions import Permission, Principal
 
 NAME = re.compile(r"^[a-z][a-z0-9_-]{0,47}$")
+SEITEN_PFAD = re.compile(r"^[a-z][a-z0-9-]{0,47}$")
+
+
+@dataclass(frozen=True, slots=True)
+class PluginSeite:
+    """Eigene Seite eines Plugins in der Oberfläche (``/plugins/<name>/<pfad>``).
+
+    Das Skript des Plugins (``Plugin.oberflaeche``) ist ein ES-Modul mit
+    ``mount(element, kontext)``; ``kontext.seite`` nennt den Pfad der angezeigten Seite.
+    """
+
+    pfad: str
+    titel: dict[str, str]
+    """Menütitel je Sprache, mindestens ``de``."""
+    recht: Permission = Permission.LESEN
+    """Nur wer dieses Recht hat, sieht die Seite im Menü."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -137,6 +153,10 @@ class Plugin:
     """Nur diese Event-Typen erreichen ``on_event``; ``None`` = alle."""
     migrationen: ClassVar[str | None] = None
     """Ordner mit einer eigenen Alembic-Kette (siehe :mod:`app.plugins.migrationen`)."""
+    oberflaeche: ClassVar[str | None] = None
+    """Pfad zum ES-Modul für die Seiten (ausgeliefert unter ``…/<name>/oberflaeche.js``)."""
+    seiten: ClassVar[tuple[PluginSeite, ...]] = ()
+    """Eigene Seiten in der Oberfläche; brauchen ``oberflaeche``."""
 
     async def before_write(self, ctx: SchreibKontext) -> None:
         """Vor dem Commit. :class:`PluginAbgelehnt` (oder jede andere Exception) rollt zurück."""

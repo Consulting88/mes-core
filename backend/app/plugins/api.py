@@ -22,6 +22,7 @@ from app.plugins.typen import (
     EventDaten,
     NachSchreibKontext,
     Plugin,
+    PluginSeite,
     SchreibKontext,
     Signatur,
 )
@@ -34,6 +35,7 @@ __all__ = [
     "Permission",
     "Plugin",
     "PluginAbgelehnt",
+    "PluginSeite",
     "Principal",
     "SchreibKontext",
     "Sessionmaker",

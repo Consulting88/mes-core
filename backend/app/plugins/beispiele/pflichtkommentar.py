@@ -6,6 +6,7 @@
 * ``after_write``: zählt die geprüften Mengenbuchungen.
 * ``on_event``: merkt sich die letzten Ausschussmeldungen samt Begründung.
 * ``register_routes``: ``GET /api/v1/plugins/pflichtkommentar/ausschuss`` (Recht ``lesen``).
+* Oberfläche: Seite „Ausschussbegründungen“ (``oberflaeche/pflichtkommentar.js``).
 
 Aktivieren: ``MES_PLUGINS=["app.plugins.beispiele.pflichtkommentar:erstellen"]``,
 Schwelle über ``MES_PFLICHTKOMMENTAR_SCHWELLE`` (Standard 0 = jeder Ausschuss).
@@ -17,6 +18,7 @@ import uuid
 from collections import deque
 from datetime import datetime
 from decimal import Decimal
+from pathlib import Path
 from typing import Annotated
 
 from fastapi import APIRouter, Depends
@@ -28,6 +30,7 @@ from app.plugins.api import (
     Permission,
     Plugin,
     PluginAbgelehnt,
+    PluginSeite,
     Principal,
     SchreibKontext,
     berechtigung,
@@ -63,6 +66,8 @@ class Pflichtkommentar(Plugin):
     version = "1.0"
     beschreibung = "Ausschuss muss begründet werden; zeigt die letzten Begründungen."
     event_typen = frozenset({EVENT})
+    oberflaeche = str(Path(__file__).parent / "oberflaeche" / "pflichtkommentar.js")
+    seiten = (PluginSeite("ausschuss", {"de": "Ausschussbegründungen", "en": "Scrap reasons"}),)
 
     def __init__(self, schwelle: Decimal = Decimal(0), max_meldungen: int = 50) -> None:
         self.schwelle = schwelle

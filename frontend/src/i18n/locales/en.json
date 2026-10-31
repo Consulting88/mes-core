@@ -421,7 +421,8 @@
     "stand": "up to event {{nr}}, {{rueckstand}} pending",
     "ohneCursor": "starts with the next run",
     "letzterFehler": "Last error",
-    "naechsterVersuch": "(attempt {{versuche}}, next {{zeit}})"
+    "naechsterVersuch": "(attempt {{versuche}}, next {{zeit}})",
+    "seiteUnbekannt": "Page {{seite}} of plugin {{plugin}} does not exist or is not available to you."
   },
   "signatur": {
     "titel": "Electronic signature: {{bedeutung}}",

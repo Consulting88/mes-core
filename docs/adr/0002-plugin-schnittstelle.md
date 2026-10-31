@@ -67,6 +67,16 @@ Dialog, lässt den Benutzer sich im Keycloak-Popup erneut anmelden (`prompt=logi
 (Vier-Augen-Prinzip); was gilt und wie die Signatur gespeichert wird, entscheidet das Plugin.
 Beispiel: `app.plugins.beispiele.signatur_freigabe` (Rezeptur-Freigabe, in der CI aktiv).
 
+**Seiten.** Ein Plugin kann eigene Seiten in die Oberfläche bringen: `oberflaeche` nennt ein
+fertiges ES-Modul, `seiten` die Seiten (`PluginSeite`: Pfad, Titel je Sprache, nötiges Recht).
+`GET /api/v1/plugins` liefert je Plugin die Skript-URL und die Seiten, die der Benutzer sehen
+darf; das Menü zeigt sie, die Route ist `/erweiterung/<plugin>/<seite>`. Der Core lädt das
+Modul zur Laufzeit (`…/<plugin>/oberflaeche.js`, ohne Anmeldung, weil es nur Code ist) und ruft
+`mount(element, kontext)`; die Rückgabe räumt beim Verlassen auf. `kontext` enthält Seite,
+Sprache, Benutzer, die Basis-URL der Plugin-Routen und `api` (Token und Signaturpflicht
+inklusive). Das Modul bringt sein Framework selbst mit, gemeinsame Abhängigkeiten mit dem
+Core-Frontend gibt es nicht. Beispiel: „Ausschussbegründungen“ von `pflichtkommentar`.
+
 **Rechte.** Plugin-Routen prüfen vorhandene Permissions über `berechtigung(...)`; eigene Rollen oder
 Permissions definieren Plugins nicht.
 
@@ -83,7 +93,8 @@ Schwelle braucht einen Kommentar (`before_write`), es zählt die geprüften Buch
 
 - Sandbox oder Isolation: Plugins laufen im Backend-Prozess und gelten als vertrauenswürdig.
 - Hot-Reload, Installation zur Laufzeit, Marketplace oder Signaturprüfung von Paketen.
-- Frontend-Erweiterungen durch Plugins (eigene Seiten oder Felder).
+- Felder oder Bausteine von Plugins in bestehenden Core-Seiten; Theming; Sandbox für
+  Plugin-Seiten (sie gelten wie das Backend-Plugin als vertrauenswürdig).
 - Speicherung und Regeln der E-Signatur, eBR und Review by Exception gehören zum Compliance-Modul.
 
 ## Konsequenzen

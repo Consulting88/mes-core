@@ -16,9 +16,11 @@ from app.api.deps import get_sessionmaker
 from app.api.security import get_token_verifier
 from app.config import Settings
 from app.db.session import create_sessionmaker
+from app.domain.permissions import Permission
 from app.main import create_app
+from app.plugins.api import Plugin, PluginSeite
 from app.plugins.beispiele.pflichtkommentar import Pflichtkommentar
-from app.plugins.registry import PluginRegistry
+from app.plugins.registry import PluginLadefehler, PluginRegistry, _instanz
 from app.plugins.zustellung import events_zustellen
 from tests.auth_helpers import ISSUER, TestIdp, verifier_for
 from tests.integration.api_helpers import ok, problem
@@ -111,6 +113,10 @@ async def test_pflichtkommentar_uses_all_hooks(
     assert info["routen"] == "/api/v1/plugins/pflichtkommentar"
     assert info["cursor"]["rueckstand"] == 0
     assert info["cursor"]["letzter_fehler"] is None
+    assert info["skript"] == "/api/v1/plugins/pflichtkommentar/oberflaeche.js"
+    assert info["seiten"] == [
+        {"pfad": "ausschuss", "titel": {"de": "Ausschussbegründungen", "en": "Scrap reasons"}}
+    ]
 
 
 async def test_plugin_routes_need_login(plugin_app: PluginApp) -> None:
@@ -122,3 +128,46 @@ async def test_plugin_routes_need_login(plugin_app: PluginApp) -> None:
 async def test_without_plugins_the_list_is_empty(api: AsyncClient, idp: TestIdp) -> None:
     antwort = await api.get("/api/v1/plugins", headers=as_role(idp, "werker"))
     assert (antwort.status_code, antwort.json()) == (200, [])
+
+
+async def test_plugin_page_script_is_served(plugin_app: PluginApp) -> None:
+    client = plugin_app.client
+    # Programmcode ohne Daten: ohne Anmeldung abrufbar (dynamischer Import im Browser).
+    antwort = await client.get("/api/v1/plugins/pflichtkommentar/oberflaeche.js")
+    assert antwort.status_code == 200
+    assert antwort.headers["content-type"].startswith("text/javascript")
+    assert "export function mount" in antwort.text
+    problem(await client.get("/api/v1/plugins/gibt-es-nicht/oberflaeche.js"), 404)
+
+
+async def test_plugin_pages_are_filtered_by_permission(plugin_app: PluginApp, idp: TestIdp) -> None:
+    [plugin] = plugin_app.registry.plugins
+    seiten = type(plugin).seiten
+    try:
+        type(plugin).seiten = (
+            *seiten,
+            PluginSeite("verwaltung", {"de": "Verwaltung"}, Permission.BENUTZER_VERWALTEN),
+        )
+        for rolle, erwartet in (("werker", ["ausschuss"]), ("admin", ["ausschuss", "verwaltung"])):
+            antwort = await plugin_app.client.get("/api/v1/plugins", headers=as_role(idp, rolle))
+            [info] = antwort.json()
+            assert [s["pfad"] for s in info["seiten"]] == erwartet
+    finally:
+        type(plugin).seiten = seiten
+
+
+@pytest.mark.parametrize(
+    ("attribute", "meldung"),
+    [
+        ({"seiten": (PluginSeite("x", {"de": "X"}),)}, "Seiten ohne Skript"),
+        (
+            {"oberflaeche": __file__, "seiten": (PluginSeite("Gross", {"de": "X"}),)},
+            "ungültig",
+        ),
+        ({"oberflaeche": __file__, "seiten": (PluginSeite("x", {"en": "X"}),)}, "ungültig"),
+    ],
+)
+def test_invalid_plugin_pages_stop_loading(attribute: dict[str, Any], meldung: str) -> None:
+    kaputt = type("Kaputt", (Plugin,), {"name": "kaputt", **attribute})
+    with pytest.raises(PluginLadefehler, match=meldung):
+        _instanz(kaputt, "test")

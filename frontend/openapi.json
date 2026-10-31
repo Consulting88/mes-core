@@ -6346,6 +6346,44 @@
           }
         ]
       }
+    },
+    "/api/v1/plugins/{name}/oberflaeche.js": {
+      "get": {
+        "tags": [
+          "plugins"
+        ],
+        "summary": "ES-Modul mit den Seiten eines Plugins",
+        "operationId": "oberflaeche_api_v1_plugins__name__oberflaeche_js_get",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Plugin ohne Oberfläche"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -8728,6 +8766,25 @@
                 "type": "null"
               }
             ]
+          },
+          "skript": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Skript"
+          },
+          "seiten": {
+            "items": {
+              "$ref": "#/components/schemas/SeiteOut"
+            },
+            "type": "array",
+            "title": "Seiten",
+            "default": []
           }
         },
         "type": "object",
@@ -9616,6 +9673,27 @@
           "bezeichnung"
         ],
         "title": "SchrittSchema"
+      },
+      "SeiteOut": {
+        "properties": {
+          "pfad": {
+            "type": "string",
+            "title": "Pfad"
+          },
+          "titel": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Titel"
+          }
+        },
+        "type": "object",
+        "required": [
+          "pfad",
+          "titel"
+        ],
+        "title": "SeiteOut"
       },
       "SignaturAnforderung": {
         "properties": {
