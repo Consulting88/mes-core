@@ -51,7 +51,7 @@ async def ausfuehrung_lesen(session: AsyncSession, auftrag_id: uuid.UUID) -> dic
         "rezeptur": {
             "id": str(u.rezeptur.id),
             "bezeichnung": u.rezeptur.bezeichnung,
-            "version": u.rezeptur.version,
+            "version": u.rezeptur.version_nr,
             "status": u.rezeptur.status,
         },
         "linie": (

@@ -53,6 +53,7 @@ async def test_execution_can_be_read_as_json(
     assert daten["auftrag"]["erp_nr"] == auftrag["erp_nr"]
     assert daten["auftrag"]["status"] == "laufend"
     assert daten["material"]["nummer"] == setup["material"]["nummer"]
+    assert daten["rezeptur"]["version"] == 1, "Rezepturversion, nicht der Sperrzähler"
     assert daten["linie"]["uns_pfad"] == setup["linie"]["uns_pfad"]
     einwiegen, mischen = daten["schritte"]
     assert einwiegen["sollparameter"][0] == {
