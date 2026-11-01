@@ -3,7 +3,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 
-import { useApi } from "../api/client";
+import { useApi, type Query } from "../api/client";
 import type { PluginInfo } from "../api/types";
 
 export const PLUGINS_URL = "/api/v1/plugins";
@@ -16,6 +16,8 @@ export interface PluginKontext {
   basis: string;
   benutzer: { username: string; name: string; roles: string[] } | null;
   api: ReturnType<typeof useApi>;
+  /** Datei der API herunterladen (mit Token), z. B. einen CSV-Export. */
+  herunterladen: (path: string, dateiname: string, query?: Query) => Promise<void>;
 }
 
 export interface PluginModul {

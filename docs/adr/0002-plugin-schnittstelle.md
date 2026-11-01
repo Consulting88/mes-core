@@ -73,7 +73,8 @@ fertiges ES-Modul, `seiten` die Seiten (`PluginSeite`: Pfad, Titel je Sprache, n
 darf; das Menü zeigt sie, die Route ist `/erweiterung/<plugin>/<seite>`. Der Core lädt das
 Modul zur Laufzeit (`…/<plugin>/oberflaeche.js`, ohne Anmeldung, weil es nur Code ist) und ruft
 `mount(element, kontext)`; die Rückgabe räumt beim Verlassen auf. `kontext` enthält Seite,
-Sprache, Benutzer, die Basis-URL der Plugin-Routen und `api` (Token und Signaturpflicht
+Sprache, Benutzer, die Basis-URL der Plugin-Routen, `herunterladen` (Dateien mit Token) und
+`api` (Token und Signaturpflicht
 inklusive). Das Modul bringt sein Framework selbst mit, gemeinsame Abhängigkeiten mit dem
 Core-Frontend gibt es nicht. Beispiel: „Ausschussbegründungen“ von `pflichtkommentar`.
 

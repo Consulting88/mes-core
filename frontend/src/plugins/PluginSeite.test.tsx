@@ -73,6 +73,7 @@ describe("Plugin-Seiten", () => {
     expect(kontext?.basis).toBe("/api/v1/plugins/pflichtkommentar");
     expect(kontext?.sprache).toBe("de");
     expect(typeof kontext?.api.get).toBe("function");
+    expect(typeof kontext?.herunterladen).toBe("function");
 
     unmount();
     expect(aufraeumen).toHaveBeenCalledOnce();

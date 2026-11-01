@@ -110,6 +110,32 @@ export async function request<T>(
   return (await response.json()) as T;
 }
 
+/** Lädt eine Datei der API mit Token herunter und bietet sie dem Browser zum Speichern an. */
+export async function herunterladen(
+  path: string,
+  accessToken: string,
+  dateiname: string,
+  query: Query = {},
+): Promise<void> {
+  const url = new URL(path, window.location.origin);
+  for (const [key, value] of Object.entries(query)) {
+    if (value !== undefined && value !== null && value !== "") {
+      url.searchParams.set(key, String(value));
+    }
+  }
+  const response = await fetch(url, { headers: { Authorization: `Bearer ${accessToken}` } });
+  if (!response.ok) {
+    const problem = (await response.json().catch(() => ({}))) as ProblemDetails;
+    const title = problem.title ?? `HTTP ${String(response.status)}`;
+    throw new ApiError(response.status, title, problem.detail ?? title, problem.errors ?? []);
+  }
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(await response.blob());
+  link.download = dateiname;
+  link.click();
+  URL.revokeObjectURL(link.href);
+}
+
 /** Access-Token des angemeldeten Benutzers; in Tests direkt gesetzt. */
 export const AccessTokenContext = createContext<string | null>(null);
 

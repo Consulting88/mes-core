@@ -5,7 +5,7 @@ import { useContext, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router-dom";
 
-import { useApi } from "../api/client";
+import { AccessTokenContext, herunterladen, useApi } from "../api/client";
 import { MeContext } from "../auth/me";
 import { ErrorBanner } from "../components/ui";
 import { PLUGINS_URL, importieren, usePluginSeiten, type ModulLader } from "./pluginSeiten";
@@ -16,6 +16,7 @@ export function PluginSeite({ laden = importieren }: { laden?: ModulLader }) {
   const { t, i18n } = useTranslation();
   const plugins = usePluginSeiten();
   const api = useApi();
+  const token = useContext(AccessTokenContext);
   const me = useContext(MeContext);
   const element = useRef<HTMLDivElement>(null);
   const [fehler, setFehler] = useState<unknown>(null);
@@ -39,6 +40,8 @@ export function PluginSeite({ laden = importieren }: { laden?: ModulLader }) {
           basis: `${PLUGINS_URL}/${plugin}`,
           benutzer: me ? { username: me.username, name: me.name, roles: me.roles } : null,
           api,
+          herunterladen: (path, dateiname, query) =>
+            herunterladen(path, token ?? "", dateiname, query),
         });
         aufraeumen = typeof ergebnis === "function" ? ergebnis : undefined;
       })
@@ -49,7 +52,7 @@ export function PluginSeite({ laden = importieren }: { laden?: ModulLader }) {
       aktiv = false;
       aufraeumen?.();
     };
-  }, [skript, seite, plugin, laden, api, me, i18n.language]);
+  }, [skript, seite, plugin, laden, api, token, me, i18n.language]);
 
   if (plugins.isPending) return <p>{t("common.loading")}</p>;
   if (plugins.error) return <ErrorBanner error={plugins.error} />;
