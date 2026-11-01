@@ -13,6 +13,7 @@ Ein Plugin erbt von :class:`Plugin` und überschreibt die Hooks, die es braucht:
 
 from collections.abc import Awaitable, Callable
 
+from app import __version__ as CORE_VERSION
 from app.api.deps import Sessionmaker
 from app.api.security import require
 from app.domain.permissions import Permission, Principal
@@ -33,6 +34,7 @@ from app.services.errors import PluginAbgelehnt, SignaturErforderlich
 
 __all__ = [
     "AUDIT_TABELLEN",
+    "CORE_VERSION",
     "Aenderung",
     "EventDaten",
     "LogEintrag",

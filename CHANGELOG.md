@@ -10,6 +10,10 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ## [Unreleased]
 
+### Neu
+
+- Plugin-API: `CORE_VERSION` nennt die Version des Cores (z. B. für den IQ-Bericht eines Plugins).
+
 ## [0.2.0] – 2026-11-01
 
 Plugin-API für Erweiterungen mit eigenen Tabellen, Signaturpflicht und eigenen Seiten

@@ -80,3 +80,11 @@ def test_invalid_configuration_fails_fast(pfad: str, meldung: str) -> None:
 def test_duplicate_names_are_rejected() -> None:
     with pytest.raises(PluginLadefehler, match="mehrfach: leer"):
         PluginRegistry([Leer(), Leer()])
+
+
+def test_api_names_the_core_version() -> None:
+    from app import __version__
+    from app.plugins import api
+
+    assert __version__ == api.CORE_VERSION
+    assert "CORE_VERSION" in api.__all__
