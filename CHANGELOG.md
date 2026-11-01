@@ -10,6 +10,11 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ## [Unreleased]
 
+## [0.2.0] – 2026-11-01
+
+Plugin-API für Erweiterungen mit eigenen Tabellen, Signaturpflicht und eigenen Seiten
+(Grundlage für das Compliance-Modul, ADR 0002). Datenbank: Core-Migrationen unverändert.
+
 ### Neu
 
 - Plugins können eigene Tabellen mitbringen: eigene Alembic-Kette je Plugin, die der Dienst
@@ -25,6 +30,9 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
   Chargenbericht) und `aktuelle_signatur` (Signaturpflicht in eigenen Plugin-Routen).
 - Plugin-Seiten: Plugins bringen eigene Seiten als ES-Modul mit, die im Menü erscheinen
   (`/erweiterung/<plugin>/<seite>`); Beispiel „Ausschussbegründungen“ von `pflichtkommentar`.
+  Sie können Dateien der API mit dem Sitzungstoken herunterladen (z. B. CSV-Exporte).
+- Entwurf eines Contributor License Agreement (CLA) mit Prüf-Workflow; externe Beiträge bleiben
+  bis zur juristischen Prüfung geschlossen.
 
 ### Behoben
 
@@ -61,4 +69,6 @@ Erste Version: der MVP-Scope v1 komplett, lauffähig per Docker Compose.
 - Oberfläche auf Deutsch, Englisch vorbereitet; CI mit Lint, Typprüfung, Tests, REUSE und
   Ende-zu-Ende-Tests gegen den kompletten Stack.
 
+[Unreleased]: https://github.com/Consulting88/mes-core/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/Consulting88/mes-core/releases/tag/v0.2.0
 [0.1.0]: https://github.com/Consulting88/mes-core/releases/tag/v0.1.0
