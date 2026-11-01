@@ -44,6 +44,8 @@ class LogFilter:
     von: datetime | None = None
     bis: datetime | None = None
     """Ausschließlich."""
+    transaktion_id: int | None = None
+    """Alle Änderungen einer Transaktion (z. B. zum Prüfen einer Signatur)."""
 
 
 def _gefiltert(query: Select[Any], f: LogFilter) -> Select[Any]:
@@ -57,6 +59,8 @@ def _gefiltert(query: Select[Any], f: LogFilter) -> Select[Any]:
         query = query.where(ChangeLog.zeitpunkt >= f.von)
     if f.bis:
         query = query.where(ChangeLog.zeitpunkt < f.bis)
+    if f.transaktion_id is not None:
+        query = query.where(ChangeLog.transaktion_id == f.transaktion_id)
     return query
 
 

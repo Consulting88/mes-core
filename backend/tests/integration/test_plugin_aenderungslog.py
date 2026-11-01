@@ -63,3 +63,7 @@ async def test_change_log_can_be_filtered_and_paged(
         sessionmaker, LogFilter(datensatz_id=datensatz), limit=1, offset=1
     )
     assert ([e.aktion for e in seite], total_seite) == (["INSERT"], 2)
+    gleiche_tx, _ = await aenderungslog_lesen(
+        sessionmaker, LogFilter(transaktion_id=neu.transaktion_id)
+    )
+    assert [e.id for e in gleiche_tx] == [neu.id]

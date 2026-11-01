@@ -19,6 +19,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
   wiederholt die Anfrage; Beispiel-Plugin `signatur_freigabe` für Rezeptur-Freigaben.
 - Recht `audit_trail.lesen` (Qualität, Admin) und lesender Zugriff auf den Änderungslog für
   Plugins (`aenderungslog_lesen` mit Filtern und Seiten) – Grundlage für einen Audit Trail.
+- Plugins dürfen in `before_write` in eigene Tabellen schreiben, atomar mit der Änderung
+  (z. B. Signaturen); Filter `transaktion_id` für den Änderungslog.
 - Plugin-Seiten: Plugins bringen eigene Seiten als ES-Modul mit, die im Menü erscheinen
   (`/erweiterung/<plugin>/<seite>`); Beispiel „Ausschussbegründungen“ von `pflichtkommentar`.
 

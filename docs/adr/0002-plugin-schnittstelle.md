@@ -37,7 +37,10 @@ das Backend nicht (fail fast); ein doppelter Name wird ebenfalls abgelehnt.
 
 `before_write` sieht die neuen Events der Transaktion und, nur bei Bedarf, die Änderungen aus
 `change_log` (`transaktion_id = txid_current()`) mit alt und neu. Das ist genau die Grundlage für
-einen Audit Trail mit Begründung oder Signatur. Die Session im Kontext dient nur zum Lesen.
+einen Audit Trail mit Begründung oder Signatur. Core-Tabellen liest das Plugin über die Session
+im Kontext nur; in **eigene** Tabellen (eigene Migrationskette, siehe „Tabellen“) darf es dort
+schreiben – in derselben Transaktion, also atomar mit der Änderung: lehnt ein späteres Plugin ab
+oder scheitert der Commit, ist auch der Eintrag des Plugins weg (z. B. eine Signatur).
 
 `on_event` arbeitet wie die MQTT-Weiterleitung: Jedes Plugin hat eine Zeile in `plugin_cursor`
 (Migration 0011), die mit `FOR UPDATE SKIP LOCKED` gesperrt wird, sodass bei mehreren

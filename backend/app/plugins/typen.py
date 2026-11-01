@@ -115,7 +115,11 @@ AKTUELLE_SIGNATUR: ContextVar[Signatur | None] = ContextVar("mes_signatur", defa
 
 @dataclass
 class SchreibKontext:
-    """Kontext für ``before_write``. ``session`` ist die laufende Transaktion – nur lesen."""
+    """Kontext für ``before_write``. ``session`` ist die laufende Transaktion.
+
+    Core-Tabellen nur lesen; eigene Plugin-Tabellen darf das Plugin hier beschreiben – atomar
+    mit der Änderung (scheitert der Schreibvorgang, ist auch der Eintrag weg).
+    """
 
     principal: Principal
     session: AsyncSession
