@@ -13,6 +13,7 @@ import { ErpFehlerBadge, ErpRueckmeldungenPage } from "./erp/ErpRueckmeldungenPa
 import { PluginSeite } from "./plugins/PluginSeite";
 import { SEITEN_PRAEFIX, seitenPfad, usePluginSeiten } from "./plugins/pluginSeiten";
 import { PluginsPage } from "./plugins/PluginsPage";
+import { QualitaetPage } from "./qualitaet/QualitaetPage";
 import { StammdatenPage } from "./stammdaten/StammdatenPage";
 import { TerminalPage } from "./terminal/TerminalPage";
 
@@ -44,6 +45,12 @@ const areas: Area[] = [
     labelKey: "nav.chargen",
     permissions: ["charge.status_setzen", "stammdaten.pflegen"],
     element: <ChargenPage />,
+  },
+  {
+    path: "/qualitaet",
+    labelKey: "nav.qualitaet",
+    permissions: ["pruefplan.pflegen", "charge.status_setzen"],
+    element: <QualitaetPage />,
   },
   {
     path: "/stammdaten",

@@ -13,6 +13,9 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 ### Neu
 
 - Plugin-API: `CORE_VERSION` nennt die Version des Cores (z. B. für den IQ-Bericht eines Plugins).
+- Qualitätsmanagement: Prüfpläne je Material für Wareneingang und Fertigung (optional alle n
+  Einheiten), Prüfmerkmale quantitativ (Grenzen, Stichprobe) oder attributiv; Recht
+  `pruefplan.pflegen` (Qualität, Admin), Bereich „Qualität“ in der Oberfläche.
 
 ## [0.2.0] – 2026-11-01
 

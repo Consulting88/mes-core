@@ -21,6 +21,7 @@ export const PERMISSIONS: Record<Role, Permission[]> = {
     "erp_rueckmeldung.senden",
     "benutzer.verwalten",
     "audit_trail.lesen",
+    "pruefplan.pflegen",
   ],
   planer: [
     "lesen",
@@ -30,7 +31,13 @@ export const PERMISSIONS: Record<Role, Permission[]> = {
     "erp_rueckmeldung.senden",
   ],
   werker: ["lesen", "auftrag.ausfuehren"],
-  qualitaet: ["lesen", "rezeptur.freigeben", "charge.status_setzen", "audit_trail.lesen"],
+  qualitaet: [
+    "lesen",
+    "rezeptur.freigeben",
+    "charge.status_setzen",
+    "audit_trail.lesen",
+    "pruefplan.pflegen",
+  ],
 };
 
 export function me(role: Role): Me {

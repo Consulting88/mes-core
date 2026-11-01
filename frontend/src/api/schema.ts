@@ -930,6 +930,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/pruefplaene": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Prüfpläne */
+        get: operations["list_pruefplaene_api_v1_pruefplaene_get"];
+        put?: never;
+        /**
+         * Prüfplan anlegen
+         * @description Je Material und Anlass ist höchstens ein Prüfplan aktiv.
+         */
+        post: operations["create_pruefplan_api_v1_pruefplaene_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pruefplaene/{plan_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Prüfplan */
+        get: operations["get_pruefplan_api_v1_pruefplaene__plan_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Prüfplan ändern, Merkmale ersetzen oder deaktivieren
+         * @description Änderungen gelten für künftige Prüflose; bestehende behalten ihre Merkmale.
+         */
+        patch: operations["update_pruefplan_api_v1_pruefplaene__plan_id__patch"];
+        trace?: never;
+    };
     "/api/v1/plugins": {
         parameters: {
             query?: never;
@@ -1801,6 +1843,54 @@ export interface components {
             personnel_id: string;
         };
         /**
+         * MerkmalArt
+         * @enum {string}
+         */
+        MerkmalArt: "quantitativ" | "attributiv";
+        /** MerkmalOut */
+        MerkmalOut: {
+            /** Name */
+            name: string;
+            art: components["schemas"]["MerkmalArt"];
+            /** Einheit */
+            einheit: string;
+            /** Sollwert */
+            sollwert: string | null;
+            /** Toleranz Min */
+            toleranz_min: string | null;
+            /** Toleranz Max */
+            toleranz_max: string | null;
+            /** Stichprobe */
+            stichprobe: number;
+        };
+        /** MerkmalSchema */
+        MerkmalSchema: {
+            /**
+             * Name
+             * @example Feuchte
+             */
+            name: string;
+            art: components["schemas"]["MerkmalArt"];
+            /**
+             * Einheit
+             * @default
+             * @example %
+             */
+            einheit: string;
+            /** Sollwert */
+            sollwert?: (number | string) | null;
+            /** Toleranz Min */
+            toleranz_min?: (number | string) | null;
+            /** Toleranz Max */
+            toleranz_max?: (number | string) | null;
+            /**
+             * Stichprobe
+             * @description Einzelwerte bzw. Teile
+             * @default 1
+             */
+            stichprobe: number;
+        };
+        /**
          * OperationsDefinitionStatus
          * @enum {string}
          */
@@ -1894,7 +1984,7 @@ export interface components {
          * Permission
          * @enum {string}
          */
-        Permission: "lesen" | "stammdaten.pflegen" | "rezeptur.freigeben" | "auftrag.planen" | "auftrag.importieren" | "auftrag.ausfuehren" | "charge.status_setzen" | "erp_rueckmeldung.senden" | "benutzer.verwalten" | "audit_trail.lesen";
+        Permission: "lesen" | "stammdaten.pflegen" | "rezeptur.freigeben" | "auftrag.planen" | "auftrag.importieren" | "auftrag.ausfuehren" | "charge.status_setzen" | "erp_rueckmeldung.senden" | "benutzer.verwalten" | "audit_trail.lesen" | "pruefplan.pflegen";
         /** PersonalOut */
         PersonalOut: {
             /**
@@ -2040,6 +2130,72 @@ export interface components {
             errors?: components["schemas"]["FieldError"][] | null;
             /** @description Nur bei 428: die verlangte Signatur */
             signatur?: components["schemas"]["SignaturAnforderung"] | null;
+        };
+        /**
+         * PruefAnlass
+         * @description Wann ein Prüfplan greift.
+         * @enum {string}
+         */
+        PruefAnlass: "wareneingang" | "fertigung";
+        /** PruefplanCreate */
+        PruefplanCreate: {
+            /**
+             * Material Id
+             * Format: uuid
+             */
+            material_id: string;
+            anlass: components["schemas"]["PruefAnlass"];
+            /**
+             * Bezeichnung
+             * @example Wareneingang Zucker
+             */
+            bezeichnung: string;
+            /**
+             * Intervall Menge
+             * @description Fertigung: alle n Einheiten Gutmenge; leer = einmal je Auftrag
+             */
+            intervall_menge?: (number | string) | null;
+            /** Merkmale */
+            merkmale: components["schemas"]["MerkmalSchema"][];
+        };
+        /** PruefplanOut */
+        PruefplanOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Material Id
+             * Format: uuid
+             */
+            material_id: string;
+            /** Material Nummer */
+            material_nummer: string;
+            /** Material Bezeichnung */
+            material_bezeichnung: string;
+            anlass: components["schemas"]["PruefAnlass"];
+            /** Bezeichnung */
+            bezeichnung: string;
+            /** Intervall Menge */
+            intervall_menge: string | null;
+            /** Aktiv */
+            aktiv: boolean;
+            /** Merkmale */
+            merkmale: components["schemas"]["MerkmalOut"][];
+            /** Version */
+            version: number;
+        };
+        /** PruefplanUpdate */
+        PruefplanUpdate: {
+            /** Bezeichnung */
+            bezeichnung?: string | null;
+            /** Intervall Menge */
+            intervall_menge?: (number | string) | null;
+            /** Aktiv */
+            aktiv?: boolean | null;
+            /** Merkmale */
+            merkmale?: components["schemas"]["MerkmalSchema"][] | null;
         };
         /** QuittierenAnfrage */
         QuittierenAnfrage: {
@@ -6854,6 +7010,305 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RueckmeldungOut"];
+                };
+            };
+            /** @description Nicht angemeldet */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Keine Berechtigung */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Nicht gefunden */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Konflikt */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Zwischenzeitlich geändert */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Ungültig */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description If-Match fehlt */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    list_pruefplaene_api_v1_pruefplaene_get: {
+        parameters: {
+            query?: {
+                material_id?: string | null;
+                anlass?: components["schemas"]["PruefAnlass"] | null;
+                aktiv?: boolean | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PruefplanOut"][];
+                };
+            };
+            /** @description Nicht angemeldet */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Keine Berechtigung */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Nicht gefunden */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_pruefplan_api_v1_pruefplaene_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PruefplanCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PruefplanOut"];
+                };
+            };
+            /** @description Nicht angemeldet */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Keine Berechtigung */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Nicht gefunden */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Konflikt */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Zwischenzeitlich geändert */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Ungültig */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description If-Match fehlt */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    get_pruefplan_api_v1_pruefplaene__plan_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description ID des Prüfplans */
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PruefplanOut"];
+                };
+            };
+            /** @description Nicht angemeldet */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Keine Berechtigung */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Nicht gefunden */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_pruefplan_api_v1_pruefplaene__plan_id__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description ETag aus dem letzten Lesen – schützt vor Überschreiben */
+                "if-match"?: string | null;
+            };
+            path: {
+                /** @description ID des Prüfplans */
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PruefplanUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PruefplanOut"];
                 };
             };
             /** @description Nicht angemeldet */

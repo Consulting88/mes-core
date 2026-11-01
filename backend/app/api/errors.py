@@ -22,6 +22,7 @@ from app.domain.chargen import (
     VerbrauchError,
 )
 from app.domain.oee import ZeitraumError
+from app.domain.qm import UngueltigerPruefplanError, UngueltigesPruefergebnisError
 from app.domain.rezeptur import InvalidRecipeError, ReleaseNotPossibleError
 from app.domain.rules import DomainError, InvalidHierarchy, InvalidQuantity
 from app.services.errors import (
@@ -176,7 +177,12 @@ def _to_problem(exc: Exception) -> ProblemError:
                 errors=[FieldError(feld="inhalt", meldung=i) for i in exc.issues],
             )
         case (
-            InvalidReferenceError() | InvalidHierarchy() | InvalidQuantity() | InvalidRecipeError()
+            InvalidReferenceError()
+            | InvalidHierarchy()
+            | InvalidQuantity()
+            | InvalidRecipeError()
+            | UngueltigerPruefplanError()
+            | UngueltigesPruefergebnisError()
         ):
             return ProblemError(
                 status.HTTP_422_UNPROCESSABLE_CONTENT, "Ungültige Eingabe", str(exc)

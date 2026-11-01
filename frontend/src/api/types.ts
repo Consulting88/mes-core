@@ -58,3 +58,9 @@ export type OeeFenster = Schemas["FensterOut"];
 export type OeePareto = Schemas["ParetoOut"];
 export type OeeParetoEintrag = Schemas["ParetoEintragOut"];
 export type Schichtmodell = Schemas["SchichtmodellOut"];
+
+export type Pruefplan = Schemas["PruefplanOut"];
+export type Pruefmerkmal = Schemas["MerkmalOut"];
+export type MerkmalEingabe = Schemas["MerkmalSchema"];
+export type PruefAnlass = Schemas["PruefAnlass"];
+export type MerkmalArt = Schemas["MerkmalArt"];

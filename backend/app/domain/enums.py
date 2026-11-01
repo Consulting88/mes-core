@@ -92,3 +92,17 @@ class RueckmeldeStatus(StrEnum):
     """Letzter Versuch gescheitert, nächster Versuch ist geplant."""
     AUFGEGEBEN = "aufgegeben"
     """Maximale Versuchszahl erreicht; nur noch manuell erneut senden."""
+
+
+class PruefAnlass(StrEnum):
+    """Wann ein Prüfplan greift."""
+
+    WARENEINGANG = "wareneingang"
+    """Je angelieferter Charge des Materials; die Charge bleibt bis zum Entscheid gesperrt."""
+    FERTIGUNG = "fertigung"
+    """Je Auftrag des Materials (Erzeugnis), optional alle n Einheiten Gutmenge."""
+
+
+class MerkmalArt(StrEnum):
+    QUANTITATIV = "quantitativ"
+    ATTRIBUTIV = "attributiv"

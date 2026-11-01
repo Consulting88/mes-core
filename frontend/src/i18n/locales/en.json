@@ -10,7 +10,8 @@
     "auftraege": "Orders",
     "chargen": "Lots",
     "erp": "ERP confirmation",
-    "plugins": "Plugins"
+    "plugins": "Plugins",
+    "qualitaet": "Quality"
   },
   "terminal": {
     "title": "Operator terminal",
@@ -432,5 +433,40 @@
     "info": "To confirm, log in again. A second person may also sign with their own account.",
     "anmeldungFehlgeschlagen": "The login was cancelled or failed.",
     "nichtAkzeptiert": "The signature was not accepted. Please sign again."
+  },
+  "qm": {
+    "title": "Quality",
+    "tabs": {
+      "label": "Quality areas",
+      "pruefplaene": "Inspection plans"
+    },
+    "plaeneHinweis": "Inspection plans define what is checked per lot at goods receipt and per order in production.",
+    "planNeu": "New inspection plan",
+    "planBearbeiten": "Edit inspection plan",
+    "keinePlaene": "No inspection plans yet.",
+    "material": "Material",
+    "anlass": "Occasion",
+    "anlaesse": {
+      "wareneingang": "Goods receipt",
+      "fertigung": "Production"
+    },
+    "alleN": "every {{n}} units",
+    "merkmale": "Characteristics",
+    "intervall": "Interval (good quantity)",
+    "intervallHinweis": "One inspection per started n units; empty = once per order.",
+    "merkmalNr": "Characteristic {{nr}}",
+    "merkmalName": "Characteristic",
+    "art": "Type",
+    "arten": {
+      "quantitativ": "Measured value",
+      "attributiv": "Pass / fail"
+    },
+    "min": "Min",
+    "soll": "Target",
+    "max": "Max",
+    "einheit": "Unit",
+    "stichprobe": "Sample size (n)",
+    "merkmalEntfernen": "Remove characteristic",
+    "merkmalHinzu": "Add characteristic"
   }
 }

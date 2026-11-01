@@ -111,7 +111,7 @@ describe("App", () => {
     const { onLogout } = renderAt("/dashboard", "qualitaet");
 
     expect(screen.getByText("Demo qualitaet")).toBeInTheDocument();
-    expect(screen.getByText("Qualität")).toBeInTheDocument();
+    expect(screen.getByText("Qualität", { selector: "span" })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Abmelden" }));
     expect(onLogout).toHaveBeenCalledOnce();

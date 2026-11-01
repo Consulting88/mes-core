@@ -31,7 +31,9 @@ from app.domain.enums import (
     JobOrderStatus,
     LotStatus,
     MaterialRole,
+    MerkmalArt,
     OperationsDefinitionStatus,
+    PruefAnlass,
     Role,
     RueckmeldeArt,
     RueckmeldeStatus,
@@ -239,6 +241,55 @@ class JobResponse(AuditedEntity):
     ausschuss: Mapped[Decimal] = mapped_column(server_default=text("0"))
     start: Mapped[datetime]
     ende: Mapped[datetime | None]
+
+
+class Pruefplan(AuditedEntity):
+    """Qualitätsprüfung eines Materials bei einem Anlass (Wareneingang oder Fertigung)."""
+
+    __tablename__ = "pruefplan"
+    __table_args__ = (
+        check_in("anlass", PruefAnlass),
+        CheckConstraint(
+            "intervall_menge IS NULL OR (anlass = 'fertigung' AND intervall_menge > 0)",
+            name="intervall_nur_fertigung",
+        ),
+        # Je Material und Anlass gilt höchstens ein aktiver Prüfplan.
+        Index(
+            "uq_pruefplan_aktiv_je_material_anlass",
+            "material_id",
+            "anlass",
+            unique=True,
+            postgresql_where=text("aktiv"),
+        ),
+    )
+
+    material_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("material.id"), index=True)
+    anlass: Mapped[str] = mapped_column(String(16))
+    bezeichnung: Mapped[str] = mapped_column(String(255))
+    intervall_menge: Mapped[Decimal | None]
+    """Fertigung: eine Prüfung je angefangene n Einheiten Gutmenge; leer = einmal je Auftrag."""
+    aktiv: Mapped[bool] = mapped_column(server_default=text("true"))
+
+
+class Pruefmerkmal(AuditedEntity):
+    __tablename__ = "pruefmerkmal"
+    __table_args__ = (
+        UniqueConstraint("pruefplan_id", "reihenfolge"),
+        check_in("art", MerkmalArt),
+        CheckConstraint("stichprobe BETWEEN 1 AND 50", name="stichprobe"),
+    )
+
+    pruefplan_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("pruefplan.id", ondelete="CASCADE"), index=True
+    )
+    reihenfolge: Mapped[int]
+    name: Mapped[str] = mapped_column(String(255))
+    art: Mapped[str] = mapped_column(String(16))
+    einheit: Mapped[str] = mapped_column(String(16), server_default="")
+    sollwert: Mapped[Decimal | None]
+    toleranz_min: Mapped[Decimal | None]
+    toleranz_max: Mapped[Decimal | None]
+    stichprobe: Mapped[int] = mapped_column(server_default=text("1"))
 
 
 class Stillstandsgrund(AuditedEntity):

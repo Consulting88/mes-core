@@ -23,6 +23,11 @@ from tests.integration.conftest import (
     drop_test_database,
 )
 
+# Neueste Core-Migration (Dateien heißen 0001_…, 0002_…).
+CORE_KOPF = max(
+    p.name[:4] for p in (Path(__file__).parents[2] / "migrations" / "versions").glob("0*.py")
+)
+
 
 class NotizPlugin(Plugin):
     name = "test-notiz"
@@ -66,7 +71,7 @@ def test_plugin_brings_its_own_migration_chain() -> None:
                 "SELECT version_num FROM alembic_version_test_notiz",
             )
         )
-        assert core == "0011" and plugin == "notiz_0001", "Ketten getrennt"
+        assert core == CORE_KOPF and plugin == "notiz_0001", "Ketten getrennt"
 
         # Die Anwendung darf einfügen (Änderungslog greift), aber nichts löschen.
         notiz = uuid.uuid4()

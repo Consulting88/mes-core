@@ -6287,6 +6287,449 @@
         }
       }
     },
+    "/api/v1/pruefplaene": {
+      "get": {
+        "tags": [
+          "qualität: prüfpläne"
+        ],
+        "summary": "Prüfpläne",
+        "operationId": "list_pruefplaene_api_v1_pruefplaene_get",
+        "security": [
+          {
+            "keycloak": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "material_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Material Id"
+            }
+          },
+          {
+            "name": "anlass",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/PruefAnlass"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Anlass"
+            }
+          },
+          {
+            "name": "aktiv",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Aktiv"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PruefplanOut"
+                  },
+                  "title": "Response List Pruefplaene Api V1 Pruefplaene Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "qualität: prüfpläne"
+        ],
+        "summary": "Prüfplan anlegen",
+        "description": "Je Material und Anlass ist höchstens ein Prüfplan aktiv.",
+        "operationId": "create_pruefplan_api_v1_pruefplaene_post",
+        "security": [
+          {
+            "keycloak": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PruefplanCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PruefplanOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Konflikt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Zwischenzeitlich geändert",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ungültig",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "If-Match fehlt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/pruefplaene/{plan_id}": {
+      "get": {
+        "tags": [
+          "qualität: prüfpläne"
+        ],
+        "summary": "Prüfplan",
+        "operationId": "get_pruefplan_api_v1_pruefplaene__plan_id__get",
+        "security": [
+          {
+            "keycloak": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "plan_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "ID des Prüfplans",
+              "title": "Plan Id"
+            },
+            "description": "ID des Prüfplans"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PruefplanOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "qualität: prüfpläne"
+        ],
+        "summary": "Prüfplan ändern, Merkmale ersetzen oder deaktivieren",
+        "description": "Änderungen gelten für künftige Prüflose; bestehende behalten ihre Merkmale.",
+        "operationId": "update_pruefplan_api_v1_pruefplaene__plan_id__patch",
+        "security": [
+          {
+            "keycloak": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "plan_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "ID des Prüfplans",
+              "title": "Plan Id"
+            },
+            "description": "ID des Prüfplans"
+          },
+          {
+            "name": "if-match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "ETag aus dem letzten Lesen – schützt vor Überschreiben",
+              "title": "If-Match"
+            },
+            "description": "ETag aus dem letzten Lesen – schützt vor Überschreiben"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PruefplanUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PruefplanOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Konflikt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Zwischenzeitlich geändert",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ungültig",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "If-Match fehlt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/plugins": {
       "get": {
         "tags": [
@@ -8373,6 +8816,177 @@
         ],
         "title": "Me"
       },
+      "MerkmalArt": {
+        "type": "string",
+        "enum": [
+          "quantitativ",
+          "attributiv"
+        ],
+        "title": "MerkmalArt"
+      },
+      "MerkmalOut": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "art": {
+            "$ref": "#/components/schemas/MerkmalArt"
+          },
+          "einheit": {
+            "type": "string",
+            "title": "Einheit"
+          },
+          "sollwert": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "Dezimalzahl als String, z. B. \"50.25\" – ohne Rundungsfehler"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sollwert"
+          },
+          "toleranz_min": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "Dezimalzahl als String, z. B. \"50.25\" – ohne Rundungsfehler"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Toleranz Min"
+          },
+          "toleranz_max": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "Dezimalzahl als String, z. B. \"50.25\" – ohne Rundungsfehler"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Toleranz Max"
+          },
+          "stichprobe": {
+            "type": "integer",
+            "title": "Stichprobe"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "art",
+          "einheit",
+          "sollwert",
+          "toleranz_min",
+          "toleranz_max",
+          "stichprobe"
+        ],
+        "title": "MerkmalOut"
+      },
+      "MerkmalSchema": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Name",
+            "examples": [
+              "Feuchte"
+            ]
+          },
+          "art": {
+            "$ref": "#/components/schemas/MerkmalArt"
+          },
+          "einheit": {
+            "type": "string",
+            "maxLength": 16,
+            "title": "Einheit",
+            "default": "",
+            "examples": [
+              "%"
+            ]
+          },
+          "sollwert": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string"
+                  }
+                ],
+                "description": "Dezimalzahl als String, z. B. \"50.25\" – ohne Rundungsfehler"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sollwert"
+          },
+          "toleranz_min": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string"
+                  }
+                ],
+                "description": "Dezimalzahl als String, z. B. \"50.25\" – ohne Rundungsfehler"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Toleranz Min"
+          },
+          "toleranz_max": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string"
+                  }
+                ],
+                "description": "Dezimalzahl als String, z. B. \"50.25\" – ohne Rundungsfehler"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Toleranz Max"
+          },
+          "stichprobe": {
+            "type": "integer",
+            "maximum": 50.0,
+            "minimum": 1.0,
+            "title": "Stichprobe",
+            "description": "Einzelwerte bzw. Teile",
+            "default": 1
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "art"
+        ],
+        "title": "MerkmalSchema"
+      },
       "OperationsDefinitionStatus": {
         "type": "string",
         "enum": [
@@ -8615,7 +9229,8 @@
           "charge.status_setzen",
           "erp_rueckmeldung.senden",
           "benutzer.verwalten",
-          "audit_trail.lesen"
+          "audit_trail.lesen",
+          "pruefplan.pflegen"
         ],
         "title": "Permission"
       },
@@ -8994,6 +9609,210 @@
           "status"
         ],
         "title": "ProblemDetails"
+      },
+      "PruefAnlass": {
+        "type": "string",
+        "enum": [
+          "wareneingang",
+          "fertigung"
+        ],
+        "title": "PruefAnlass",
+        "description": "Wann ein Prüfplan greift."
+      },
+      "PruefplanCreate": {
+        "properties": {
+          "material_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Material Id"
+          },
+          "anlass": {
+            "$ref": "#/components/schemas/PruefAnlass"
+          },
+          "bezeichnung": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Bezeichnung",
+            "examples": [
+              "Wareneingang Zucker"
+            ]
+          },
+          "intervall_menge": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string"
+                  }
+                ],
+                "description": "Dezimalzahl als String, z. B. \"50.25\" – ohne Rundungsfehler"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Intervall Menge",
+            "description": "Fertigung: alle n Einheiten Gutmenge; leer = einmal je Auftrag"
+          },
+          "merkmale": {
+            "items": {
+              "$ref": "#/components/schemas/MerkmalSchema"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Merkmale"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "material_id",
+          "anlass",
+          "bezeichnung",
+          "merkmale"
+        ],
+        "title": "PruefplanCreate"
+      },
+      "PruefplanOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "material_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Material Id"
+          },
+          "material_nummer": {
+            "type": "string",
+            "title": "Material Nummer"
+          },
+          "material_bezeichnung": {
+            "type": "string",
+            "title": "Material Bezeichnung"
+          },
+          "anlass": {
+            "$ref": "#/components/schemas/PruefAnlass"
+          },
+          "bezeichnung": {
+            "type": "string",
+            "title": "Bezeichnung"
+          },
+          "intervall_menge": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "Dezimalzahl als String, z. B. \"50.25\" – ohne Rundungsfehler"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Intervall Menge"
+          },
+          "aktiv": {
+            "type": "boolean",
+            "title": "Aktiv"
+          },
+          "merkmale": {
+            "items": {
+              "$ref": "#/components/schemas/MerkmalOut"
+            },
+            "type": "array",
+            "title": "Merkmale"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "material_id",
+          "material_nummer",
+          "material_bezeichnung",
+          "anlass",
+          "bezeichnung",
+          "intervall_menge",
+          "aktiv",
+          "merkmale",
+          "version"
+        ],
+        "title": "PruefplanOut"
+      },
+      "PruefplanUpdate": {
+        "properties": {
+          "bezeichnung": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bezeichnung"
+          },
+          "intervall_menge": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string"
+                  }
+                ],
+                "description": "Dezimalzahl als String, z. B. \"50.25\" – ohne Rundungsfehler"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Intervall Menge"
+          },
+          "aktiv": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Aktiv"
+          },
+          "merkmale": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/MerkmalSchema"
+                },
+                "type": "array",
+                "maxItems": 50,
+                "minItems": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Merkmale"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "PruefplanUpdate"
       },
       "QuittierenAnfrage": {
         "properties": {

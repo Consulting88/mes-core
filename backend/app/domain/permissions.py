@@ -25,6 +25,8 @@ class Permission(StrEnum):
     BENUTZER_VERWALTEN = "benutzer.verwalten"
     AUDIT_TRAIL_LESEN = "audit_trail.lesen"
     """Änderungslog einsehen und exportieren (z. B. Audit Trail des Compliance-Moduls)."""
+    PRUEFPLAN_PFLEGEN = "pruefplan.pflegen"
+    """Prüfpläne und Prüfmerkmale anlegen und ändern (Qualitätsmanagement)."""
 
 
 ROLE_PERMISSIONS: Mapping[Role, frozenset[Permission]] = {
@@ -46,6 +48,7 @@ ROLE_PERMISSIONS: Mapping[Role, frozenset[Permission]] = {
             Permission.REZEPTUR_FREIGEBEN,
             Permission.CHARGE_STATUS_SETZEN,
             Permission.AUDIT_TRAIL_LESEN,
+            Permission.PRUEFPLAN_PFLEGEN,
         }
     ),
     # Absichtlich ohne LESEN: ein entwendetes Middleware-Secret öffnet nur den Import.

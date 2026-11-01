@@ -18,7 +18,8 @@ export type Permission =
   | "charge.status_setzen"
   | "erp_rueckmeldung.senden"
   | "benutzer.verwalten"
-  | "audit_trail.lesen";
+  | "audit_trail.lesen"
+  | "pruefplan.pflegen";
 
 export type Role = "admin" | "planer" | "werker" | "qualitaet";
 

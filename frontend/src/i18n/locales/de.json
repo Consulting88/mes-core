@@ -10,7 +10,8 @@
     "auftraege": "Aufträge",
     "chargen": "Chargen",
     "erp": "ERP-Rückmeldung",
-    "plugins": "Plugins"
+    "plugins": "Plugins",
+    "qualitaet": "Qualität"
   },
   "terminal": {
     "title": "Werkerterminal",
@@ -432,5 +433,40 @@
     "info": "Zur Bestätigung melden Sie sich erneut an. Unterschreiben kann auch eine zweite Person mit ihrem eigenen Konto.",
     "anmeldungFehlgeschlagen": "Die Anmeldung wurde abgebrochen oder ist fehlgeschlagen.",
     "nichtAkzeptiert": "Die Signatur wurde nicht akzeptiert. Bitte erneut unterschreiben."
+  },
+  "qm": {
+    "title": "Qualität",
+    "tabs": {
+      "label": "Bereiche der Qualität",
+      "pruefplaene": "Prüfpläne"
+    },
+    "plaeneHinweis": "Prüfpläne legen fest, was beim Wareneingang je Charge und in der Fertigung je Auftrag geprüft wird.",
+    "planNeu": "Neuer Prüfplan",
+    "planBearbeiten": "Prüfplan bearbeiten",
+    "keinePlaene": "Noch keine Prüfpläne.",
+    "material": "Material",
+    "anlass": "Anlass",
+    "anlaesse": {
+      "wareneingang": "Wareneingang",
+      "fertigung": "Fertigung"
+    },
+    "alleN": "alle {{n}} Einheiten",
+    "merkmale": "Prüfmerkmale",
+    "intervall": "Intervall (Gutmenge)",
+    "intervallHinweis": "Eine Prüfung je angefangene n Einheiten; leer = einmal je Auftrag.",
+    "merkmalNr": "Merkmal {{nr}}",
+    "merkmalName": "Merkmal",
+    "art": "Art",
+    "arten": {
+      "quantitativ": "Messwert",
+      "attributiv": "i. O. / n. i. O."
+    },
+    "min": "Min",
+    "soll": "Soll",
+    "max": "Max",
+    "einheit": "Einheit",
+    "stichprobe": "Stichprobe (n)",
+    "merkmalEntfernen": "Merkmal entfernen",
+    "merkmalHinzu": "Merkmal hinzufügen"
   }
 }
