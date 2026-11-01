@@ -113,6 +113,15 @@ AKTUELLE_SIGNATUR: ContextVar[Signatur | None] = ContextVar("mes_signatur", defa
 """Von der API je Anfrage gesetzt (``app.api.signatur``), beim Commit an die Plugins gereicht."""
 
 
+def aktuelle_signatur() -> Signatur | None:
+    """Signatur der laufenden Anfrage – für eigene Routen eines Plugins.
+
+    Fehlt sie, kann die Route :class:`SignaturErforderlich` werfen (HTTP 428, der Client
+    fragt die Signatur ab und wiederholt die Anfrage).
+    """
+    return AKTUELLE_SIGNATUR.get()
+
+
 @dataclass
 class SchreibKontext:
     """Kontext für ``before_write``. ``session`` ist die laufende Transaktion.

@@ -21,6 +21,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
   Plugins (`aenderungslog_lesen` mit Filtern und Seiten) – Grundlage für einen Audit Trail.
 - Plugins dürfen in `before_write` in eigene Tabellen schreiben, atomar mit der Änderung
   (z. B. Signaturen); Filter `transaktion_id` für den Änderungslog.
+- Plugin-API: `ausfuehrung_lesen` (Ausführung eines Auftrags als JSON, z. B. für einen
+  Chargenbericht) und `aktuelle_signatur` (Signaturpflicht in eigenen Plugin-Routen).
 - Plugin-Seiten: Plugins bringen eigene Seiten als ES-Modul mit, die im Menü erscheinen
   (`/erweiterung/<plugin>/<seite>`); Beispiel „Ausschussbegründungen“ von `pflichtkommentar`.
 

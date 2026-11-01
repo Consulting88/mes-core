@@ -17,6 +17,7 @@ from app.api.deps import Sessionmaker
 from app.api.security import require
 from app.domain.permissions import Permission, Principal
 from app.plugins.aenderungslog import AUDIT_TABELLEN, LogEintrag, LogFilter, aenderungslog_lesen
+from app.plugins.ausfuehrungsdaten import ausfuehrung_lesen
 from app.plugins.migrationen import aenderungslog, app_rolle, rechte_vergeben
 from app.plugins.typen import (
     Aenderung,
@@ -26,6 +27,7 @@ from app.plugins.typen import (
     PluginSeite,
     SchreibKontext,
     Signatur,
+    aktuelle_signatur,
 )
 from app.services.errors import PluginAbgelehnt, SignaturErforderlich
 
@@ -47,7 +49,9 @@ __all__ = [
     "SignaturErforderlich",
     "aenderungslog",
     "aenderungslog_lesen",
+    "aktuelle_signatur",
     "app_rolle",
+    "ausfuehrung_lesen",
     "berechtigung",
     "rechte_vergeben",
 ]

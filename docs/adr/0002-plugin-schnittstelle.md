@@ -86,6 +86,14 @@ LogFilter(...), limit=, offset=)` (Tabelle, Datensatz, Benutzer, Zeitraum; neues
 über die Core-Tabelle; `AUDIT_TABELLEN` nennt die protokollierten Tabellen. Einsehen darf ihn,
 wer `audit_trail.lesen` hat (Qualität, Admin).
 
+**Ausführungsdaten.** `ausfuehrung_lesen(session, auftrag_id)` liefert die Ausführung eines
+Auftrags als JSON-fähiges Wörterbuch (Feld `format` für die Version der Struktur): Auftrag,
+Material, Rezeptur, Linie, Schritte mit Soll und Quittung (Istwerte, Herkunft, Abweichung),
+Mengenbuchungen, Chargenverbrauch, Erzeugnis-Charge und Stillstände – Grundlage z. B. für einen
+elektronischen Chargenbericht. In `before_write` mit `ctx.session` aufgerufen, sieht es den
+Stand der laufenden Transaktion. Eigene Routen verlangen eine Signatur mit
+`aktuelle_signatur()` und `SignaturErforderlich` wie die Schreib-Hooks.
+
 **Rechte.** Plugin-Routen prüfen vorhandene Permissions über `berechtigung(...)`; eigene Rollen oder
 Permissions definieren Plugins nicht.
 
