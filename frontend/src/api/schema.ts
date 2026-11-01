@@ -1894,7 +1894,7 @@ export interface components {
          * Permission
          * @enum {string}
          */
-        Permission: "lesen" | "stammdaten.pflegen" | "rezeptur.freigeben" | "auftrag.planen" | "auftrag.importieren" | "auftrag.ausfuehren" | "charge.status_setzen" | "erp_rueckmeldung.senden" | "benutzer.verwalten";
+        Permission: "lesen" | "stammdaten.pflegen" | "rezeptur.freigeben" | "auftrag.planen" | "auftrag.importieren" | "auftrag.ausfuehren" | "charge.status_setzen" | "erp_rueckmeldung.senden" | "benutzer.verwalten" | "audit_trail.lesen";
         /** PersonalOut */
         PersonalOut: {
             /**

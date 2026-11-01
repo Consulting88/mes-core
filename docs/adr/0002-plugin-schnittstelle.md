@@ -77,6 +77,11 @@ Sprache, Benutzer, die Basis-URL der Plugin-Routen und `api` (Token und Signatur
 inklusive). Das Modul bringt sein Framework selbst mit, gemeinsame Abhängigkeiten mit dem
 Core-Frontend gibt es nicht. Beispiel: „Ausschussbegründungen“ von `pflichtkommentar`.
 
+**Änderungslog.** Plugins lesen den Änderungslog über `aenderungslog_lesen(sessionmaker,
+LogFilter(...), limit=, offset=)` (Tabelle, Datensatz, Benutzer, Zeitraum; neueste zuerst) statt
+über die Core-Tabelle; `AUDIT_TABELLEN` nennt die protokollierten Tabellen. Einsehen darf ihn,
+wer `audit_trail.lesen` hat (Qualität, Admin).
+
 **Rechte.** Plugin-Routen prüfen vorhandene Permissions über `berechtigung(...)`; eigene Rollen oder
 Permissions definieren Plugins nicht.
 

@@ -8614,7 +8614,8 @@
           "auftrag.ausfuehren",
           "charge.status_setzen",
           "erp_rueckmeldung.senden",
-          "benutzer.verwalten"
+          "benutzer.verwalten",
+          "audit_trail.lesen"
         ],
         "title": "Permission"
       },

@@ -16,6 +16,7 @@ from collections.abc import Awaitable, Callable
 from app.api.deps import Sessionmaker
 from app.api.security import require
 from app.domain.permissions import Permission, Principal
+from app.plugins.aenderungslog import AUDIT_TABELLEN, LogEintrag, LogFilter, aenderungslog_lesen
 from app.plugins.migrationen import aenderungslog, app_rolle, rechte_vergeben
 from app.plugins.typen import (
     Aenderung,
@@ -29,8 +30,11 @@ from app.plugins.typen import (
 from app.services.errors import PluginAbgelehnt, SignaturErforderlich
 
 __all__ = [
+    "AUDIT_TABELLEN",
     "Aenderung",
     "EventDaten",
+    "LogEintrag",
+    "LogFilter",
     "NachSchreibKontext",
     "Permission",
     "Plugin",
@@ -42,6 +46,7 @@ __all__ = [
     "Signatur",
     "SignaturErforderlich",
     "aenderungslog",
+    "aenderungslog_lesen",
     "app_rolle",
     "berechtigung",
     "rechte_vergeben",

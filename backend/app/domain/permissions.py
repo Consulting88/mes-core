@@ -23,6 +23,8 @@ class Permission(StrEnum):
     CHARGE_STATUS_SETZEN = "charge.status_setzen"
     ERP_RUECKMELDUNG_SENDEN = "erp_rueckmeldung.senden"
     BENUTZER_VERWALTEN = "benutzer.verwalten"
+    AUDIT_TRAIL_LESEN = "audit_trail.lesen"
+    """Änderungslog einsehen und exportieren (z. B. Audit Trail des Compliance-Moduls)."""
 
 
 ROLE_PERMISSIONS: Mapping[Role, frozenset[Permission]] = {
@@ -39,7 +41,12 @@ ROLE_PERMISSIONS: Mapping[Role, frozenset[Permission]] = {
     Role.WERKER: frozenset({Permission.LESEN, Permission.AUFTRAG_AUSFUEHREN}),
     # Vier-Augen-Prinzip: Freigaben liegen bei der Qualität, nicht bei der Planung.
     Role.QUALITAET: frozenset(
-        {Permission.LESEN, Permission.REZEPTUR_FREIGEBEN, Permission.CHARGE_STATUS_SETZEN}
+        {
+            Permission.LESEN,
+            Permission.REZEPTUR_FREIGEBEN,
+            Permission.CHARGE_STATUS_SETZEN,
+            Permission.AUDIT_TRAIL_LESEN,
+        }
     ),
     # Absichtlich ohne LESEN: ein entwendetes Middleware-Secret öffnet nur den Import.
     Role.ERP_IMPORT: frozenset({Permission.AUFTRAG_IMPORTIEREN}),

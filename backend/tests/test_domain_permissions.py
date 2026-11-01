@@ -38,6 +38,8 @@ def test_admin_can_everything() -> None:
         (Role.PLANER, Permission.REZEPTUR_FREIGEBEN, False),
         (Role.QUALITAET, Permission.REZEPTUR_FREIGEBEN, True),
         (Role.QUALITAET, Permission.AUFTRAG_AUSFUEHREN, False),
+        (Role.QUALITAET, Permission.AUDIT_TRAIL_LESEN, True),
+        (Role.PLANER, Permission.AUDIT_TRAIL_LESEN, False),
         (Role.PLANER, Permission.BENUTZER_VERWALTEN, False),
         (Role.PLANER, Permission.AUFTRAG_IMPORTIEREN, True),
         (Role.WERKER, Permission.AUFTRAG_IMPORTIEREN, False),
