@@ -104,10 +104,13 @@ def _sap_auftrag(erp_nr: str) -> str:
     return erp_nr.zfill(12) if erp_nr.isdigit() else erp_nr
 
 
-def map_sap_rueckmeldung(z: Zustellung) -> tuple[str, dict[str, Any]]:
+def map_sap_rueckmeldung(
+    z: Zustellung, *, vorgang: str = "0010", folge: str = "0"
+) -> tuple[str, dict[str, Any]]:
     """Zustellung → (OData-Entität, Datensatz) im Format der SAP-S/4HANA-APIs.
 
-    Mengen: ``API_PROD_ORDER_CONFIRMATION_2_SRV/ProdnOrdConf2`` (Teil-/Endrückmeldung),
+    Mengen: ``API_PROD_ORDER_CONFIRMATION_2_SRV/ProdnOrdConf2`` als Zeitrückmeldung auf den
+    Vorgang ``vorgang`` der Folge ``folge`` (Teil-/Endrückmeldung),
     Verbrauch: ``API_MATERIAL_DOCUMENT_SRV/A_MaterialDocumentHeader`` (Bewegungsart 261/262).
     """
     p = z.payload
@@ -132,6 +135,8 @@ def map_sap_rueckmeldung(z: Zustellung) -> tuple[str, dict[str, Any]]:
         }
     satz: dict[str, Any] = {
         "OrderID": _sap_auftrag(p["erp_nr"]),
+        "Sequence": folge,
+        "OrderOperation": vorgang,
         "PostingDate": buchungsdatum,
         "ConfirmationUnit": einheit,
         "ConfirmationText": z.schluessel[:40],
@@ -158,7 +163,7 @@ def map_sap_rueckmeldung(z: Zustellung) -> tuple[str, dict[str, Any]]:
 
 
 class ErpNichtErreichbar(Exception):
-    pass
+    """ERP vorübergehend nicht erreichbar; die Outbox versucht es später erneut."""
 
 
 class SapMockZiel:

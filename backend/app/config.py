@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Literal
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from pydantic import BaseModel, Field, SecretStr, field_validator
+from pydantic import BaseModel, Field, SecretStr, field_validator, model_validator
 from pydantic_settings import (
     BaseSettings,
     PydanticBaseSettingsSource,
@@ -123,7 +123,8 @@ class Settings(PluginSettings):
     import_max_bytes: int = 5 * 1024 * 1024
     import_max_zeilen: int = 10_000
 
-    erp_adapter: Literal["keiner", "mock"] = "keiner"
+    erp_adapter: Literal["keiner", "mock", "sap"] = "keiner"
+    """``sap``: SAP S/4HANA über OData v2 (Einstellungen ``sap_*``)."""
     erp_mock_datei: Path | None = None
     """JSON im SAP-OData-Format; Standard: mitgelieferte Beispieldatei."""
     erp_arbeitsplatz_linie: dict[str, str] = Field(default_factory=dict)
@@ -138,6 +139,25 @@ class Settings(PluginSettings):
     """SAP-Mock: gesendete Belege als JSONL; ``None`` = nur im Speicher."""
     erp_mock_fehlerquote: float = Field(0.0, ge=0.0, le=1.0)
     """SAP-Mock: Anteil simulierter Ausfälle."""
+
+    sap_url: str | None = None
+    """SAP S/4HANA: Basis-URL, z. B. ``https://s4.example.com`` (Pflicht bei Adapter ``sap``)."""
+    sap_mandant: str | None = None
+    """``sap-client``; leer = Standardmandant."""
+    sap_benutzer: str | None = None
+    """Kommunikationsbenutzer (Basic Auth)."""
+    sap_passwort: SecretStr | None = None
+    sap_api_key: SecretStr | None = None
+    """Header ``APIKey`` – nur für die Sandbox des SAP Business Accelerator Hub."""
+    sap_werk: str | None = None
+    """Nur Fertigungsaufträge dieses Werks (``ProductionPlant``) abrufen."""
+    sap_vorgang: str = Field("0010", pattern=r"^\d{1,4}$")
+    """Vorgang, auf den Mengen und Abschluss zurückgemeldet werden."""
+    sap_folge: str = Field("0", pattern=r"^\d{1,6}$")
+    """Folge des Vorgangs (Standardfolge 0)."""
+    sap_timeout_s: float = Field(30.0, gt=0)
+    sap_ca_datei: Path | None = None
+    """Eigene CA für das TLS-Zertifikat des SAP-Systems."""
 
     signatur_max_alter_s: int = Field(120, ge=10)
     """Elektronische Signatur: so alt darf die Anmeldung dahinter höchstens sein."""
@@ -161,6 +181,12 @@ class Settings(PluginSettings):
         except DomainError as exc:
             raise ValueError(str(exc)) from exc
         return wert
+
+    @model_validator(mode="after")
+    def _sap_vollstaendig(self) -> "Settings":
+        if self.erp_adapter == "sap" and not self.sap_url:
+            raise ValueError("MES_ERP_ADAPTER=sap braucht MES_SAP_URL")
+        return self
 
     @property
     def schichtmodell(self) -> list[Schicht]:

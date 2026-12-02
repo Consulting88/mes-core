@@ -51,6 +51,7 @@ from app.integrations.erp import (
     SapMockQuelle,
     SapMockZiel,
 )
+from app.integrations.sap_odata import SapClient, SapODataQuelle, SapODataZiel, SapVerbindung
 from app.plugins.registry import PluginRegistry
 from app.plugins.zustellung import plugin_event_schleife
 from app.services import auftraege as auftrag_service
@@ -67,11 +68,30 @@ ERP_ABRUF = Principal(
 )
 
 
-def build_erp_quelle(settings: Settings) -> AuftragsQuelle | None:
+def build_sap_client(settings: Settings) -> SapClient | None:
+    """Ein gemeinsamer OData-Client für Abruf und Rückmeldung (Session, CSRF-Token)."""
+    if settings.erp_adapter != "sap" or not settings.sap_url:
+        return None
+    return SapClient(
+        SapVerbindung(
+            url=settings.sap_url,
+            mandant=settings.sap_mandant,
+            benutzer=settings.sap_benutzer,
+            passwort=settings.sap_passwort.get_secret_value() if settings.sap_passwort else None,
+            api_key=settings.sap_api_key.get_secret_value() if settings.sap_api_key else None,
+            timeout_s=settings.sap_timeout_s,
+            ca_datei=settings.sap_ca_datei,
+        )
+    )
+
+
+def build_erp_quelle(settings: Settings, sap: SapClient | None = None) -> AuftragsQuelle | None:
     if settings.erp_adapter == "mock":
         return SapMockQuelle(
             settings.erp_mock_datei or BEISPIEL_DATEI, settings.erp_arbeitsplatz_linie
         )
+    if sap is not None:
+        return SapODataQuelle(sap, settings.erp_arbeitsplatz_linie, werk=settings.sap_werk)
     return None
 
 
@@ -83,9 +103,11 @@ ERP_RUECKMELDUNG = Principal(
 )
 
 
-def build_erp_ziel(settings: Settings) -> RueckmeldeZiel | None:
+def build_erp_ziel(settings: Settings, sap: SapClient | None = None) -> RueckmeldeZiel | None:
     if settings.erp_adapter == "mock":
         return SapMockZiel(settings.erp_mock_rueckmeldung_datei, settings.erp_mock_fehlerquote)
+    if sap is not None:
+        return SapODataZiel(sap, vorgang=settings.sap_vorgang, folge=settings.sap_folge)
     return None
 
 
@@ -128,8 +150,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     plugins = PluginRegistry.laden(
         settings.plugins, entry_points_laden=settings.plugins_entry_points
     )
-    erp_quelle = build_erp_quelle(settings)
-    erp_ziel = build_erp_ziel(settings)
+    sap = build_sap_client(settings)
+    erp_quelle = build_erp_quelle(settings, sap)
+    erp_ziel = build_erp_ziel(settings, sap)
     http = httpx.AsyncClient(timeout=5.0)
     token_verifier = TokenVerifier(
         JwksCache(settings.jwks_url, http, ttl_s=settings.jwks_cache_ttl_s),
@@ -184,6 +207,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     await task
             await engine.dispose()
             await http.aclose()
+            if sap is not None:
+                await sap.aclose()
 
     configure_oauth2_urls(settings.oidc_issuer)
     app = FastAPI(

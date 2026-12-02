@@ -151,9 +151,17 @@ services:
       MES_LOG_LEVEL: ${LOG_LEVEL:-INFO}
       MES_OIDC_ISSUER: ${MES_KEYCLOAK_URL:-http://localhost:8081}/realms/mes
       MES_OIDC_JWKS_URL: http://keycloak:8080/realms/mes/protocol/openid-connect/certs
-      # ERP-Anbindung: keiner | mock (SAP-Beispieldaten). Abruf-Intervall leer = nur per Knopf.
+      # ERP-Anbindung: keiner | mock (SAP-Beispieldaten) | sap (S/4HANA, docs/erp-sap.md).
+      # Abruf-Intervall leer = nur per Knopf.
       MES_ERP_ADAPTER: ${MES_ERP_ADAPTER:-keiner}
       MES_ERP_ABRUF_INTERVALL_S: ${MES_ERP_ABRUF_INTERVALL_S:-}
+      MES_ERP_ARBEITSPLATZ_LINIE: ${MES_ERP_ARBEITSPLATZ_LINIE:-}
+      MES_SAP_URL: ${MES_SAP_URL:-}
+      MES_SAP_MANDANT: ${MES_SAP_MANDANT:-}
+      MES_SAP_BENUTZER: ${MES_SAP_BENUTZER:-}
+      MES_SAP_PASSWORT: ${MES_SAP_PASSWORT:-}
+      MES_SAP_WERK: ${MES_SAP_WERK:-}
+      MES_SAP_VORGANG: ${MES_SAP_VORGANG:-}
       # Rückmeldungen: SAP-Mock mit simulierten Ausfällen (0 … 1) zum Vorführen der Wiederholung.
       MES_ERP_MOCK_FEHLERQUOTE: ${MES_ERP_MOCK_FEHLERQUOTE:-0}
       # Werkszeitzone und Schichtmodell für die OEE (leer = Europe/Berlin, Früh/Spät/Nacht).

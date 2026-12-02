@@ -31,6 +31,15 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
   Sonderfreigabe in den Chargen, Reiter „Prüfungen“ und „Regelkarte“ unter Qualität.
 - Demo: Prüfplan Wareneingang Paprika (eine Charge n. i. O. gesperrt), Inprozesskontrolle der
   Baugruppe alle 50 Stk mit 7 Tagen Prüfverlauf für die Regelkarte.
+- ERP-Adapter `sap`: SAP S/4HANA über OData v2 – freigegebene Fertigungsaufträge abrufen
+  (je Werk, mit Blättern, Linie über den Arbeitsplatz des ersten Vorgangs), Mengen und Abschluss
+  als Zeitrückmeldung, Chargenverbrauch als Materialbeleg; CSRF-Token, Basic Auth, Mandant,
+  Idempotenz über den Belegtext. Einrichtung: [docs/erp-sap.md](docs/erp-sap.md).
+
+### Geändert
+
+- SAP-Rückmeldungen (auch im Mock) enthalten Vorgang und Folge (`OrderOperation`, `Sequence`),
+  wie es die Zeitrückmeldung in S/4HANA verlangt.
 
 ## [0.2.0] – 2026-11-01
 
