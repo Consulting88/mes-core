@@ -757,7 +757,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Charge sperren oder freigeben */
+        /**
+         * Charge sperren oder freigeben
+         * @description Mit aktivem Prüfplan erst nach der Prüfung; nach n. i. O. nur als Sonderfreigabe (409 sonst).
+         */
         post: operations["status_setzen_api_v1_chargen__charge_id__status_post"];
         delete?: never;
         options?: never;
@@ -970,6 +973,88 @@ export interface paths {
          * @description Änderungen gelten für künftige Prüflose; bestehende behalten ihre Merkmale.
          */
         patch: operations["update_pruefplan_api_v1_pruefplaene__plan_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/chargen/{charge_id}/pruefungen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Prüfstand einer Charge
+         * @description Wareneingang; bei einer Erzeugnis-Charge die Fertigungsprüfungen ihres Auftrags.
+         */
+        get: operations["pruefstand_charge_api_v1_chargen__charge_id__pruefungen_get"];
+        put?: never;
+        /**
+         * Wareneingangsprüfung erfassen
+         * @description Nach dem aktiven Prüfplan des Materials. Idempotent über die ID; n. i. O. braucht einen Kommentar und sperrt eine freie Charge.
+         */
+        post: operations["pruefung_charge_api_v1_chargen__charge_id__pruefungen_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auftraege/{auftrag_id}/pruefungen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Prüfstand eines Auftrags (Fertigung) */
+        get: operations["pruefstand_auftrag_api_v1_auftraege__auftrag_id__pruefungen_get"];
+        put?: never;
+        /**
+         * Fertigungsprüfung erfassen
+         * @description Nach dem aktiven Fertigungs-Prüfplan des Erzeugnisses, bei laufendem, unterbrochenem oder beendetem Auftrag. Idempotent über die ID; n. i. O. braucht einen Kommentar und sperrt eine freie Erzeugnis-Charge.
+         */
+        post: operations["pruefung_auftrag_api_v1_auftraege__auftrag_id__pruefungen_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pruefungen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Prüfungen (neueste zuerst) */
+        get: operations["list_pruefungen_api_v1_pruefungen_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/regelkarte": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Regelkarte eines quantitativen Prüfmerkmals
+         * @description Einzelwert-Regelkarte (I-MR) über die Mittelwerte der letzten Prüfungen, mit Eingriffsgrenzen, Verletzungen nach Western Electric und Prozessfähigkeit (Cp, Cpk).
+         */
+        get: operations["regelkarte_api_v1_regelkarte_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/plugins": {
@@ -1847,6 +1932,52 @@ export interface components {
          * @enum {string}
          */
         MerkmalArt: "quantitativ" | "attributiv";
+        /** MerkmalEingabe */
+        MerkmalEingabe: {
+            /**
+             * Name
+             * @example Feuchte
+             */
+            name: string;
+            /**
+             * Werte
+             * @description Einzelwerte (quantitativ), so viele wie die Stichprobe
+             * @example [
+             *       "5.1",
+             *       "4.9",
+             *       "5.0"
+             *     ]
+             */
+            werte?: (number | string)[];
+            /**
+             * Fehlerhaft
+             * @description Fehlerhafte Teile der Stichprobe (attributiv)
+             * @default 0
+             */
+            fehlerhaft: number;
+        };
+        /** MerkmalErgebnisOut */
+        MerkmalErgebnisOut: {
+            /** Name */
+            name: string;
+            art: components["schemas"]["MerkmalArt"];
+            /** Einheit */
+            einheit: string;
+            /** Sollwert */
+            sollwert: string | null;
+            /** Toleranz Min */
+            toleranz_min: string | null;
+            /** Toleranz Max */
+            toleranz_max: string | null;
+            /** Stichprobe */
+            stichprobe: number;
+            /** Werte */
+            werte: string[];
+            /** Fehlerhaft */
+            fehlerhaft: number;
+            /** Io */
+            io: boolean;
+        };
         /** MerkmalOut */
         MerkmalOut: {
             /** Name */
@@ -1928,6 +2059,17 @@ export interface components {
             /** Offset */
             offset: number;
         };
+        /** Page[PruefungOut] */
+        Page_PruefungOut_: {
+            /** Items */
+            items: components["schemas"]["PruefungOut"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+        };
         /** Page[RezepturSummary] */
         Page_RezepturSummary_: {
             /** Items */
@@ -1984,7 +2126,7 @@ export interface components {
          * Permission
          * @enum {string}
          */
-        Permission: "lesen" | "stammdaten.pflegen" | "rezeptur.freigeben" | "auftrag.planen" | "auftrag.importieren" | "auftrag.ausfuehren" | "charge.status_setzen" | "erp_rueckmeldung.senden" | "benutzer.verwalten" | "audit_trail.lesen" | "pruefplan.pflegen";
+        Permission: "lesen" | "stammdaten.pflegen" | "rezeptur.freigeben" | "auftrag.planen" | "auftrag.importieren" | "auftrag.ausfuehren" | "charge.status_setzen" | "erp_rueckmeldung.senden" | "benutzer.verwalten" | "audit_trail.lesen" | "pruefplan.pflegen" | "pruefung.erfassen";
         /** PersonalOut */
         PersonalOut: {
             /**
@@ -2197,6 +2339,83 @@ export interface components {
             /** Merkmale */
             merkmale?: components["schemas"]["MerkmalSchema"][] | null;
         };
+        /** PruefstandOut */
+        PruefstandOut: {
+            anlass: components["schemas"]["PruefAnlass"];
+            plan: components["schemas"]["PruefplanOut"] | null;
+            /** Pruefungen */
+            pruefungen: components["schemas"]["PruefungOut"][];
+            /**
+             * Faellig
+             * @description Wie viele Prüfungen noch fehlen
+             */
+            faellig: number;
+            /**
+             * Nio
+             * @description Maßgebliches Ergebnis n. i. O. (Wareneingang: letzte Prüfung, Fertigung: irgendeine) – Freigabe dann nur als Sonderfreigabe
+             */
+            nio: boolean;
+            /** Auftrag Id */
+            auftrag_id: string | null;
+            /** Lot Id */
+            lot_id: string | null;
+        };
+        /** PruefungAnfrage */
+        PruefungAnfrage: {
+            /**
+             * Id
+             * Format: uuid
+             * @description Vom Client erzeugt – Wiederholungen erfassen nicht doppelt
+             */
+            id: string;
+            /** Merkmale */
+            merkmale: components["schemas"]["MerkmalEingabe"][];
+            /**
+             * Kommentar
+             * @description Pflicht bei n. i. O.
+             * @default
+             */
+            kommentar: string;
+        };
+        /** PruefungOut */
+        PruefungOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            anlass: components["schemas"]["PruefAnlass"];
+            /**
+             * Material Id
+             * Format: uuid
+             */
+            material_id: string;
+            /** Material Nummer */
+            material_nummer: string;
+            /** Material Bezeichnung */
+            material_bezeichnung: string;
+            /** Lot Id */
+            lot_id: string | null;
+            /** Chargennr */
+            chargennr: string | null;
+            /** Job Order Id */
+            job_order_id: string | null;
+            /** Erp Nr */
+            erp_nr: string | null;
+            /**
+             * Zeitpunkt
+             * Format: date-time
+             */
+            zeitpunkt: string;
+            /** Benutzer */
+            benutzer: string;
+            /** Io */
+            io: boolean;
+            /** Kommentar */
+            kommentar: string;
+            /** Merkmale */
+            merkmale: components["schemas"]["MerkmalErgebnisOut"][];
+        };
         /** QuittierenAnfrage */
         QuittierenAnfrage: {
             /**
@@ -2245,6 +2464,82 @@ export interface components {
             abweichung: boolean;
             /** Kommentar */
             kommentar: string;
+        };
+        /** RegelkarteOut */
+        RegelkarteOut: {
+            /**
+             * Material Id
+             * Format: uuid
+             */
+            material_id: string;
+            /** Material Nummer */
+            material_nummer: string;
+            anlass: components["schemas"]["PruefAnlass"];
+            /** Merkmal */
+            merkmal: string;
+            /** Einheit */
+            einheit: string;
+            /** Sollwert */
+            sollwert: string | null;
+            /**
+             * Usg
+             * @description Untere Spezifikationsgrenze (letzte Prüfung)
+             */
+            usg: string | null;
+            /**
+             * Osg
+             * @description Obere Spezifikationsgrenze (letzte Prüfung)
+             */
+            osg: string | null;
+            /** Punkte */
+            punkte: components["schemas"]["RegelpunktOut"][];
+            /** Mittelwert */
+            mittelwert: number | null;
+            /**
+             * Ogw
+             * @description Obere Eingriffsgrenze (Mittelwert + 3σ)
+             */
+            ogw: number | null;
+            /**
+             * Ugw
+             * @description Untere Eingriffsgrenze (Mittelwert − 3σ)
+             */
+            ugw: number | null;
+            /** Sigma */
+            sigma: number | null;
+            /** Cp */
+            cp: number | null;
+            /** Cpk */
+            cpk: number | null;
+        };
+        /** RegelpunktOut */
+        RegelpunktOut: {
+            /**
+             * Pruefung Id
+             * Format: uuid
+             */
+            pruefung_id: string;
+            /**
+             * Zeitpunkt
+             * Format: date-time
+             */
+            zeitpunkt: string;
+            /**
+             * Wert
+             * @description Mittelwert der Stichprobe
+             */
+            wert: string;
+            /** Io */
+            io: boolean;
+            /** Chargennr */
+            chargennr: string | null;
+            /** Erp Nr */
+            erp_nr: string | null;
+            /**
+             * Verletzungen
+             * @description Verletzte Regeln nach Western Electric
+             */
+            verletzungen: string[];
         };
         /** RezepturCreate */
         RezepturCreate: {
@@ -2606,6 +2901,12 @@ export interface components {
              * @description Begründung – Pflicht
              */
             kommentar: string;
+            /**
+             * Sonderfreigabe
+             * @description Freigabe trotz n. i. O.-Prüfung; nur beim Freigeben und nur nach n. i. O.
+             * @default false
+             */
+            sonderfreigabe: boolean;
         };
         /** StillstandOut */
         StillstandOut: {
@@ -7372,6 +7673,431 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    pruefstand_charge_api_v1_chargen__charge_id__pruefungen_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description ID der Charge */
+                charge_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PruefstandOut"];
+                };
+            };
+            /** @description Nicht angemeldet */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Keine Berechtigung */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Nicht gefunden */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pruefung_charge_api_v1_chargen__charge_id__pruefungen_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description ID der Charge */
+                charge_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PruefungAnfrage"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PruefstandOut"];
+                };
+            };
+            /** @description Nicht angemeldet */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Keine Berechtigung */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Nicht gefunden */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Konflikt */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Zwischenzeitlich geändert */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Ungültig */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description If-Match fehlt */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    pruefstand_auftrag_api_v1_auftraege__auftrag_id__pruefungen_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description ID des Auftrags */
+                auftrag_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PruefstandOut"];
+                };
+            };
+            /** @description Nicht angemeldet */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Keine Berechtigung */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Nicht gefunden */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pruefung_auftrag_api_v1_auftraege__auftrag_id__pruefungen_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description ID des Auftrags */
+                auftrag_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PruefungAnfrage"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PruefstandOut"];
+                };
+            };
+            /** @description Nicht angemeldet */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Keine Berechtigung */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Nicht gefunden */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Konflikt */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Zwischenzeitlich geändert */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Ungültig */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description If-Match fehlt */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    list_pruefungen_api_v1_pruefungen_get: {
+        parameters: {
+            query?: {
+                material_id?: string | null;
+                anlass?: components["schemas"]["PruefAnlass"] | null;
+                /** @description Nur n. i. O.-Prüfungen */
+                nur_nio?: boolean;
+                /** @description Max. Anzahl Einträge */
+                limit?: number;
+                /** @description Anzahl übersprungener Einträge */
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_PruefungOut_"];
+                };
+            };
+            /** @description Nicht angemeldet */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Keine Berechtigung */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Nicht gefunden */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    regelkarte_api_v1_regelkarte_get: {
+        parameters: {
+            query: {
+                material_id: string;
+                anlass: components["schemas"]["PruefAnlass"];
+                merkmal: string;
+                /** @description Anzahl Prüfungen */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegelkarteOut"];
+                };
+            };
+            /** @description Nicht angemeldet */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Keine Berechtigung */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Nicht gefunden */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

@@ -5,7 +5,14 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { afterEach, describe, expect, it } from "vitest";
 
-import type { Auftrag, Ausfuehrung, Equipment, Stillstandsgrund } from "../api/types";
+import type {
+  Auftrag,
+  Ausfuehrung,
+  Equipment,
+  Pruefplan,
+  Pruefstand,
+  Stillstandsgrund,
+} from "../api/types";
 import { server } from "../test/server";
 import { renderWith } from "../test/render";
 import { TerminalPage } from "./TerminalPage";
@@ -474,5 +481,66 @@ describe("Chargen am Terminal", () => {
 
     expect(within(dialog).getByRole("alert")).toHaveTextContent("200-1001");
     expect(within(dialog).getByRole("button", { name: "Auftrag beenden" })).toBeDisabled();
+  });
+
+  it("zeigt fällige Prüfungen und erfasst eine Fertigungsprüfung", async () => {
+    const plan: Pruefplan = {
+      id: "55555555-5555-5555-5555-555555555555",
+      material_id: auftrag.material_id,
+      material_nummer: auftrag.material_nummer,
+      material_bezeichnung: auftrag.material_bezeichnung,
+      anlass: "fertigung",
+      bezeichnung: "Inprozess Paprika",
+      intervall_menge: "500",
+      aktiv: true,
+      version: 1,
+      merkmale: [
+        {
+          name: "Feuchte",
+          art: "quantitativ",
+          einheit: "%",
+          sollwert: "5",
+          toleranz_min: "4",
+          toleranz_max: "6",
+          stichprobe: 1,
+        },
+      ],
+    };
+    const stand: Pruefstand = {
+      anlass: "fertigung",
+      plan,
+      pruefungen: [],
+      faellig: 1,
+      nio: false,
+      auftrag_id: auftrag.id,
+      lot_id: null,
+    };
+    let body: unknown = null;
+    linieMerken();
+    basis();
+    server.use(
+      http.get("*/api/v1/auftraege/:id/pruefungen", () => HttpResponse.json(stand)),
+      http.post("*/api/v1/auftraege/:id/pruefungen", async ({ request }) => {
+        body = await request.json();
+        return HttpResponse.json({ ...stand, faellig: 0 });
+      }),
+    );
+    renderWith(<TerminalPage />, { role: "werker" });
+
+    expect(await screen.findByText("🔍 Prüfung fällig")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Prüfung erfassen" }));
+    const dialog = screen.getByRole("dialog", { name: "Prüfung erfassen" });
+    fireEvent.change(within(dialog).getByLabelText("Feuchte Wert 1"), {
+      target: { value: "5,2" },
+    });
+    fireEvent.click(within(dialog).getByRole("button", { name: /i. O. erfassen/ }));
+
+    await waitFor(() =>
+      expect(body).toMatchObject({
+        merkmale: [{ name: "Feuchte", werte: ["5.2"] }],
+        kommentar: "",
+      }),
+    );
+    await waitFor(() => expect(screen.queryAllByText(/Prüfung fällig/)).toHaveLength(0));
   });
 });

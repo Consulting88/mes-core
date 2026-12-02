@@ -56,6 +56,10 @@ class StatusAnfrage(BaseModel):
 
     status: Literal["gesperrt", "frei"]
     kommentar: Kommentar = Field(description="Begründung – Pflicht")
+    sonderfreigabe: bool = Field(
+        False,
+        description="Freigabe trotz n. i. O.-Prüfung; nur beim Freigeben und nur nach n. i. O.",
+    )
 
 
 class RueckrufAnfrage(BaseModel):
@@ -154,6 +158,8 @@ async def wareneingang(
 @router.post(
     "/{charge_id}/status",
     summary="Charge sperren oder freigeben",
+    description="Mit aktivem Prüfplan erst nach der Prüfung; nach n. i. O. nur als "
+    "Sonderfreigabe (409 sonst).",
     responses=WRITE_RESPONSES,
 )
 async def status_setzen(
@@ -165,7 +171,13 @@ async def status_setzen(
     response: Response,
 ) -> ChargeOut:
     charge = await service.status_setzen(
-        sessionmaker, principal, charge_id, version, body.status, body.kommentar
+        sessionmaker,
+        principal,
+        charge_id,
+        version,
+        body.status,
+        body.kommentar,
+        sonderfreigabe=body.sonderfreigabe,
     )
     set_etag(response, charge.lot.version)
     return _out(charge)

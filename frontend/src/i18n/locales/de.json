@@ -80,7 +80,9 @@
     "rohstoffe": "Rohstoffe & Chargen",
     "erzeugnisCharge": "Erzeugnis-Charge",
     "chargeScannenKurz": "Charge scannen",
-    "buchungKommentar": "Kommentar (z. B. Grund für Ausschuss)"
+    "buchungKommentar": "Kommentar (z. B. Grund für Ausschuss)",
+    "pruefungFaellig_one": "Prüfung fällig",
+    "pruefungFaellig_other": "{{count}} Prüfungen fällig"
   },
   "admin": {
     "title": "Stammdaten"
@@ -371,7 +373,11 @@
     "rueckwaerts": "Woraus besteht sie?",
     "vorwaerts": "Wo steckt sie drin?",
     "leer_rueckwaerts": "Keine Rohstoff-Chargen erfasst (zugekaufte Ware).",
-    "leer_vorwaerts": "Noch in keinem Erzeugnis verarbeitet."
+    "leer_vorwaerts": "Noch in keinem Erzeugnis verarbeitet.",
+    "pruefungFehlt_one": "Es fehlt noch eine Prüfung – erst prüfen, dann freigeben.",
+    "pruefungFehlt_other": "Es fehlen noch {{count}} Prüfungen – erst prüfen, dann freigeben.",
+    "sonderfreigabe": "Sonderfreigabe trotz n. i. O.",
+    "sonderfreigabeHinweis": "Die Prüfung ist n. i. O. Freigeben nur, wenn die Abweichung bewertet ist; die Begründung wird festgehalten."
   },
   "erp": {
     "title": "ERP-Rückmeldungen",
@@ -438,7 +444,9 @@
     "title": "Qualität",
     "tabs": {
       "label": "Bereiche der Qualität",
-      "pruefplaene": "Prüfpläne"
+      "pruefplaene": "Prüfpläne",
+      "pruefungen": "Prüfungen",
+      "regelkarte": "Regelkarte"
     },
     "plaeneHinweis": "Prüfpläne legen fest, was beim Wareneingang je Charge und in der Fertigung je Auftrag geprüft wird.",
     "planNeu": "Neuer Prüfplan",
@@ -467,6 +475,42 @@
     "einheit": "Einheit",
     "stichprobe": "Stichprobe (n)",
     "merkmalEntfernen": "Merkmal entfernen",
-    "merkmalHinzu": "Merkmal hinzufügen"
+    "merkmalHinzu": "Merkmal hinzufügen",
+    "pruefungen": "Prüfungen",
+    "pruefungErfassen": "Prüfung erfassen",
+    "faellig_one": "{{count}} Prüfung fällig",
+    "faellig_other": "{{count}} Prüfungen fällig",
+    "keinAktiverPlan": "kein aktiver Prüfplan",
+    "nochKeinePruefung": "Noch keine Prüfung erfasst.",
+    "pruefungVom": "Prüfung vom {{zeit}}",
+    "io": "i. O.",
+    "nio": "n. i. O.",
+    "offen": "offen",
+    "einzelwert": "{{merkmal}} Wert {{nr}}",
+    "fehlerhafteTeile": "{{merkmal}}: fehlerhafte Teile",
+    "vonFehlerhaft": "von {{n}} fehlerhaft",
+    "fehlerhaftVon": "{{n}} von {{von}} fehlerhaft",
+    "nioBegruenden": "n. i. O. begründen (Pflicht)",
+    "ioErfassen": "✓ i. O. erfassen",
+    "nioErfassen": "n. i. O. erfassen",
+    "nurNio": "Nur n. i. O.",
+    "zeitpunkt": "Zeitpunkt",
+    "bezug": "Bezug",
+    "ergebnis": "Ergebnis",
+    "keinePruefungen": "Keine Prüfungen gefunden.",
+    "regelkarteHinweis": "Einzelwert-Regelkarte über die Mittelwerte der letzten 50 Prüfungen: Eingriffsgrenzen (3σ), Spezifikationsgrenzen, Regeln nach Western Electric und Prozessfähigkeit.",
+    "pruefplan": "Prüfplan",
+    "keineQuantitativenPlaene": "Kein aktiver Prüfplan mit Messwert-Merkmalen.",
+    "zuWenigWerte": "Für eine Regelkarte braucht es mindestens zwei Prüfungen.",
+    "mittelwert": "Mittelwert",
+    "mittelwertKurz": "x̄",
+    "anzahlPruefungen": "Prüfungen",
+    "verletzungen": "Auffällige Punkte",
+    "keineVerletzungen": "Keine Regelverletzung – der Prozess ist stabil.",
+    "regelkarteFuer": "Regelkarte {{merkmal}}",
+    "oeg": "OEG",
+    "ueg": "UEG",
+    "osg": "OSG",
+    "usg": "USG"
   }
 }

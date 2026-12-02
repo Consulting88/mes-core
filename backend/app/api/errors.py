@@ -22,7 +22,11 @@ from app.domain.chargen import (
     VerbrauchError,
 )
 from app.domain.oee import ZeitraumError
-from app.domain.qm import UngueltigerPruefplanError, UngueltigesPruefergebnisError
+from app.domain.qm import (
+    FreigabeNachPruefungError,
+    UngueltigerPruefplanError,
+    UngueltigesPruefergebnisError,
+)
 from app.domain.rezeptur import InvalidRecipeError, ReleaseNotPossibleError
 from app.domain.rules import DomainError, InvalidHierarchy, InvalidQuantity
 from app.services.errors import (
@@ -169,6 +173,8 @@ def _to_problem(exc: Exception) -> ProblemError:
             return ProblemError(
                 status.HTTP_422_UNPROCESSABLE_CONTENT, "Ungültige Eingabe", str(exc)
             )
+        case FreigabeNachPruefungError():
+            return ProblemError(status.HTTP_409_CONFLICT, "Freigabe nicht möglich", str(exc))
         case ReleaseNotPossibleError():
             return ProblemError(
                 status.HTTP_409_CONFLICT,

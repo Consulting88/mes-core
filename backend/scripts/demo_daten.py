@@ -1,8 +1,8 @@
 # SPDX-FileCopyrightText: 2026 Tedex
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Legt Demodaten an: ein Werk mit Misch- und Montagelinie, Materialien, Rezepturen, Chargen,
-Aufträge in allen Status und einen Produktionsverlauf der letzten 7 Tage
-(``scripts.demo_verlauf``) für das Dashboard.
+Prüfpläne mit Prüfungen, Aufträge in allen Status und einen Produktionsverlauf der letzten
+7 Tage (``scripts.demo_verlauf``) für Dashboard und Regelkarte.
 
 Läuft über die Services (gleiche Regeln, Events und Änderungslog wie die API).
 Idempotent: ist das Demomaterial schon vorhanden, wird nur der Verlauf ergänzt.
@@ -16,6 +16,7 @@ import asyncio
 import uuid
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
+from decimal import Decimal as D
 
 from sqlalchemy import select
 
@@ -23,8 +24,17 @@ from app.config import DatabaseSettings
 from app.db.models import Equipment, JobOrder, Material, MaterialLot
 from app.db.session import create_engine, create_sessionmaker
 from app.domain.auftrag import AuftragsZeile
-from app.domain.enums import EquipmentType, ImportQuelle, JobOrderStatus, MaterialRole, Role
+from app.domain.enums import (
+    EquipmentType,
+    ImportQuelle,
+    JobOrderStatus,
+    MaterialRole,
+    MerkmalArt,
+    PruefAnlass,
+    Role,
+)
 from app.domain.permissions import Principal
+from app.domain.qm import Eingabe, Merkmal
 from app.domain.rezeptur import Arbeitsschritt, RezepturInhalt, Sollparameter, Stuecklistenposition
 from app.services import (
     auftraege,
@@ -32,6 +42,7 @@ from app.services import (
     chargen,
     equipment,
     materialien,
+    qm,
     rezepturen,
     stillstandsgruende,
 )
@@ -165,6 +176,66 @@ async def _quittieren(
     await ausfuehrung.quittieren(sm, WERKER, auftrag_id, schritt, werte, "")
 
 
+async def _pruefplaene(sm: Sessionmaker, rohstoff: Material, baugruppe: Material) -> None:
+    """Wareneingang Paprika (je Charge) und Fertigung Baugruppe (alle 50 Stk).
+
+    Die Mischung bleibt ohne Fertigungsprüfung: ihre Erzeugnis-Charge gibt die Qualität in der
+    Vorführung (und in der Stack-E2E) direkt frei.
+    """
+    await qm.create_pruefplan(
+        sm,
+        DEMO,
+        material_id=rohstoff.id,
+        anlass=PruefAnlass.WARENEINGANG,
+        bezeichnung="Wareneingang Paprika",
+        intervall_menge=None,
+        merkmale=[
+            Merkmal("Feuchte", MerkmalArt.QUANTITATIV, "%", D("9"), D("8"), D("10"), 3),
+            Merkmal("Fremdkörper", MerkmalArt.ATTRIBUTIV, stichprobe=5),
+        ],
+    )
+    await qm.create_pruefplan(
+        sm,
+        DEMO,
+        material_id=baugruppe.id,
+        anlass=PruefAnlass.FERTIGUNG,
+        bezeichnung="Inprozesskontrolle Schaltkasten",
+        intervall_menge=D("50"),
+        merkmale=[
+            Merkmal(
+                "Drehmoment Nachprüfung",
+                MerkmalArt.QUANTITATIV,
+                "Nm",
+                D("2.5"),
+                D("2.3"),
+                D("2.7"),
+                3,
+            ),
+            Merkmal("Sichtprüfung Gehäuse", MerkmalArt.ATTRIBUTIV, stichprobe=5),
+        ],
+    )
+
+
+async def _wareneingangspruefung(
+    sm: Sessionmaker,
+    lot_id: uuid.UUID,
+    feuchte: tuple[str, ...],
+    fehlerhaft: int,
+    kommentar: str = "",
+) -> None:
+    await qm.pruefung_charge(
+        sm,
+        DEMO,
+        lot_id,
+        pruefung_id=uuid.uuid4(),
+        eingaben={
+            "Feuchte": Eingabe(tuple(D(w) for w in feuchte)),
+            "Fremdkörper": Eingabe(fehlerhaft=fehlerhaft),
+        },
+        kommentar=kommentar,
+    )
+
+
 async def _betrieb_heute(sm: Sessionmaker, lots: dict[str, MaterialLot]) -> None:
     """Der laufende Tag an Mischlinie 2 und Montagelinie A, über die Terminal-Services.
 
@@ -211,7 +282,8 @@ async def _betrieb_heute(sm: Sessionmaker, lots: dict[str, MaterialLot]) -> None
         "Rapsöl-Gebinde undicht, Ersatz ist angefordert",
     )
 
-    # Montagelinie A: läuft, Verschrauben quittiert, Sichtprüfung offen.
+    # Montagelinie A: läuft, Verschrauben quittiert, Sichtprüfung offen; die erste
+    # Inprozesskontrolle (alle 50 Stk) ist fällig – das Terminal zeigt sie an.
     montage = await _starten(sm, "4500124001")
     await _quittieren(sm, montage, 1)
     await _quittieren(sm, montage, 2, {"Drehmoment": "2.48"})
@@ -305,6 +377,7 @@ async def anlegen(sm: Sessionmaker) -> str:
     await _rezeptur(
         sm, baugruppe, "Montage Standard", montage, freigeben=True, ideal_leistung_je_h="30"
     )
+    await _pruefplaene(sm, paprika, baugruppe)
 
     morgen = datetime.now(UTC).replace(hour=5, minute=0, second=0, microsecond=0)
     zeilen = [
@@ -355,16 +428,35 @@ async def anlegen(sm: Sessionmaker) -> str:
             menge=Decimal(menge),
             verfall=heute + timedelta(days=verfall),
         )
+        if material.id == paprika.id:  # Prüfplan Wareneingang: erst prüfen, dann freigeben
+            await _wareneingangspruefung(sm, charge.lot.id, ("9.1", "8.8", "9.3"), 0)
         charge = await chargen.status_setzen(
             sm, DEMO, charge.lot.id, charge.lot.version, "frei", "Demo: Wareneingang geprüft"
         )
         lots[material.nummer] = charge.lot
+    # Zweite Paprika-Lieferung: Fremdkörper gefunden – bleibt gesperrt (n. i. O.).
+    gesperrt = await chargen.wareneingang(
+        sm,
+        DEMO,
+        material_id=paprika.id,
+        chargennr="CH-2026-11-0233",
+        menge=Decimal("250"),
+        verfall=heute + timedelta(days=365),
+    )
+    await _wareneingangspruefung(
+        sm,
+        gesperrt.lot.id,
+        ("9.4", "9.6", "9.2"),
+        1,
+        "Steinchen in Probe 3 – Lieferant informiert, Reklamation läuft",
+    )
 
     await _betrieb_heute(sm, lots)
     verlauf = await demo_verlauf.anlegen(sm, DEMO)
     return (
-        f"Demodaten angelegt: {len(anlagen)} Anlagen, 7 Materialien, 3 Chargen, "
-        f"3 Rezepturversionen, Aufträge {bericht.zaehler}, Verlauf {verlauf} Aufträge"
+        f"Demodaten angelegt: {len(anlagen)} Anlagen, 7 Materialien, 4 Chargen, "
+        f"3 Rezepturversionen, 2 Prüfpläne, Aufträge {bericht.zaehler}, "
+        f"Verlauf {verlauf} Aufträge"
     )
 
 

@@ -16,6 +16,21 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 - Qualitätsmanagement: Prüfpläne je Material für Wareneingang und Fertigung (optional alle n
   Einheiten), Prüfmerkmale quantitativ (Grenzen, Stichprobe) oder attributiv; Recht
   `pruefplan.pflegen` (Qualität, Admin), Bereich „Qualität“ in der Oberfläche.
+- Qualitätsmanagement: Prüfungen erfassen – Wareneingang je Charge, Fertigung je Auftrag nach
+  Intervall – mit Einzelwerten bzw. fehlerhaften Teilen; Bewertung i. O./n. i. O., n. i. O. nur
+  mit Kommentar. Merkmale und Grenzen werden zum Prüfzeitpunkt festgehalten (append-only,
+  Migration 0013). Idempotent über eine Client-ID. Recht `pruefung.erfassen` (Werker, Qualität,
+  Admin).
+- Freigabe nach Prüfung: Mit aktivem Prüfplan geht eine Charge erst nach den fälligen Prüfungen
+  frei; nach n. i. O. nur als Sonderfreigabe (`sonderfreigabe` im Status-Aufruf, im Event
+  vermerkt). Ein n. i. O.-Ergebnis sperrt eine freie Charge.
+- Regelkarte (I-MR) je quantitativem Merkmal über die letzten Prüfungen mit Eingriffsgrenzen,
+  Regeln nach Western Electric und Cp/Cpk (`GET /api/v1/regelkarte`); Liste aller Prüfungen
+  (`GET /api/v1/pruefungen`).
+- Oberfläche: Prüfung am Werkerterminal (fällige Prüfungen hervorgehoben), Prüfstand und
+  Sonderfreigabe in den Chargen, Reiter „Prüfungen“ und „Regelkarte“ unter Qualität.
+- Demo: Prüfplan Wareneingang Paprika (eine Charge n. i. O. gesperrt), Inprozesskontrolle der
+  Baugruppe alle 50 Stk mit 7 Tagen Prüfverlauf für die Regelkarte.
 
 ## [0.2.0] – 2026-11-01
 

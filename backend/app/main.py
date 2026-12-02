@@ -27,6 +27,7 @@ from app.api import (
     me,
     oee,
     personal,
+    pruefungen,
     qm,
     rezepturen,
     stillstandsgruende,
@@ -217,6 +218,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         oee,
         erp_rueckmeldungen,
         qm,
+        pruefungen,
         plugins_api,
     ):
         app.include_router(modul.router)

@@ -4,7 +4,9 @@
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.db.models import JobOrder, LotGenealogy, MaterialLot, MengenBuchung, Stillstand
+from app.db.models import JobOrder, LotGenealogy, Material, MaterialLot, MengenBuchung, Stillstand
+from app.domain.enums import PruefAnlass
+from app.services import qm
 from scripts import demo_daten
 
 
@@ -59,3 +61,44 @@ async def test_demo_covers_both_lines_and_every_status(
     assert len(list(herkunft)) == 3, "Paprika, Salz und Öl in der Rückverfolgung"
     assert ausschuss_ohne_kommentar is None, "Plugin pflichtkommentar"
     assert offen is not None and offen.kommentar
+
+
+async def test_demo_has_inspections_and_a_control_chart(
+    sessionmaker: async_sessionmaker[AsyncSession],
+) -> None:
+    await demo_daten.anlegen(sessionmaker)  # idempotent – im selben Lauf evtl. schon angelegt
+
+    async with sessionmaker() as session:
+        lots = {
+            lot.chargennr: lot
+            for lot in await session.scalars(
+                select(MaterialLot).where(
+                    MaterialLot.chargennr.in_(("CH-2026-10-0417", "CH-2026-11-0233"))
+                )
+            )
+        }
+        frei = await qm.pruefstand_charge(session, lots["CH-2026-10-0417"])
+        nio = await qm.pruefstand_charge(session, lots["CH-2026-11-0233"])
+        montage = await session.scalar(select(JobOrder).where(JobOrder.erp_nr == "4500124001"))
+        assert montage is not None
+        terminal = await qm.pruefstand_auftrag(session, montage)
+        baugruppe = await session.scalar(select(Material).where(Material.nummer == "300-0815"))
+        assert baugruppe is not None
+
+    assert (lots["CH-2026-10-0417"].status, frei.nio, frei.faellig) == ("frei", False, 0)
+    assert (lots["CH-2026-11-0233"].status, nio.nio) == ("gesperrt", True)
+    assert nio.pruefungen[-1].pruefung.kommentar, "n. i. O. mit Begründung"
+    assert terminal.faellig == 1, "Am Terminal der Montagelinie ist eine Prüfung fällig"
+
+    karte = await qm.regelkarte_laden(
+        sessionmaker,
+        material_id=baugruppe.id,
+        anlass=PruefAnlass.FERTIGUNG,
+        merkmal="Drehmoment Nachprüfung",
+        limit=50,
+    )
+    assert len(karte.punkte) >= 8, "genug Punkte für die Regeln nach Western Electric"
+    assert karte.karte is not None
+    # Die letzte Schicht driftet um 2,5 σ nach oben – deutlich über dem Rest.
+    werte = [p.wert for p in karte.punkte]
+    assert sum(werte[-3:]) / 3 > sum(werte[:-3]) / len(werte[:-3])

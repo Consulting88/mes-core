@@ -1,15 +1,15 @@
 # SPDX-FileCopyrightText: 2026 Tedex
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Qualitätsmanagement: Prüfpläne, Prüfmerkmale, Bewertung, Fälligkeit, SPC.
+"""Qualitätsmanagement: Prüfpläne, Prüfmerkmale, Bewertung, Fälligkeit, Freigabe, SPC.
 
 Ein Prüfplan gehört zu einem Material und einem Anlass: Wareneingang (je angelieferter Charge)
 oder Fertigung (je Auftrag, optional alle n Einheiten Gutmenge). Ein Prüfmerkmal ist
 quantitativ (Messwert mit Grenzen, Stichprobe aus n Einzelwerten) oder attributiv
-(i. O. / n. i. O.).
+(i. O. / n. i. O.). Eine Prüfung hält die Ergebnisse aller Merkmale zu einem Zeitpunkt fest.
 """
 
 import math
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from decimal import Decimal
 from itertools import pairwise
@@ -106,6 +106,72 @@ def bewerten(merkmal: Merkmal, werte: Sequence[Decimal] = (), fehlerhaft: int = 
         and (merkmal.toleranz_max is None or w <= merkmal.toleranz_max)
         for w in werte
     )
+
+
+@dataclass(frozen=True, slots=True)
+class Eingabe:
+    """Erfasste Werte eines Prüfmerkmals: Einzelwerte (quantitativ) oder fehlerhafte Teile."""
+
+    werte: tuple[Decimal, ...] = ()
+    fehlerhaft: int = 0
+
+
+@dataclass(frozen=True, slots=True)
+class MerkmalErgebnis:
+    merkmal: Merkmal
+    eingabe: Eingabe
+    io: bool
+
+
+def pruefung_bewerten(
+    merkmale: Sequence[Merkmal], eingaben: Mapping[str, Eingabe], kommentar: str
+) -> list[MerkmalErgebnis]:
+    """Bewertet eine Prüfung über alle Merkmale des Plans.
+
+    Jedes Merkmal braucht genau eine Eingabe; ein n. i. O.-Ergebnis braucht einen Kommentar.
+    """
+    if not merkmale:
+        raise UngueltigesPruefergebnisError("Der Prüfplan hat keine Merkmale")
+    namen = {m.name for m in merkmale}
+    unbekannt = sorted(set(eingaben) - namen)
+    if unbekannt:
+        raise UngueltigesPruefergebnisError("Unbekannte Prüfmerkmale: " + ", ".join(unbekannt))
+    fehlend = [m.name for m in merkmale if m.name not in eingaben]
+    if fehlend:
+        raise UngueltigesPruefergebnisError("Ergebnis fehlt für: " + ", ".join(fehlend))
+    ergebnisse = [
+        MerkmalErgebnis(
+            m,
+            eingaben[m.name],
+            bewerten(m, eingaben[m.name].werte, eingaben[m.name].fehlerhaft),
+        )
+        for m in merkmale
+    ]
+    if not all(e.io for e in ergebnisse) and not kommentar.strip():
+        raise UngueltigesPruefergebnisError("Ein n. i. O.-Ergebnis braucht einen Kommentar")
+    return ergebnisse
+
+
+class FreigabeNachPruefungError(DomainError):
+    """Charge kann wegen fehlender oder n. i. O. bewerteter Prüfung nicht frei werden (409)."""
+
+
+def ensure_freigabe(*, fehlend: int, nio: bool, sonderfreigabe: bool) -> None:
+    """Regeln für die Freigabe einer Charge mit Prüfplan.
+
+    Fehlende Prüfungen verhindern die Freigabe immer. Nach einem n. i. O.-Ergebnis geht sie
+    nur als ausdrückliche Sonderfreigabe; ohne n. i. O. gibt es keine Sonderfreigabe.
+    """
+    if fehlend:
+        raise FreigabeNachPruefungError(
+            f"Es fehlen noch {fehlend} Prüfung(en) – Freigabe erst nach der Prüfung"
+        )
+    if nio and not sonderfreigabe:
+        raise FreigabeNachPruefungError(
+            "Die Prüfung ist n. i. O. – Freigabe nur als Sonderfreigabe mit Begründung"
+        )
+    if sonderfreigabe and not nio:
+        raise FreigabeNachPruefungError("Sonderfreigabe nur nach einem n. i. O.-Ergebnis")
 
 
 def faellige_pruefungen(

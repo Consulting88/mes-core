@@ -7,7 +7,7 @@ import { useTranslation } from "react-i18next";
 
 import { useApi } from "../api/client";
 import { normalizeDecimal } from "../api/forms";
-import type { Charge, ChargenKnoten, Material, Page } from "../api/types";
+import type { Charge, ChargenKnoten, Material, Page, Pruefstand } from "../api/types";
 import { formatMenge } from "../auftraege/format";
 import { useCan } from "../auth/me";
 import {
@@ -20,6 +20,8 @@ import {
   SidePanel,
   inputClass,
 } from "../components/ui";
+import { PruefstandAnzeige } from "../qualitaet/PruefstandAnzeige";
+import { PruefungFormular } from "../qualitaet/PruefungFormular";
 import { istZahl } from "../terminal/toleranz";
 
 const URL = "/api/v1/chargen";
@@ -260,12 +262,19 @@ function ChargeDetail({
   const api = useApi();
   const queryClient = useQueryClient();
   const canStatus = useCan("charge.status_setzen");
+  const canPruefen = useCan("pruefung.erfassen");
   const [richtung, setRichtung] = useState<Richtung>("rueckwaerts");
   const [aktion, setAktion] = useState<"frei" | "gesperrt" | "rueckruf" | null>(null);
   const [kommentar, setKommentar] = useState("");
+  const [sonderfreigabe, setSonderfreigabe] = useState(false);
+  const [pruefen, setPruefen] = useState(false);
   const charge = useQuery({
     queryKey: ["charge", chargeId],
     queryFn: () => api.get<Charge>(`${URL}/${chargeId}`),
+  });
+  const pruefstand = useQuery({
+    queryKey: ["charge", chargeId, "pruefungen"],
+    queryFn: () => api.get<Pruefstand>(`${URL}/${chargeId}/pruefungen`),
   });
   const baum = useQuery({
     queryKey: ["charge", chargeId, richtung],
@@ -277,16 +286,28 @@ function ChargeDetail({
       if (!c) throw new Error("Charge nicht geladen");
       return aktion === "rueckruf"
         ? api.post<Charge[]>(`${URL}/${c.id}/rueckruf`, { kommentar })
-        : api.post<Charge>(`${URL}/${c.id}/status`, { status: aktion, kommentar }, c.version);
+        : api.post<Charge>(
+            `${URL}/${c.id}/status`,
+            { status: aktion, kommentar, ...(sonderfreigabe ? { sonderfreigabe: true } : {}) },
+            c.version,
+          );
     },
     onSuccess: async () => {
       setAktion(null);
       setKommentar("");
+      setSonderfreigabe(false);
       await queryClient.invalidateQueries({ queryKey: ["chargen"] });
       await queryClient.invalidateQueries({ queryKey: ["charge"] });
     },
   });
   const c = charge.data;
+  const stand = pruefstand.data;
+  const pruefUrl =
+    stand?.anlass === "fertigung" && stand.auftrag_id
+      ? `/api/v1/auftraege/${stand.auftrag_id}/pruefungen`
+      : `${URL}/${chargeId}/pruefungen`;
+  const fehlend = aktion === "frei" ? (stand?.faellig ?? 0) : 0;
+  const nioFreigabe = aktion === "frei" && Boolean(stand?.nio);
 
   return (
     <SidePanel title={c ? t("chargen.detailTitel", { nr: c.chargennr }) : "…"} onClose={onClose}>
@@ -309,6 +330,44 @@ function ChargeDetail({
             <dt className="text-slate-500">{t("chargen.herkunft")}</dt>
             <dd>{c.erp_nr ? t("chargen.ausAuftrag", { nr: c.erp_nr }) : t("chargen.zugekauft")}</dd>
           </dl>
+
+          <ErrorBanner error={pruefstand.error} />
+          {stand && (stand.plan || stand.pruefungen.length > 0) && (
+            <div className="rounded-lg border border-slate-200 p-3">
+              <PruefstandAnzeige
+                stand={stand}
+                aktion={
+                  canPruefen &&
+                  stand.plan &&
+                  c.status !== "verbraucht" &&
+                  !pruefen && (
+                    <Button
+                      variant={stand.faellig > 0 ? "primary" : undefined}
+                      onClick={() => setPruefen(true)}
+                    >
+                      {t("qm.pruefungErfassen")}
+                    </Button>
+                  )
+                }
+              />
+              {pruefen && stand.plan && (
+                <div className="mt-3 border-t border-slate-200 pt-3">
+                  <PruefungFormular
+                    plan={stand.plan}
+                    url={pruefUrl}
+                    onErfasst={(neu) => {
+                      queryClient.setQueryData(["charge", chargeId, "pruefungen"], neu);
+                      setPruefen(false);
+                      // Ein n. i. O. kann die Charge gesperrt haben.
+                      void queryClient.invalidateQueries({ queryKey: ["chargen"] });
+                      void queryClient.invalidateQueries({ queryKey: ["charge", chargeId] });
+                    }}
+                    onAbbrechen={() => setPruefen(false)}
+                  />
+                </div>
+              )}
+            </div>
+          )}
 
           {canStatus && (
             <div className="flex flex-wrap gap-2">
@@ -337,6 +396,25 @@ function ChargeDetail({
               <p className="text-sm font-semibold">
                 {aktion === "rueckruf" ? t("chargen.rueckrufFrage") : t(`chargen.frage.${aktion}`)}
               </p>
+              {fehlend > 0 && (
+                <p role="alert" className="text-sm font-medium text-amber-800">
+                  {t("chargen.pruefungFehlt", { count: fehlend })}
+                </p>
+              )}
+              {nioFreigabe && (
+                <label className="flex items-start gap-2 rounded-lg bg-red-50 p-2 text-sm text-red-900">
+                  <input
+                    type="checkbox"
+                    className="mt-0.5"
+                    checked={sonderfreigabe}
+                    onChange={(e) => setSonderfreigabe(e.target.checked)}
+                  />
+                  <span>
+                    <span className="block font-semibold">{t("chargen.sonderfreigabe")}</span>
+                    {t("chargen.sonderfreigabeHinweis")}
+                  </span>
+                </label>
+              )}
               <Field label={t("chargen.begruendung")}>
                 <textarea
                   rows={2}
@@ -347,11 +425,23 @@ function ChargeDetail({
               </Field>
               <ErrorBanner error={ausfuehren.error} />
               <div className="flex justify-end gap-2">
-                <Button onClick={() => setAktion(null)}>{t("common.abbrechen")}</Button>
+                <Button
+                  onClick={() => {
+                    setAktion(null);
+                    setSonderfreigabe(false);
+                  }}
+                >
+                  {t("common.abbrechen")}
+                </Button>
                 <Button
                   type="submit"
                   variant={aktion === "frei" ? "ok" : "danger"}
-                  disabled={!kommentar.trim() || ausfuehren.isPending}
+                  disabled={
+                    !kommentar.trim() ||
+                    fehlend > 0 ||
+                    (nioFreigabe && !sonderfreigabe) ||
+                    ausfuehren.isPending
+                  }
                 >
                   {t("chargen.bestaetigen")}
                 </Button>

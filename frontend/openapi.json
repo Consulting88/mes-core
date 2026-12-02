@@ -5211,6 +5211,7 @@
           "chargen"
         ],
         "summary": "Charge sperren oder freigeben",
+        "description": "Mit aktivem Prüfplan erst nach der Prüfung; nach n. i. O. nur als Sonderfreigabe (409 sonst).",
         "operationId": "status_setzen_api_v1_chargen__charge_id__status_post",
         "security": [
           {
@@ -6723,6 +6724,657 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/chargen/{charge_id}/pruefungen": {
+      "get": {
+        "tags": [
+          "qualität: prüfungen"
+        ],
+        "summary": "Prüfstand einer Charge",
+        "description": "Wareneingang; bei einer Erzeugnis-Charge die Fertigungsprüfungen ihres Auftrags.",
+        "operationId": "pruefstand_charge_api_v1_chargen__charge_id__pruefungen_get",
+        "security": [
+          {
+            "keycloak": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "charge_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "ID der Charge",
+              "title": "Charge Id"
+            },
+            "description": "ID der Charge"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PruefstandOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "qualität: prüfungen"
+        ],
+        "summary": "Wareneingangsprüfung erfassen",
+        "description": "Nach dem aktiven Prüfplan des Materials. Idempotent über die ID; n. i. O. braucht einen Kommentar und sperrt eine freie Charge.",
+        "operationId": "pruefung_charge_api_v1_chargen__charge_id__pruefungen_post",
+        "security": [
+          {
+            "keycloak": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "charge_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "ID der Charge",
+              "title": "Charge Id"
+            },
+            "description": "ID der Charge"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PruefungAnfrage"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PruefstandOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Konflikt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Zwischenzeitlich geändert",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ungültig",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "If-Match fehlt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auftraege/{auftrag_id}/pruefungen": {
+      "get": {
+        "tags": [
+          "qualität: prüfungen"
+        ],
+        "summary": "Prüfstand eines Auftrags (Fertigung)",
+        "operationId": "pruefstand_auftrag_api_v1_auftraege__auftrag_id__pruefungen_get",
+        "security": [
+          {
+            "keycloak": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "auftrag_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "ID des Auftrags",
+              "title": "Auftrag Id"
+            },
+            "description": "ID des Auftrags"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PruefstandOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "qualität: prüfungen"
+        ],
+        "summary": "Fertigungsprüfung erfassen",
+        "description": "Nach dem aktiven Fertigungs-Prüfplan des Erzeugnisses, bei laufendem, unterbrochenem oder beendetem Auftrag. Idempotent über die ID; n. i. O. braucht einen Kommentar und sperrt eine freie Erzeugnis-Charge.",
+        "operationId": "pruefung_auftrag_api_v1_auftraege__auftrag_id__pruefungen_post",
+        "security": [
+          {
+            "keycloak": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "auftrag_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "ID des Auftrags",
+              "title": "Auftrag Id"
+            },
+            "description": "ID des Auftrags"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PruefungAnfrage"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PruefstandOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Konflikt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Zwischenzeitlich geändert",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ungültig",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "If-Match fehlt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/pruefungen": {
+      "get": {
+        "tags": [
+          "qualität: prüfungen"
+        ],
+        "summary": "Prüfungen (neueste zuerst)",
+        "operationId": "list_pruefungen_api_v1_pruefungen_get",
+        "security": [
+          {
+            "keycloak": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "material_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Material Id"
+            }
+          },
+          {
+            "name": "anlass",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/PruefAnlass"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Anlass"
+            }
+          },
+          {
+            "name": "nur_nio",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Nur n. i. O.-Prüfungen",
+              "default": false,
+              "title": "Nur Nio"
+            },
+            "description": "Nur n. i. O.-Prüfungen"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "description": "Max. Anzahl Einträge",
+              "default": 50,
+              "title": "Limit"
+            },
+            "description": "Max. Anzahl Einträge"
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Anzahl übersprungener Einträge",
+              "default": 0,
+              "title": "Offset"
+            },
+            "description": "Anzahl übersprungener Einträge"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_PruefungOut_"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/regelkarte": {
+      "get": {
+        "tags": [
+          "qualität: prüfungen"
+        ],
+        "summary": "Regelkarte eines quantitativen Prüfmerkmals",
+        "description": "Einzelwert-Regelkarte (I-MR) über die Mittelwerte der letzten Prüfungen, mit Eingriffsgrenzen, Verletzungen nach Western Electric und Prozessfähigkeit (Cp, Cpk).",
+        "operationId": "regelkarte_api_v1_regelkarte_get",
+        "security": [
+          {
+            "keycloak": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "material_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Material Id"
+            }
+          },
+          {
+            "name": "anlass",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/PruefAnlass"
+            }
+          },
+          {
+            "name": "merkmal",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255,
+              "title": "Merkmal"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 2,
+              "description": "Anzahl Prüfungen",
+              "default": 50,
+              "title": "Limit"
+            },
+            "description": "Anzahl Prüfungen"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegelkarteOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -8824,6 +9476,142 @@
         ],
         "title": "MerkmalArt"
       },
+      "MerkmalEingabe": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Name",
+            "examples": [
+              "Feuchte"
+            ]
+          },
+          "werte": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                }
+              ],
+              "description": "Dezimalzahl als String, z. B. \"50.25\" – ohne Rundungsfehler"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Werte",
+            "description": "Einzelwerte (quantitativ), so viele wie die Stichprobe",
+            "examples": [
+              [
+                "5.1",
+                "4.9",
+                "5.0"
+              ]
+            ]
+          },
+          "fehlerhaft": {
+            "type": "integer",
+            "maximum": 50.0,
+            "minimum": 0.0,
+            "title": "Fehlerhaft",
+            "description": "Fehlerhafte Teile der Stichprobe (attributiv)",
+            "default": 0
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "MerkmalEingabe"
+      },
+      "MerkmalErgebnisOut": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "art": {
+            "$ref": "#/components/schemas/MerkmalArt"
+          },
+          "einheit": {
+            "type": "string",
+            "title": "Einheit"
+          },
+          "sollwert": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "Dezimalzahl als String, z. B. \"50.25\" – ohne Rundungsfehler"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sollwert"
+          },
+          "toleranz_min": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "Dezimalzahl als String, z. B. \"50.25\" – ohne Rundungsfehler"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Toleranz Min"
+          },
+          "toleranz_max": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "Dezimalzahl als String, z. B. \"50.25\" – ohne Rundungsfehler"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Toleranz Max"
+          },
+          "stichprobe": {
+            "type": "integer",
+            "title": "Stichprobe"
+          },
+          "werte": {
+            "items": {
+              "type": "string",
+              "description": "Dezimalzahl als String, z. B. \"50.25\" – ohne Rundungsfehler"
+            },
+            "type": "array",
+            "title": "Werte"
+          },
+          "fehlerhaft": {
+            "type": "integer",
+            "title": "Fehlerhaft"
+          },
+          "io": {
+            "type": "boolean",
+            "title": "Io"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "art",
+          "einheit",
+          "sollwert",
+          "toleranz_min",
+          "toleranz_max",
+          "stichprobe",
+          "werte",
+          "fehlerhaft",
+          "io"
+        ],
+        "title": "MerkmalErgebnisOut"
+      },
       "MerkmalOut": {
         "properties": {
           "name": {
@@ -9089,6 +9877,37 @@
         ],
         "title": "Page[MaterialOut]"
       },
+      "Page_PruefungOut_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PruefungOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset"
+        ],
+        "title": "Page[PruefungOut]"
+      },
       "Page_RezepturSummary_": {
         "properties": {
           "items": {
@@ -9230,7 +10049,8 @@
           "erp_rueckmeldung.senden",
           "benutzer.verwalten",
           "audit_trail.lesen",
-          "pruefplan.pflegen"
+          "pruefplan.pflegen",
+          "pruefung.erfassen"
         ],
         "title": "Permission"
       },
@@ -9814,6 +10634,221 @@
         "type": "object",
         "title": "PruefplanUpdate"
       },
+      "PruefstandOut": {
+        "properties": {
+          "anlass": {
+            "$ref": "#/components/schemas/PruefAnlass"
+          },
+          "plan": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PruefplanOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pruefungen": {
+            "items": {
+              "$ref": "#/components/schemas/PruefungOut"
+            },
+            "type": "array",
+            "title": "Pruefungen"
+          },
+          "faellig": {
+            "type": "integer",
+            "title": "Faellig",
+            "description": "Wie viele Prüfungen noch fehlen"
+          },
+          "nio": {
+            "type": "boolean",
+            "title": "Nio",
+            "description": "Maßgebliches Ergebnis n. i. O. (Wareneingang: letzte Prüfung, Fertigung: irgendeine) – Freigabe dann nur als Sonderfreigabe"
+          },
+          "auftrag_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Auftrag Id"
+          },
+          "lot_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lot Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "anlass",
+          "plan",
+          "pruefungen",
+          "faellig",
+          "nio",
+          "auftrag_id",
+          "lot_id"
+        ],
+        "title": "PruefstandOut"
+      },
+      "PruefungAnfrage": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id",
+            "description": "Vom Client erzeugt – Wiederholungen erfassen nicht doppelt"
+          },
+          "merkmale": {
+            "items": {
+              "$ref": "#/components/schemas/MerkmalEingabe"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Merkmale"
+          },
+          "kommentar": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Kommentar",
+            "description": "Pflicht bei n. i. O.",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "merkmale"
+        ],
+        "title": "PruefungAnfrage"
+      },
+      "PruefungOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "anlass": {
+            "$ref": "#/components/schemas/PruefAnlass"
+          },
+          "material_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Material Id"
+          },
+          "material_nummer": {
+            "type": "string",
+            "title": "Material Nummer"
+          },
+          "material_bezeichnung": {
+            "type": "string",
+            "title": "Material Bezeichnung"
+          },
+          "lot_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lot Id"
+          },
+          "chargennr": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chargennr"
+          },
+          "job_order_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Order Id"
+          },
+          "erp_nr": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Erp Nr"
+          },
+          "zeitpunkt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Zeitpunkt"
+          },
+          "benutzer": {
+            "type": "string",
+            "title": "Benutzer"
+          },
+          "io": {
+            "type": "boolean",
+            "title": "Io"
+          },
+          "kommentar": {
+            "type": "string",
+            "title": "Kommentar"
+          },
+          "merkmale": {
+            "items": {
+              "$ref": "#/components/schemas/MerkmalErgebnisOut"
+            },
+            "type": "array",
+            "title": "Merkmale"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "anlass",
+          "material_id",
+          "material_nummer",
+          "material_bezeichnung",
+          "lot_id",
+          "chargennr",
+          "job_order_id",
+          "erp_nr",
+          "zeitpunkt",
+          "benutzer",
+          "io",
+          "kommentar",
+          "merkmale"
+        ],
+        "title": "PruefungOut"
+      },
       "QuittierenAnfrage": {
         "properties": {
           "istwerte": {
@@ -9902,6 +10937,226 @@
           "kommentar"
         ],
         "title": "QuittungOut"
+      },
+      "RegelkarteOut": {
+        "properties": {
+          "material_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Material Id"
+          },
+          "material_nummer": {
+            "type": "string",
+            "title": "Material Nummer"
+          },
+          "anlass": {
+            "$ref": "#/components/schemas/PruefAnlass"
+          },
+          "merkmal": {
+            "type": "string",
+            "title": "Merkmal"
+          },
+          "einheit": {
+            "type": "string",
+            "title": "Einheit"
+          },
+          "sollwert": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "Dezimalzahl als String, z. B. \"50.25\" – ohne Rundungsfehler"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sollwert"
+          },
+          "usg": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "Dezimalzahl als String, z. B. \"50.25\" – ohne Rundungsfehler"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Usg",
+            "description": "Untere Spezifikationsgrenze (letzte Prüfung)"
+          },
+          "osg": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "Dezimalzahl als String, z. B. \"50.25\" – ohne Rundungsfehler"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Osg",
+            "description": "Obere Spezifikationsgrenze (letzte Prüfung)"
+          },
+          "punkte": {
+            "items": {
+              "$ref": "#/components/schemas/RegelpunktOut"
+            },
+            "type": "array",
+            "title": "Punkte"
+          },
+          "mittelwert": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mittelwert"
+          },
+          "ogw": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ogw",
+            "description": "Obere Eingriffsgrenze (Mittelwert + 3σ)"
+          },
+          "ugw": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ugw",
+            "description": "Untere Eingriffsgrenze (Mittelwert − 3σ)"
+          },
+          "sigma": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sigma"
+          },
+          "cp": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cp"
+          },
+          "cpk": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cpk"
+          }
+        },
+        "type": "object",
+        "required": [
+          "material_id",
+          "material_nummer",
+          "anlass",
+          "merkmal",
+          "einheit",
+          "sollwert",
+          "usg",
+          "osg",
+          "punkte",
+          "mittelwert",
+          "ogw",
+          "ugw",
+          "sigma",
+          "cp",
+          "cpk"
+        ],
+        "title": "RegelkarteOut"
+      },
+      "RegelpunktOut": {
+        "properties": {
+          "pruefung_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Pruefung Id"
+          },
+          "zeitpunkt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Zeitpunkt"
+          },
+          "wert": {
+            "type": "string",
+            "title": "Wert",
+            "description": "Mittelwert der Stichprobe"
+          },
+          "io": {
+            "type": "boolean",
+            "title": "Io"
+          },
+          "chargennr": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chargennr"
+          },
+          "erp_nr": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Erp Nr"
+          },
+          "verletzungen": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Verletzungen",
+            "description": "Verletzte Regeln nach Western Electric"
+          }
+        },
+        "type": "object",
+        "required": [
+          "pruefung_id",
+          "zeitpunkt",
+          "wert",
+          "io",
+          "chargennr",
+          "erp_nr",
+          "verletzungen"
+        ],
+        "title": "RegelpunktOut"
       },
       "RezepturCreate": {
         "properties": {
@@ -10771,6 +12026,12 @@
             "maxLength": 2000,
             "title": "Kommentar",
             "description": "Begründung – Pflicht"
+          },
+          "sonderfreigabe": {
+            "type": "boolean",
+            "title": "Sonderfreigabe",
+            "description": "Freigabe trotz n. i. O.-Prüfung; nur beim Freigeben und nur nach n. i. O.",
+            "default": false
           }
         },
         "additionalProperties": false,

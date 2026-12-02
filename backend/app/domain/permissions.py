@@ -27,6 +27,8 @@ class Permission(StrEnum):
     """Änderungslog einsehen und exportieren (z. B. Audit Trail des Compliance-Moduls)."""
     PRUEFPLAN_PFLEGEN = "pruefplan.pflegen"
     """Prüfpläne und Prüfmerkmale anlegen und ändern (Qualitätsmanagement)."""
+    PRUEFUNG_ERFASSEN = "pruefung.erfassen"
+    """Prüfergebnisse erfassen (Fertigung am Terminal, Wareneingang)."""
 
 
 ROLE_PERMISSIONS: Mapping[Role, frozenset[Permission]] = {
@@ -40,7 +42,9 @@ ROLE_PERMISSIONS: Mapping[Role, frozenset[Permission]] = {
             Permission.ERP_RUECKMELDUNG_SENDEN,
         }
     ),
-    Role.WERKER: frozenset({Permission.LESEN, Permission.AUFTRAG_AUSFUEHREN}),
+    Role.WERKER: frozenset(
+        {Permission.LESEN, Permission.AUFTRAG_AUSFUEHREN, Permission.PRUEFUNG_ERFASSEN}
+    ),
     # Vier-Augen-Prinzip: Freigaben liegen bei der Qualität, nicht bei der Planung.
     Role.QUALITAET: frozenset(
         {
@@ -49,6 +53,7 @@ ROLE_PERMISSIONS: Mapping[Role, frozenset[Permission]] = {
             Permission.CHARGE_STATUS_SETZEN,
             Permission.AUDIT_TRAIL_LESEN,
             Permission.PRUEFPLAN_PFLEGEN,
+            Permission.PRUEFUNG_ERFASSEN,
         }
     ),
     # Absichtlich ohne LESEN: ein entwendetes Middleware-Secret öffnet nur den Import.

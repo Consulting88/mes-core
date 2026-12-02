@@ -11,7 +11,7 @@ import type { Ausfuehrung, Charge, ChargenPosition, Page, Stillstandsgrund } fro
 import { Badge, Button, ErrorBanner, inputClass } from "../components/ui";
 import { formatZahl, istZahl } from "./toleranz";
 
-function TerminalDialog({
+export function TerminalDialog({
   titel,
   onClose,
   children,

@@ -8,12 +8,16 @@ import pytest
 
 from app.domain.enums import MerkmalArt, PruefAnlass
 from app.domain.qm import (
+    Eingabe,
+    FreigabeNachPruefungError,
     Merkmal,
     UngueltigerPruefplanError,
     UngueltigesPruefergebnisError,
     bewerten,
+    ensure_freigabe,
     ensure_pruefplan,
     faellige_pruefungen,
+    pruefung_bewerten,
     regelkarte,
     western_electric,
 )
@@ -113,3 +117,46 @@ def test_western_electric_rules() -> None:
     acht = western_electric([0.5] * 8, 0, 1)
     assert acht == [(7, "4: 8 Punkte auf einer Seite")]
     assert western_electric([0.5, -0.5] * 5, 0, 1) == []
+
+
+GUT = {"Feuchte": Eingabe((D("4.8"), D(5), D("5.2"))), "Optik": Eingabe(fehlerhaft=0)}
+
+
+def test_inspection_covers_every_characteristic() -> None:
+    ergebnisse = pruefung_bewerten([FEUCHTE, OPTIK], GUT, "")
+    assert [(e.merkmal.name, e.io) for e in ergebnisse] == [("Feuchte", True), ("Optik", True)]
+
+    with pytest.raises(UngueltigesPruefergebnisError, match="fehlt für: Optik"):
+        pruefung_bewerten([FEUCHTE, OPTIK], {"Feuchte": GUT["Feuchte"]}, "")
+    with pytest.raises(UngueltigesPruefergebnisError, match="Unbekannte Prüfmerkmale: Farbe"):
+        pruefung_bewerten([FEUCHTE, OPTIK], {**GUT, "Farbe": Eingabe()}, "")
+    with pytest.raises(UngueltigesPruefergebnisError, match="keine Merkmale"):
+        pruefung_bewerten([], {}, "")
+
+
+def test_failed_inspection_needs_comment() -> None:
+    schlecht = {**GUT, "Optik": Eingabe(fehlerhaft=2)}
+    with pytest.raises(UngueltigesPruefergebnisError, match="Kommentar"):
+        pruefung_bewerten([FEUCHTE, OPTIK], schlecht, "  ")
+
+    ergebnisse = pruefung_bewerten([FEUCHTE, OPTIK], schlecht, "Kratzer, Lieferant informiert")
+    assert [e.io for e in ergebnisse] == [True, False]
+
+
+@pytest.mark.parametrize(
+    ("fehlend", "nio", "sonderfreigabe", "meldung"),
+    [
+        (0, False, False, None),
+        (0, True, True, None),
+        (1, False, False, "fehlen noch 1"),
+        (1, True, True, "fehlen noch 1"),
+        (0, True, False, "Sonderfreigabe mit Begründung"),
+        (0, False, True, "nur nach einem n. i. O."),
+    ],
+)
+def test_release_rules(fehlend: int, nio: bool, sonderfreigabe: bool, meldung: str | None) -> None:
+    if meldung is None:
+        ensure_freigabe(fehlend=fehlend, nio=nio, sonderfreigabe=sonderfreigabe)
+    else:
+        with pytest.raises(FreigabeNachPruefungError, match=meldung):
+            ensure_freigabe(fehlend=fehlend, nio=nio, sonderfreigabe=sonderfreigabe)

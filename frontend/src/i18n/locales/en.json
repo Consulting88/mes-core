@@ -80,7 +80,9 @@
     "rohstoffe": "Raw materials & lots",
     "erzeugnisCharge": "Output lot",
     "chargeScannenKurz": "Scan lot",
-    "buchungKommentar": "Comment (e.g. reason for scrap)"
+    "buchungKommentar": "Comment (e.g. reason for scrap)",
+    "pruefungFaellig_one": "Inspection due",
+    "pruefungFaellig_other": "{{count}} inspections due"
   },
   "admin": {
     "title": "Master data"
@@ -371,7 +373,11 @@
     "rueckwaerts": "What is it made of?",
     "vorwaerts": "Where was it used?",
     "leer_rueckwaerts": "No input lots recorded (purchased goods).",
-    "leer_vorwaerts": "Not used in any product yet."
+    "leer_vorwaerts": "Not used in any product yet.",
+    "pruefungFehlt_one": "One inspection is still missing – inspect first, then release.",
+    "pruefungFehlt_other": "{{count}} inspections are still missing – inspect first, then release.",
+    "sonderfreigabe": "Concession despite failed inspection",
+    "sonderfreigabeHinweis": "The inspection failed. Release only once the deviation has been assessed; the reason is recorded."
   },
   "erp": {
     "title": "ERP confirmations",
@@ -438,7 +444,9 @@
     "title": "Quality",
     "tabs": {
       "label": "Quality areas",
-      "pruefplaene": "Inspection plans"
+      "pruefplaene": "Inspection plans",
+      "pruefungen": "Inspections",
+      "regelkarte": "Control chart"
     },
     "plaeneHinweis": "Inspection plans define what is checked per lot at goods receipt and per order in production.",
     "planNeu": "New inspection plan",
@@ -467,6 +475,42 @@
     "einheit": "Unit",
     "stichprobe": "Sample size (n)",
     "merkmalEntfernen": "Remove characteristic",
-    "merkmalHinzu": "Add characteristic"
+    "merkmalHinzu": "Add characteristic",
+    "pruefungen": "Inspections",
+    "pruefungErfassen": "Record inspection",
+    "faellig_one": "{{count}} inspection due",
+    "faellig_other": "{{count}} inspections due",
+    "keinAktiverPlan": "no active inspection plan",
+    "nochKeinePruefung": "No inspection recorded yet.",
+    "pruefungVom": "Inspection of {{zeit}}",
+    "io": "OK",
+    "nio": "Not OK",
+    "offen": "open",
+    "einzelwert": "{{merkmal}} value {{nr}}",
+    "fehlerhafteTeile": "{{merkmal}}: defective parts",
+    "vonFehlerhaft": "of {{n}} defective",
+    "fehlerhaftVon": "{{n}} of {{von}} defective",
+    "nioBegruenden": "Explain the failed result (required)",
+    "ioErfassen": "✓ Record as OK",
+    "nioErfassen": "Record as not OK",
+    "nurNio": "Not OK only",
+    "zeitpunkt": "Time",
+    "bezug": "Reference",
+    "ergebnis": "Result",
+    "keinePruefungen": "No inspections found.",
+    "regelkarteHinweis": "Individuals control chart over the means of the last 50 inspections: control limits (3σ), specification limits, Western Electric rules and process capability.",
+    "pruefplan": "Inspection plan",
+    "keineQuantitativenPlaene": "No active inspection plan with measured characteristics.",
+    "zuWenigWerte": "A control chart needs at least two inspections.",
+    "mittelwert": "Mean",
+    "mittelwertKurz": "x̄",
+    "anzahlPruefungen": "Inspections",
+    "verletzungen": "Out-of-control points",
+    "keineVerletzungen": "No rule violation – the process is stable.",
+    "regelkarteFuer": "Control chart {{merkmal}}",
+    "oeg": "UCL",
+    "ueg": "LCL",
+    "osg": "USL",
+    "usg": "LSL"
   }
 }

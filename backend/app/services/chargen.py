@@ -23,6 +23,7 @@ from app.db.models import (
 )
 from app.domain.chargen import (
     Position,
+    StatuswechselError,
     ensure_statuswechsel,
     ensure_verbrauch,
     ensure_verbrauchbar,
@@ -30,7 +31,8 @@ from app.domain.chargen import (
 )
 from app.domain.enums import JobOrderStatus, LotStatus, MaterialRole
 from app.domain.permissions import Principal
-from app.services import erp_rueckmeldung
+from app.domain.qm import ensure_freigabe
+from app.services import erp_rueckmeldung, qm
 from app.services.common import Sessionmaker, check_version, record_event, write
 from app.services.errors import ConflictError, InvalidReferenceError, NotFoundError
 
@@ -140,20 +142,37 @@ async def status_setzen(
     expected_version: int,
     status: str,
     kommentar: str,
+    *,
+    sonderfreigabe: bool = False,
 ) -> Charge:
+    """Sperren oder Freigeben. Mit Prüfplan erst nach der Prüfung; n. i. O. nur als
+    Sonderfreigabe."""
     async with write(sm, principal) as session:
         lot = await session.get(MaterialLot, lot_id, with_for_update=True)
         if lot is None:
             raise NotFoundError("Charge", lot_id)
         check_version(lot, expected_version)
         ensure_statuswechsel(lot.status, status, kommentar)
+        if status == LotStatus.FREI:
+            stand = await qm.pruefstand_charge(session, lot)
+            ensure_freigabe(fehlend=stand.faellig, nio=stand.nio, sonderfreigabe=sonderfreigabe)
+        elif sonderfreigabe:
+            raise StatuswechselError("Eine Sonderfreigabe gibt es nur beim Freigeben")
         alt, lot.status = lot.status, status
         await session.flush()
+        payload: dict[str, object] = {
+            "id": lot.id,
+            "chargennr": lot.chargennr,
+            "alt": alt,
+            "kommentar": kommentar.strip(),
+        }
+        if sonderfreigabe:
+            payload["sonderfreigabe"] = True
         await record_event(
             session,
             principal,
             "charge.gesperrt" if status == LotStatus.GESPERRT else "charge.freigegeben",
-            {"id": lot.id, "chargennr": lot.chargennr, "alt": alt, "kommentar": kommentar.strip()},
+            payload,
         )
         return await _charge(session, lot.id)
 

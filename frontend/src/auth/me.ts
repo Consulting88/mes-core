@@ -19,7 +19,8 @@ export type Permission =
   | "erp_rueckmeldung.senden"
   | "benutzer.verwalten"
   | "audit_trail.lesen"
-  | "pruefplan.pflegen";
+  | "pruefplan.pflegen"
+  | "pruefung.erfassen";
 
 export type Role = "admin" | "planer" | "werker" | "qualitaet";
 

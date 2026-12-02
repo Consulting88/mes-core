@@ -5,7 +5,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
 
-import type { Charge, ChargenKnoten } from "../api/types";
+import type { Charge, ChargenKnoten, Pruefplan, Pruefstand } from "../api/types";
 import { server } from "../test/server";
 import { renderWith } from "../test/render";
 import { ChargenPage } from "./ChargenPage";
@@ -116,5 +116,131 @@ describe("ChargenPage", () => {
     await screen.findByRole("tree");
     expect(screen.queryByRole("button", { name: "Sperren" })).toBeNull();
     expect(screen.getByRole("button", { name: "Wareneingang" })).toBeInTheDocument();
+  });
+
+  it("erfasst die Wareneingangsprüfung und gibt nach n. i. O. nur als Sonderfreigabe frei", async () => {
+    const gesperrt = charge({ ...paprika, status: "gesperrt", version: 1 });
+    const plan: Pruefplan = {
+      id: "33333333-3333-3333-3333-333333333333",
+      material_id: "m1",
+      material_nummer: "200-1001",
+      material_bezeichnung: "Paprika edelsüß",
+      anlass: "wareneingang",
+      bezeichnung: "Wareneingang Paprika",
+      intervall_menge: null,
+      aktiv: true,
+      version: 1,
+      merkmale: [
+        {
+          name: "Feuchte",
+          art: "quantitativ",
+          einheit: "%",
+          sollwert: "5",
+          toleranz_min: "4",
+          toleranz_max: "6",
+          stichprobe: 2,
+        },
+        {
+          name: "Optik",
+          art: "attributiv",
+          einheit: "",
+          sollwert: null,
+          toleranz_min: null,
+          toleranz_max: null,
+          stichprobe: 5,
+        },
+      ],
+    };
+    const offen: Pruefstand = {
+      anlass: "wareneingang",
+      plan,
+      pruefungen: [],
+      faellig: 1,
+      nio: false,
+      auftrag_id: null,
+      lot_id: gesperrt.id,
+    };
+    let stand: Pruefstand = offen;
+    let pruefung: { id?: string; merkmale?: unknown; kommentar?: string } | null = null;
+    let status: unknown = null;
+    server.use(
+      http.get("*/api/v1/chargen", () =>
+        HttpResponse.json({ items: [gesperrt], total: 1, limit: 50, offset: 0 }),
+      ),
+      http.get(`*/api/v1/chargen/${gesperrt.id}`, () => HttpResponse.json(gesperrt)),
+      http.get(`*/api/v1/chargen/${gesperrt.id}/rueckwaerts`, () =>
+        HttpResponse.json([knoten(gesperrt, null, 0, null)]),
+      ),
+      http.get(`*/api/v1/chargen/${gesperrt.id}/pruefungen`, () => HttpResponse.json(stand)),
+      http.post(`*/api/v1/chargen/${gesperrt.id}/pruefungen`, async ({ request }) => {
+        pruefung = (await request.json()) as typeof pruefung;
+        stand = {
+          ...offen,
+          faellig: 0,
+          nio: true,
+          pruefungen: [
+            {
+              id: pruefung?.id ?? "p1",
+              anlass: "wareneingang",
+              material_id: "m1",
+              material_nummer: "200-1001",
+              material_bezeichnung: "Paprika edelsüß",
+              lot_id: gesperrt.id,
+              chargennr: gesperrt.chargennr,
+              job_order_id: null,
+              erp_nr: null,
+              zeitpunkt: "2026-12-02T10:00:00Z",
+              benutzer: "demo-qualitaet",
+              io: false,
+              kommentar: "zu feucht",
+              merkmale: [],
+            },
+          ],
+        };
+        return HttpResponse.json(stand);
+      }),
+      http.post(`*/api/v1/chargen/${gesperrt.id}/status`, async ({ request }) => {
+        status = await request.json();
+        return HttpResponse.json({ ...gesperrt, status: "frei", version: 2 });
+      }),
+    );
+    renderWith(<ChargenPage />, { role: "qualitaet" });
+
+    fireEvent.click(await screen.findByRole("button", { name: gesperrt.chargennr }));
+    expect(await screen.findByText("1 Prüfung fällig")).toBeInTheDocument();
+
+    // Freigeben geht erst nach der Prüfung.
+    fireEvent.click(screen.getByRole("button", { name: "Freigeben" }));
+    expect(screen.getByText(/Es fehlt noch eine Prüfung/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Abbrechen" }));
+
+    fireEvent.click(screen.getByRole("button", { name: "Prüfung erfassen" }));
+    fireEvent.change(screen.getByLabelText("Feuchte Wert 1"), { target: { value: "5,1" } });
+    fireEvent.change(screen.getByLabelText("Feuchte Wert 2"), { target: { value: "7" } });
+    const nio = screen.getByRole("button", { name: "n. i. O. erfassen" });
+    expect(nio).toBeDisabled(); // n. i. O. braucht einen Kommentar
+    fireEvent.change(screen.getByLabelText(/n. i. O. begründen/), {
+      target: { value: "zu feucht" },
+    });
+    fireEvent.click(nio);
+    await waitFor(() =>
+      expect(pruefung).toMatchObject({
+        merkmale: [
+          { name: "Feuchte", werte: ["5.1", "7"] },
+          { name: "Optik", fehlerhaft: 0 },
+        ],
+        kommentar: "zu feucht",
+      }),
+    );
+
+    fireEvent.click(await screen.findByRole("button", { name: "Freigeben" }));
+    fireEvent.change(screen.getByLabelText("Begründung"), { target: { value: "bewertet" } });
+    const bestaetigen = screen.getByRole("button", { name: "Bestätigen" });
+    expect(bestaetigen).toBeDisabled();
+    fireEvent.click(screen.getByRole("checkbox", { name: /Sonderfreigabe/ }));
+    fireEvent.click(bestaetigen);
+    await waitFor(() =>
+      expect(status).toEqual({ status: "frei", kommentar: "bewertet", sonderfreigabe: true }),
+    );
   });
 });

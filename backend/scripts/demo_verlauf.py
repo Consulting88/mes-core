@@ -7,6 +7,10 @@ und stündlichen Mengenbuchungen. Mischlinie 1 läuft werktags Früh und Spät, 
 werktags Früh, samstags nur die Frühschicht der Mischlinie. Die laufende Schicht bleibt frei –
 die füllt man selbst am Terminal.
 
+Hat das Erzeugnis einen Fertigungs-Prüfplan, gibt es dazu Prüfungen (je Intervall eine) mit
+zufälligen Messwerten um den Sollwert; in der letzten Schicht je Linie driftet der Prozess, damit
+die Regelkarte etwas zu zeigen hat.
+
 Die Rückmeldungen werden direkt in die Tabellen geschrieben (rückdatiert, was über die
 Terminal-API nicht geht); der Änderungslog vermerkt sie als „demo-daten“. Dazu passend die
 ERP-Rückmeldungen in der Outbox: alle gesendet, nur die Endrückmeldung des jüngsten Auftrags
@@ -15,6 +19,7 @@ Idempotent: gibt es schon Verlaufsaufträge, passiert nichts.
 """
 
 import itertools
+import math
 import os
 import random
 import uuid
@@ -35,17 +40,23 @@ from app.db.models import (
     Material,
     MengenBuchung,
     OperationsDefinition,
+    Pruefung,
+    PruefungMerkmal,
     Stillstand,
     Stillstandsgrund,
 )
 from app.domain import erp_rueckmeldung as erp
 from app.domain.enums import (
     JobOrderStatus,
+    MerkmalArt,
     OperationsDefinitionStatus,
+    PruefAnlass,
     RueckmeldeArt,
     RueckmeldeStatus,
 )
 from app.domain.permissions import Principal
+from app.domain.qm import bewerten
+from app.services import qm
 from app.services.common import Sessionmaker, write
 
 PREFIX = "VERLAUF-"
@@ -184,6 +195,7 @@ async def _schicht(
     rueckmelder: Rueckmelder,
     *,
     ausfall: bool,
+    plan: qm.PlanMitMerkmalen | None = None,
 ) -> None:
     start = beginn + timedelta(minutes=10)
     ende = beginn + timedelta(hours=8, minutes=-10)
@@ -276,6 +288,88 @@ async def _schicht(
     )
     melden = rueckmelder.aufgegeben if ausfall else rueckmelder.gesendet
     melden(auftrag, RueckmeldeArt.ABSCHLUSS, erp.schluessel_abschluss(auftrag.id), abschluss, ende)
+    if plan is not None:
+        # Die letzte Schicht je Linie driftet: Stoff für die Regelkarte.
+        await _pruefungen(session, zufall, plan, auftrag, start, ende, gut_summe, drift=ausfall)
+
+
+NIO_KOMMENTARE = (
+    "Nacharbeit veranlasst, Schichtleitung informiert",
+    "Teile aussortiert, Ursache wird geklärt",
+)
+
+
+async def _pruefungen(
+    session: AsyncSession,
+    zufall: random.Random,
+    plan: qm.PlanMitMerkmalen,
+    auftrag: JobOrder,
+    start: datetime,
+    ende: datetime,
+    gutmenge: Decimal,
+    *,
+    drift: bool,
+) -> None:
+    """Fertigungsprüfungen einer Schicht: je angefangenes Intervall eine, gleichmäßig verteilt."""
+    intervall = plan.plan.intervall_menge
+    anzahl = max(1, math.ceil(gutmenge / intervall)) if intervall else 1
+    merkmale = [qm.merkmal_von(m) for m in plan.merkmale]
+    for k in range(anzahl):
+        ergebnisse = []
+        for m in merkmale:
+            werte: tuple[Decimal, ...] = ()
+            fehlerhaft = 0
+            if m.art == MerkmalArt.QUANTITATIV:
+                unten = float(m.toleranz_min) if m.toleranz_min is not None else None
+                oben = float(m.toleranz_max) if m.toleranz_max is not None else None
+                if m.sollwert is not None:
+                    mitte = float(m.sollwert)
+                elif unten is not None and oben is not None:
+                    mitte = (unten + oben) / 2
+                else:
+                    mitte = unten if unten is not None else (oben or 0.0)
+                breite = oben - unten if unten is not None and oben is not None else 1.0
+                # Prozess fähig (Cp ≈ 1,33); in der Drift-Schicht um 2,5 σ verschoben – das
+                # verletzt fast immer eine Regel nach Western Electric.
+                sigma = breite / 8
+                lage = mitte + (2.5 * sigma if drift else 0.0)
+                werte = tuple(_runden(zufall.gauss(lage, sigma), 3) for _ in range(m.stichprobe))
+            else:
+                fehlerhaft = 1 if zufall.random() < 0.04 else 0
+            ergebnisse.append((m, werte, fehlerhaft, bewerten(m, werte, fehlerhaft)))
+        io = all(e[3] for e in ergebnisse)
+        pruefung_id = _uuid(zufall)
+        session.add(
+            Pruefung(
+                id=pruefung_id,
+                pruefplan_id=plan.plan.id,
+                anlass=PruefAnlass.FERTIGUNG.value,
+                material_id=plan.material.id,
+                job_order_id=auftrag.id,
+                zeitpunkt=start + (ende - start) * ((k + 0.5) / anzahl),
+                benutzer="demo-daten",
+                io=io,
+                kommentar="" if io else zufall.choice(NIO_KOMMENTARE),
+            )
+        )
+        await session.flush()
+        for nr, (m, werte, fehlerhaft, merkmal_io) in enumerate(ergebnisse, 1):
+            session.add(
+                PruefungMerkmal(
+                    pruefung_id=pruefung_id,
+                    reihenfolge=nr,
+                    name=m.name,
+                    art=m.art.value,
+                    einheit=m.einheit,
+                    sollwert=m.sollwert,
+                    toleranz_min=m.toleranz_min,
+                    toleranz_max=m.toleranz_max,
+                    stichprobe=m.stichprobe,
+                    werte=list(werte),
+                    fehlerhaft=fehlerhaft,
+                    io=merkmal_io,
+                )
+            )
 
 
 async def anlegen(
@@ -314,6 +408,7 @@ async def anlegen(
             einheit = await session.scalar(
                 select(Material.einheit).where(Material.id == rezeptur.material_id)
             )
+            plan = await qm.aktiver_plan(session, rezeptur.material_id, PruefAnlass.FERTIGUNG)
             schichten = [
                 beginn
                 for tage_zurueck in range(TAGE - 1, -1, -1)
@@ -337,5 +432,6 @@ async def anlegen(
                     einheit or "",
                     rueckmelder,
                     ausfall=i == len(schichten) - 1,
+                    plan=plan,
                 )
         return nr

@@ -17,12 +17,14 @@ Maschinenwerte simuliert der Edge-Konnektor nach `edge/config.demo.yaml`.
 | Mischlinie 1 | 4500123987 | freigegeben | Live am Terminal mit Waage – bleibt für die Vorführung frei |
 | Mischlinie 2 | 4500123986 | beendet | Chargenverbrauch Paprika/Salz/Öl → Mischungs-Charge (Rückverfolgung) |
 | Mischlinie 2 | 4500123988 | unterbrochen | Stillstand „Material“ mit Kommentar |
-| Montagelinie A | 4500124001 | laufend | Schritt 3 offen, Ausschuss mit Kommentar |
+| Montagelinie A | 4500124001 | laufend | Schritt 3 offen, Ausschuss mit Kommentar, Prüfung fällig |
 | Montagelinie A | 4500124002 | angelegt | Freigabe durch die Planung |
-| beide | VERLAUF-… | beendet | 7 Tage Schichten für OEE und Stillstands-Pareto |
+| beide | VERLAUF-… | beendet | 7 Tage Schichten für OEE und Stillstands-Pareto, Prüfungen der Baugruppe |
 
 Außerdem: Rezeptur „Gewürzmischung Paprika edelsüß“ in Version 1 (freigegeben) und 2 (Entwurf),
-drei freigegebene Rohstoff-Chargen, ERP-Rückmeldungen in der Outbox (je Linie eine aufgegebene
+drei freigegebene Rohstoff-Chargen, eine gesperrte Paprika-Charge `CH-2026-11-0233` mit
+n. i. O.-Wareneingangsprüfung, zwei Prüfpläne (Wareneingang Paprika, Inprozesskontrolle der
+Baugruppe alle 50 Stk), ERP-Rückmeldungen in der Outbox (je Linie eine aufgegebene
 Endrückmeldung).
 
 ## Ablauf (ca. 15 Minuten)
@@ -34,11 +36,16 @@ Endrückmeldung).
    Ausschuss ohne Kommentar lehnt das Beispiel-Plugin `pflichtkommentar` ab.
 3. **Chargen** (`demo-qualitaet`): Rückverfolgung der Charge der Mischung aus Auftrag 4500123986 –
    rückwärts zu den Rohstoff-Chargen, vorwärts von `CH-2026-10-0417`.
-4. **Rezepturen** (`demo-qualitaet`): Version 2 als Entwurf ansehen und freigeben.
-5. **Aufträge** (`demo-planer`): CSV importieren, 4500124002 freigeben.
-6. **ERP-Rückmeldungen** (`demo-planer`): Filter „Aufgegeben“, Endrückmeldung erneut senden
+4. **Prüfungen** (`demo-werker`, Terminal Montagelinie A): die fällige Inprozesskontrolle
+   erfassen; ein Drehmoment über 2,7 Nm ist n. i. O. und braucht einen Kommentar.
+5. **Qualität** (`demo-qualitaet`): Reiter „Regelkarte“ – Inprozesskontrolle Schaltkasten,
+   Drehmoment: die letzte Schicht driftet, die Regeln nach Western Electric schlagen an.
+   In den Chargen `CH-2026-11-0233` öffnen: Freigabe nur als Sonderfreigabe.
+6. **Rezepturen** (`demo-qualitaet`): Version 2 als Entwurf ansehen und freigeben.
+7. **Aufträge** (`demo-planer`): CSV importieren, 4500124002 freigeben.
+8. **ERP-Rückmeldungen** (`demo-planer`): Filter „Aufgegeben“, Endrückmeldung erneut senden
    (zugestellt wird sie mit `MES_ERP_ADAPTER=mock`).
-7. **Plugins** (`demo-admin`): das aktive Beispiel-Plugin und seine Hooks.
+9. **Plugins** (`demo-admin`): das aktive Beispiel-Plugin und seine Hooks.
 
 ## Nicht Teil der Demodaten
 

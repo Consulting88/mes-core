@@ -14,6 +14,7 @@ from sqlalchemy import (
     ForeignKey,
     Identity,
     Index,
+    Numeric,
     String,
     Text,
     UniqueConstraint,
@@ -292,6 +293,67 @@ class Pruefmerkmal(AuditedEntity):
     stichprobe: Mapped[int] = mapped_column(server_default=text("1"))
 
 
+class Pruefung(Base):
+    """Eine Prüfung (Prüflos) zu einer Charge (Wareneingang) oder einem Auftrag (Fertigung).
+
+    Append-only; die ID erzeugt der Client (Idempotenz). Die Merkmale werden mit Grenzen
+    festgehalten, spätere Änderungen am Prüfplan wirken nicht zurück.
+    """
+
+    __tablename__ = "pruefung"
+    __table_args__ = (
+        check_in("anlass", PruefAnlass),
+        CheckConstraint(
+            "(anlass = 'wareneingang' AND lot_id IS NOT NULL AND job_order_id IS NULL) "
+            "OR (anlass = 'fertigung' AND job_order_id IS NOT NULL)",
+            name="bezug",
+        ),
+        Index("ix_pruefung_material_zeitpunkt", "material_id", "zeitpunkt"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    pruefplan_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("pruefplan.id"))
+    anlass: Mapped[str] = mapped_column(String(16))
+    material_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("material.id"))
+    lot_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("material_lot.id"), index=True)
+    """Geprüfte Charge (Wareneingang) bzw. Erzeugnis-Charge des Auftrags, falls vorhanden."""
+    job_order_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("job_order.id"), index=True)
+    zeitpunkt: Mapped[datetime] = mapped_column(server_default=func.now())
+    benutzer: Mapped[str] = mapped_column(String(255))
+    io: Mapped[bool]
+    """Gesamtergebnis: i. O., wenn alle Merkmale i. O. sind."""
+    kommentar: Mapped[str] = mapped_column(Text, server_default="")
+
+
+class PruefungMerkmal(Base):
+    """Ergebnis eines Prüfmerkmals in einer Prüfung, mit den Grenzen zum Prüfzeitpunkt."""
+
+    __tablename__ = "pruefung_merkmal"
+    __table_args__ = (
+        UniqueConstraint("pruefung_id", "reihenfolge"),
+        check_in("art", MerkmalArt),
+        CheckConstraint("fehlerhaft >= 0", name="fehlerhaft_nicht_negativ"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        primary_key=True, default=uuid.uuid4, server_default=func.gen_random_uuid()
+    )
+    pruefung_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("pruefung.id"), index=True)
+    reihenfolge: Mapped[int]
+    name: Mapped[str] = mapped_column(String(255))
+    art: Mapped[str] = mapped_column(String(16))
+    einheit: Mapped[str] = mapped_column(String(16), server_default="")
+    sollwert: Mapped[Decimal | None]
+    toleranz_min: Mapped[Decimal | None]
+    toleranz_max: Mapped[Decimal | None]
+    stichprobe: Mapped[int]
+    werte: Mapped[list[Decimal]] = mapped_column(ARRAY(Numeric(18, 6)), server_default=text("'{}'"))
+    """Einzelwerte (quantitativ); leer bei attributiven Merkmalen."""
+    fehlerhaft: Mapped[int] = mapped_column(server_default=text("0"))
+    """Fehlerhafte Teile der Stichprobe (attributiv)."""
+    io: Mapped[bool]
+
+
 class Stillstandsgrund(AuditedEntity):
     """Stammdaten: warum eine Linie steht. ``geplant`` steuert die OEE-Verfügbarkeit."""
 
@@ -547,4 +609,6 @@ APPEND_ONLY_TABLES: tuple[str, ...] = (
     "import_lauf",
     "mengen_buchung",
     "material_verbrauch",
+    "pruefung",
+    "pruefung_merkmal",
 )

@@ -9,15 +9,26 @@ import { ApiError, useApi } from "../api/client";
 import { normalizeDecimal } from "../api/forms";
 import type {
   Ausfuehrung,
+  AuftragStatus,
   ChargenPosition,
   Equipment,
+  Pruefstand,
   Schritt,
   Sollparameter,
   TagWert,
 } from "../api/types";
 import { STATUS_TONE } from "../auftraege/format";
+import { useCan } from "../auth/me";
 import { Badge, Button, Card, ErrorBanner, inputClass } from "../components/ui";
-import { BeendenDialog, ChargeDialog, MengeDialog, UnterbrechenDialog } from "./Dialoge";
+import { PruefstandAnzeige } from "../qualitaet/PruefstandAnzeige";
+import { PruefungFormular } from "../qualitaet/PruefungFormular";
+import {
+  BeendenDialog,
+  ChargeDialog,
+  MengeDialog,
+  TerminalDialog,
+  UnterbrechenDialog,
+} from "./Dialoge";
 import { AKTUALISIERUNG_MS } from "./TerminalPage";
 import { ausserhalbToleranz, formatZahl, istZahl, toleranzText } from "./toleranz";
 
@@ -53,6 +64,8 @@ export function AuftragAnsicht({
   const uebernehmen = (neu: Ausfuehrung) => {
     queryClient.setQueryData(key, neu);
     void queryClient.invalidateQueries({ queryKey: ["terminal", linie.id, "auftraege"] });
+    // Gutmenge und Status bestimmen, wie viele Prüfungen fällig sind.
+    void queryClient.invalidateQueries({ queryKey: ["terminal", "pruefungen", auftragId] });
   };
   const aktion = useMutation({
     mutationFn: (art: "starten" | "fortsetzen") => {
@@ -228,6 +241,8 @@ export function AuftragAnsicht({
           )}
         </Card>
       </div>
+
+      <PruefKarte auftragId={auftrag.id} status={auftrag.status} />
 
       {a.chargen.positionen.some((p) => p.chargenpflichtig) && (
         <ChargenKarte ausfuehrung={a} aktiv={laeuft || unterbrochen} onBuchen={setPosition} />
@@ -594,6 +609,72 @@ function ChargenKarte({
             );
           })}
       </ul>
+    </Card>
+  );
+}
+
+/** Prüfstatus erlaubt eine Fertigungsprüfung (das Backend prüft dasselbe). */
+const PRUEFBAR: readonly AuftragStatus[] = ["laufend", "unterbrochen", "beendet"];
+
+function PruefKarte({ auftragId, status }: { auftragId: string; status: AuftragStatus }) {
+  const { t } = useTranslation();
+  const api = useApi();
+  const queryClient = useQueryClient();
+  const darf = useCan("pruefung.erfassen");
+  const [offen, setOffen] = useState(false);
+  const key = ["terminal", "pruefungen", auftragId];
+  const query = useQuery({
+    queryKey: key,
+    queryFn: () => api.get<Pruefstand>(`/api/v1/auftraege/${auftragId}/pruefungen`),
+    refetchInterval: AKTUALISIERUNG_MS,
+  });
+  const stand = query.data;
+  if (!stand) return <ErrorBanner error={query.error} />;
+  if (!stand.plan && stand.pruefungen.length === 0) return null;
+  const plan = stand.plan;
+  const faellig = stand.faellig > 0 && status !== "beendet";
+
+  return (
+    <Card
+      className={`flex flex-col gap-3 p-4 ${faellig ? "border-2 border-amber-300 bg-amber-50" : ""}`}
+    >
+      {faellig && (
+        <p className="text-lg font-semibold text-amber-900">
+          🔍 {t("terminal.pruefungFaellig", { count: stand.faellig })}
+        </p>
+      )}
+      <PruefstandAnzeige
+        stand={stand}
+        gross
+        max={3}
+        aktion={
+          darf &&
+          plan &&
+          PRUEFBAR.includes(status) && (
+            <Button
+              variant={faellig ? "primary" : undefined}
+              className="py-3 text-lg"
+              onClick={() => setOffen(true)}
+            >
+              {t("qm.pruefungErfassen")}
+            </Button>
+          )
+        }
+      />
+      {offen && plan && (
+        <TerminalDialog titel={t("qm.pruefungErfassen")} onClose={() => setOffen(false)}>
+          <PruefungFormular
+            plan={plan}
+            url={`/api/v1/auftraege/${auftragId}/pruefungen`}
+            gross
+            onErfasst={(neu) => {
+              queryClient.setQueryData(key, neu);
+              setOffen(false);
+            }}
+            onAbbrechen={() => setOffen(false)}
+          />
+        </TerminalDialog>
+      )}
     </Card>
   );
 }
