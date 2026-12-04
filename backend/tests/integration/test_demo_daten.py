@@ -1,12 +1,14 @@
 # SPDX-FileCopyrightText: 2026 Tedex
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
+from zoneinfo import ZoneInfo
+
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.db.models import JobOrder, LotGenealogy, Material, MaterialLot, MengenBuchung, Stillstand
 from app.domain.enums import PruefAnlass
-from app.services import abweichungen, qm
+from app.services import abweichungen, leitstand, qm
 from scripts import demo_daten
 
 
@@ -54,8 +56,11 @@ async def test_demo_covers_both_lines_and_every_status(
         "4500123986": "beendet",
         "4500123987": "freigegeben",  # Mischlinie 1 bleibt frei für die Vorführung mit Waage
         "4500123988": "unterbrochen",
+        "4500123989": "freigegeben",
+        "4500123990": "angelegt",
         "4500124001": "laufend",
         "4500124002": "angelegt",
+        "4500124003": "angelegt",
     }
     assert erzeugnis is not None and erzeugnis.menge > 0
     assert len(list(herkunft)) == 3, "Paprika, Salz und Öl in der Rückverfolgung"
@@ -104,3 +109,20 @@ async def test_demo_has_inspections_and_a_control_chart(
     # Die letzte Schicht driftet um 2,5 σ nach oben – deutlich über dem Rest.
     werte = [p.wert for p in karte.punkte]
     assert sum(werte[-3:]) / 3 > sum(werte[:-3]) / len(werte[:-3])
+
+
+async def test_demo_has_a_planned_control_board(
+    sessionmaker: async_sessionmaker[AsyncSession],
+) -> None:
+    await demo_daten.anlegen(sessionmaker)  # idempotent – im selben Lauf evtl. schon angelegt
+    stand = await leitstand.leitstand(sessionmaker, schichten=[], zone=ZoneInfo("Europe/Berlin"))
+    schlangen = {
+        lp.linie.uns_pfad: [k.uebersicht.auftrag.erp_nr for k in lp.warteschlange]
+        for lp in stand.linien
+    }
+    assert schlangen["werk1/mischerei/linie1"] == ["4500123987", "4500123989"]
+    assert schlangen["werk1/montage/linie-a"] == ["4500124002", "4500124003"]
+    assert "4500123990" in [k.uebersicht.auftrag.erp_nr for k in stand.nicht_eingeplant]
+    montage = next(lp for lp in stand.linien if lp.linie.uns_pfad == "werk1/montage/linie-a")
+    assert montage.aktiv is not None and montage.aktiv.plan is not None
+    assert all(k.plan and k.plan.ende for k in montage.warteschlange), "Ideal-Leistung gepflegt"

@@ -12,6 +12,13 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ### Neu
 
+- Leitstand (Feinplanung): Seite „Leitstand“ für die Planung mit einer Spalte je Linie und den
+  Aufträgen ohne Linie; Aufträge per Drag & Drop (Maus, Touch, Tastatur) oder Pfeiltasten
+  einplanen, umsortieren, zwischen Linien verschieben und ausplanen. Vorwärtsterminierung in
+  Schichtzeiten aus Restmenge und Ideal-Leistung der Rezeptur, ab jetzt bzw. nach dem laufenden
+  Auftrag; Termin gefährdet, wenn das geplante Ende nach dem Termin liegt. API
+  `/api/v1/leitstand` (Recht `auftrag.planen` zum Ändern), Events `auftrag.eingeplant` und
+  `auftrag.ausgeplant`, Migration 0015 (`job_order.reihenfolge`).
 - Plugin-API: `CORE_VERSION` nennt die Version des Cores (z. B. für den IQ-Bericht eines Plugins).
 - Qualitätsmanagement: Prüfpläne je Material für Wareneingang und Fertigung (optional alle n
   Einheiten), Prüfmerkmale quantitativ (Grenzen, Stichprobe) oder attributiv; Recht
@@ -45,6 +52,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ### Geändert
 
+- Werkerterminal: freigegebene Aufträge erscheinen in der Reihenfolge des Leitstands, danach nach
+  Termin. Ein ERP-Import überschreibt die Linie eines im Leitstand eingeplanten Auftrags nicht mehr.
 - Freigabe einer Charge nur ohne offene Abweichung zur Charge oder zum Auftrag, der sie erzeugt
   hat – auch eine Sonderfreigabe nach n. i. O. erst nach Abschluss der Abweichung. Chargen zeigen
   die Zahl offener Abweichungen (`offene_abweichungen`).

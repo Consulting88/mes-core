@@ -19,6 +19,9 @@ Maschinenwerte simuliert der Edge-Konnektor nach `edge/config.demo.yaml`.
 | Mischlinie 2 | 4500123988 | unterbrochen | Stillstand „Material“ mit Kommentar |
 | Montagelinie A | 4500124001 | laufend | Schritt 3 offen, Ausschuss mit Kommentar, Prüfung fällig |
 | Montagelinie A | 4500124002 | angelegt | Freigabe durch die Planung |
+| Mischlinie 1 | 4500123989 | freigegeben | Leitstand: zweiter in der Warteschlange |
+| Montagelinie A | 4500124003 | angelegt | Leitstand: Termin gefährdet |
+| – | 4500123990 | angelegt | Leitstand: noch ohne Linie |
 | beide | VERLAUF-… | beendet | 7 Tage Schichten für OEE und Stillstands-Pareto, Prüfungen der Baugruppe |
 
 Außerdem: Rezeptur „Gewürzmischung Paprika edelsüß“ in Version 1 (freigegeben) und 2 (Entwurf),
@@ -47,6 +50,8 @@ Endrückmeldung).
    Quittung außerhalb der Toleranz legt automatisch eine an.
 6. **Rezepturen** (`demo-qualitaet`): Version 2 als Entwurf ansehen und freigeben.
 7. **Aufträge** (`demo-planer`): CSV importieren, 4500124002 freigeben.
+   **Leitstand** (`demo-planer`): 4500123990 aus „Nicht eingeplant“ auf eine Linie ziehen,
+   Warteschlangen umsortieren; Plan-Zeiten und Ampel rechnen sofort neu.
 8. **ERP-Rückmeldungen** (`demo-planer`): Filter „Aufgegeben“, Endrückmeldung erneut senden
    (zugestellt wird sie mit `MES_ERP_ADAPTER=mock`).
 9. **Plugins** (`demo-admin`): das aktive Beispiel-Plugin und seine Hooks.

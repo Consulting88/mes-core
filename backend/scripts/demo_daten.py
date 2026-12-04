@@ -43,6 +43,7 @@ from app.services import (
     ausfuehrung,
     chargen,
     equipment,
+    leitstand,
     materialien,
     qm,
     rezepturen,
@@ -242,6 +243,18 @@ async def _wareneingangspruefung(
         },
         kommentar=kommentar,
     )
+
+
+async def _leitstand(sm: Sessionmaker, anlagen: dict[str, Equipment]) -> None:
+    """Warteschlangen im Leitstand: Mischlinie 1 und Montagelinie A in fester Reihenfolge."""
+    for pfad, nummern in (
+        ("werk1/mischerei/linie1", ("4500123987", "4500123989")),
+        ("werk1/montage/linie-a", ("4500124002", "4500124003")),
+    ):
+        folge = [await _auftrag(sm, nr) for nr in nummern]
+        await leitstand.reihenfolge_setzen(
+            sm, DEMO, anlagen[pfad].id, [(a.id, a.version) for a in folge]
+        )
 
 
 async def _betrieb_heute(sm: Sessionmaker, lots: dict[str, MaterialLot]) -> None:
@@ -448,9 +461,32 @@ async def anlegen(sm: Sessionmaker) -> str:
         AuftragsZeile(
             4, "4500124001", "300-0815", Decimal("120"), "Stk", morgen, "werk1/montage/linie-a"
         ),
+        # Für den Leitstand: Folgeaufträge in der Warteschlange und einer noch ohne Linie.
+        AuftragsZeile(
+            5,
+            "4500123989",
+            "100-4711",
+            Decimal("2400"),
+            "kg",
+            morgen + timedelta(days=2),
+            "werk1/mischerei/linie1",
+        ),
+        AuftragsZeile(
+            6,
+            "4500124003",
+            "300-0815",
+            Decimal("300"),
+            "Stk",
+            morgen + timedelta(hours=12),
+            "werk1/montage/linie-a",
+        ),
+        AuftragsZeile(
+            7, "4500123990", "100-4711", Decimal("1800"), "kg", morgen + timedelta(days=3)
+        ),
     ]
     bericht = await auftraege.import_zeilen(sm, DEMO, quelle=ImportQuelle.REST, zeilen=zeilen)
     await _freigeben(sm, "4500123987")
+    await _freigeben(sm, "4500123989")
 
     # Freigegebene Rohstoff-Chargen: am Terminal scannen, Rückverfolgung zeigt die Herkunft.
     heute = datetime.now(UTC).date()
@@ -492,6 +528,7 @@ async def anlegen(sm: Sessionmaker) -> str:
     )
 
     await _betrieb_heute(sm, lots)
+    await _leitstand(sm, anlagen)
     verlauf = await demo_verlauf.anlegen(sm, DEMO)
     return (
         f"Demodaten angelegt: {len(anlagen)} Anlagen, 7 Materialien, 4 Chargen, "
