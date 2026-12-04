@@ -23,8 +23,9 @@ Maschinenwerte simuliert der Edge-Konnektor nach `edge/config.demo.yaml`.
 
 Außerdem: Rezeptur „Gewürzmischung Paprika edelsüß“ in Version 1 (freigegeben) und 2 (Entwurf),
 drei freigegebene Rohstoff-Chargen, eine gesperrte Paprika-Charge `CH-2026-11-0233` mit
-n. i. O.-Wareneingangsprüfung, zwei Prüfpläne (Wareneingang Paprika, Inprozesskontrolle der
-Baugruppe alle 50 Stk), ERP-Rückmeldungen in der Outbox (je Linie eine aufgegebene
+n. i. O.-Wareneingangsprüfung und der automatisch angelegten Abweichung, zwei Prüfpläne
+(Wareneingang Paprika, Inprozesskontrolle der Baugruppe alle 50 Stk), eine offene Abweichung vom
+Terminal der Montagelinie und eine abgeschlossene aus der Mischlinie, ERP-Rückmeldungen in der Outbox (je Linie eine aufgegebene
 Endrückmeldung).
 
 ## Ablauf (ca. 15 Minuten)
@@ -40,7 +41,10 @@ Endrückmeldung).
    erfassen; ein Drehmoment über 2,7 Nm ist n. i. O. und braucht einen Kommentar.
 5. **Qualität** (`demo-qualitaet`): Reiter „Regelkarte“ – Inprozesskontrolle Schaltkasten,
    Drehmoment: die letzte Schicht driftet, die Regeln nach Western Electric schlagen an.
-   In den Chargen `CH-2026-11-0233` öffnen: Freigabe nur als Sonderfreigabe.
+   Reiter „Abweichungen“: die Abweichung zur Paprika-Lieferung `CH-2026-11-0233` bewerten und
+   mit Ursache und Maßnahme abschließen – vorher sperrt sie die Freigabe, danach geht sie nur als
+   Sonderfreigabe. Am Terminal meldet „Abweichung melden“ eine neue zum laufenden Auftrag; eine
+   Quittung außerhalb der Toleranz legt automatisch eine an.
 6. **Rezepturen** (`demo-qualitaet`): Version 2 als Entwurf ansehen und freigeben.
 7. **Aufträge** (`demo-planer`): CSV importieren, 4500124002 freigeben.
 8. **ERP-Rückmeldungen** (`demo-planer`): Filter „Aufgegeben“, Endrückmeldung erneut senden

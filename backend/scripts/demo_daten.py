@@ -25,6 +25,7 @@ from app.db.models import Equipment, JobOrder, Material, MaterialLot
 from app.db.session import create_engine, create_sessionmaker
 from app.domain.auftrag import AuftragsZeile
 from app.domain.enums import (
+    AbweichungsKlasse,
     EquipmentType,
     ImportQuelle,
     JobOrderStatus,
@@ -37,6 +38,7 @@ from app.domain.permissions import Principal
 from app.domain.qm import Eingabe, Merkmal
 from app.domain.rezeptur import Arbeitsschritt, RezepturInhalt, Sollparameter, Stuecklistenposition
 from app.services import (
+    abweichungen,
     auftraege,
     ausfuehrung,
     chargen,
@@ -60,6 +62,12 @@ WERKER = Principal(
     username="demo-werker",
     name="Demo Werker",
     roles=frozenset({Role.WERKER}),
+)
+QUALITAET = Principal(
+    subject="system:demo-qualitaet",
+    username="demo-qualitaet",
+    name="Demo Qualität",
+    roles=frozenset({Role.QUALITAET}),
 )
 
 
@@ -290,6 +298,38 @@ async def _betrieb_heute(sm: Sessionmaker, lots: dict[str, MaterialLot]) -> None
     await _buchen(sm, montage, "36", "0", "")
     await _buchen(sm, montage, "0", "2", "Gewinde am Gehäuse ausgerissen")
 
+    # Abweichungen: eine offene vom Terminal der Montagelinie, eine abgeschlossene aus der
+    # Mischlinie (die zur n. i. O.-Paprika-Lieferung entsteht automatisch).
+    await abweichungen.melden(
+        sm,
+        WERKER,
+        abweichung_id=uuid.uuid4(),
+        titel="Schrauber 2: Drehmoment schwankt",
+        beschreibung="Anzeige springt beim Anziehen zwischen 2,3 und 2,7 Nm – bitte prüfen.",
+        job_order_id=montage,
+        lot_id=None,
+        equipment_id=None,
+    )
+    oel = await abweichungen.melden(
+        sm,
+        WERKER,
+        abweichung_id=uuid.uuid4(),
+        titel="Rapsöl von Hand nachdosiert",
+        beschreibung="Dosierpumpe hat Luft gezogen, 0,1 kg Öl von Hand nachdosiert und gewogen.",
+        job_order_id=fertig,
+        lot_id=None,
+        equipment_id=None,
+    )
+    await abweichungen.abschliessen(
+        sm,
+        QUALITAET,
+        oel.abweichung.id,
+        oel.abweichung.version,
+        klasse=AbweichungsKlasse.GERING,
+        ursache="Ansaugleitung der Dosierpumpe undicht",
+        massnahme="Leitung getauscht; Sollmenge eingehalten, kein Einfluss auf die Qualität",
+    )
+
 
 async def anlegen(sm: Sessionmaker) -> str:
     """Legt die Demodaten an; Rückgabe: Zusammenfassung für die Konsole."""
@@ -455,7 +495,7 @@ async def anlegen(sm: Sessionmaker) -> str:
     verlauf = await demo_verlauf.anlegen(sm, DEMO)
     return (
         f"Demodaten angelegt: {len(anlagen)} Anlagen, 7 Materialien, 4 Chargen, "
-        f"3 Rezepturversionen, 2 Prüfpläne, Aufträge {bericht.zaehler}, "
+        f"3 Rezepturversionen, 2 Prüfpläne, 3 Abweichungen, Aufträge {bericht.zaehler}, "
         f"Verlauf {verlauf} Aufträge"
     )
 

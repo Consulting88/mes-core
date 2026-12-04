@@ -6,7 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.db.models import JobOrder, LotGenealogy, Material, MaterialLot, MengenBuchung, Stillstand
 from app.domain.enums import PruefAnlass
-from app.services import qm
+from app.services import abweichungen, qm
 from scripts import demo_daten
 
 
@@ -79,6 +79,7 @@ async def test_demo_has_inspections_and_a_control_chart(
         }
         frei = await qm.pruefstand_charge(session, lots["CH-2026-10-0417"])
         nio = await qm.pruefstand_charge(session, lots["CH-2026-11-0233"])
+        offen_nio = await abweichungen.offene_nummern(session, lots["CH-2026-11-0233"])
         montage = await session.scalar(select(JobOrder).where(JobOrder.erp_nr == "4500124001"))
         assert montage is not None
         terminal = await qm.pruefstand_auftrag(session, montage)
@@ -89,6 +90,7 @@ async def test_demo_has_inspections_and_a_control_chart(
     assert (lots["CH-2026-11-0233"].status, nio.nio) == ("gesperrt", True)
     assert nio.pruefungen[-1].pruefung.kommentar, "n. i. O. mit Begründung"
     assert terminal.faellig == 1, "Am Terminal der Montagelinie ist eine Prüfung fällig"
+    assert offen_nio, "die n. i. O.-Lieferung hat eine offene Abweichung bis zum Abschluss"
 
     karte = await qm.regelkarte_laden(
         sessionmaker,

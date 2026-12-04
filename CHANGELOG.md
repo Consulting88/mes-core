@@ -31,6 +31,13 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
   Sonderfreigabe in den Chargen, Reiter „Prüfungen“ und „Regelkarte“ unter Qualität.
 - Demo: Prüfplan Wareneingang Paprika (eine Charge n. i. O. gesperrt), Inprozesskontrolle der
   Baugruppe alle 50 Stk mit 7 Tagen Prüfverlauf für die Regelkarte.
+- Abweichungsmanagement: Abweichungen melden (Werkerterminal, Chargen, Qualität), von der Qualität
+  klassifizieren (gering, bedeutend, kritisch) und mit Ursache und Maßnahme abschließen; danach
+  unveränderlich. Nummer `ABW-<Jahr>-<n>`, Änderungslog, Events `abweichung.gemeldet`,
+  `.bewertet`, `.abgeschlossen` (Migration 0014). Automatisch angelegt nach einer Prüfung n. i. O.
+  und nach einer Schrittquittung außerhalb der Toleranz, mit den abweichenden Werten. API
+  `/api/v1/abweichungen`, Rechte `abweichung.melden` (Werker, Planer, Qualität) und
+  `abweichung.bearbeiten` (Qualität, Admin), Reiter „Abweichungen“ unter Qualität.
 - ERP-Adapter `sap`: SAP S/4HANA über OData v2 – freigegebene Fertigungsaufträge abrufen
   (je Werk, mit Blättern, Linie über den Arbeitsplatz des ersten Vorgangs), Mengen und Abschluss
   als Zeitrückmeldung, Chargenverbrauch als Materialbeleg; CSRF-Token, Basic Auth, Mandant,
@@ -38,6 +45,9 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ### Geändert
 
+- Freigabe einer Charge nur ohne offene Abweichung zur Charge oder zum Auftrag, der sie erzeugt
+  hat – auch eine Sonderfreigabe nach n. i. O. erst nach Abschluss der Abweichung. Chargen zeigen
+  die Zahl offener Abweichungen (`offene_abweichungen`).
 - SAP-Rückmeldungen (auch im Mock) enthalten Vorgang und Folge (`OrderOperation`, `Sequence`),
   wie es die Zeitrückmeldung in S/4HANA verlangt.
 
