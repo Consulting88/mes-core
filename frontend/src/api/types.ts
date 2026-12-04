@@ -74,3 +74,7 @@ export type Abweichung = Schemas["AbweichungOut"];
 export type AbweichungsStatus = Schemas["AbweichungsStatus"];
 export type AbweichungsKlasse = Schemas["AbweichungsKlasse"];
 export type AbweichungsQuelle = Schemas["AbweichungsQuelle"];
+
+export type Leitstand = Schemas["LeitstandOut"];
+export type LeitstandLinie = Schemas["LeitstandLinieOut"];
+export type LeitstandKarte = Schemas["LeitstandKarteOut"];

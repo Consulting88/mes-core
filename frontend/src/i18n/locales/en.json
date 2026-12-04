@@ -8,6 +8,7 @@
     "admin": "Master data",
     "dashboard": "OEE dashboard",
     "auftraege": "Orders",
+    "leitstand": "Control board",
     "chargen": "Lots",
     "erp": "ERP confirmation",
     "plugins": "Plugins",
@@ -561,5 +562,23 @@
       "offeneSperren_other": "{{count}} open deviations – release only after closing",
       "offenKurz": "{{count}} open"
     }
+  },
+  "leitstand": {
+    "title": "Control board",
+    "hinweis": "Plan and sequence orders per line – drag by the handle ⠿ or use the arrows. Planned times run from now within shift times at the recipe's ideal rate.",
+    "nichtEingeplant": "Not planned",
+    "hierherZiehen": "Drag orders here",
+    "ziehen": "Move order {{nr}}",
+    "nachVorn": "Move {{nr}} up",
+    "nachHinten": "Move {{nr}} down",
+    "ausplanen": "Unplan {{nr}}",
+    "einplanenAuf": "Plan on …",
+    "einplanenNr": "Plan {{nr}} on",
+    "termin": "Due {{termin}}",
+    "ohneTermin": "no due date",
+    "planZeit": "{{start}} – {{ende}}",
+    "imPlan": "on schedule",
+    "gefaehrdet": "due date at risk",
+    "nichtTerminiert": "No planned time: recipe ideal rate missing (here or before)"
   }
 }

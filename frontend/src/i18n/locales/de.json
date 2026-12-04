@@ -8,6 +8,7 @@
     "admin": "Stammdaten",
     "dashboard": "OEE-Dashboard",
     "auftraege": "Aufträge",
+    "leitstand": "Leitstand",
     "chargen": "Chargen",
     "erp": "ERP-Rückmeldung",
     "plugins": "Plugins",
@@ -561,5 +562,23 @@
       "offeneSperren_other": "{{count}} offene Abweichungen – Freigabe erst nach Abschluss",
       "offenKurz": "{{count}} offen"
     }
+  },
+  "leitstand": {
+    "title": "Leitstand",
+    "hinweis": "Aufträge je Linie einplanen und sortieren – per Drag & Drop am Griff ⠿ oder mit den Pfeilen. Die Plan-Zeiten rechnen ab jetzt in Schichtzeiten mit der Ideal-Leistung der Rezeptur.",
+    "nichtEingeplant": "Nicht eingeplant",
+    "hierherZiehen": "Aufträge hierher ziehen",
+    "ziehen": "Auftrag {{nr}} verschieben",
+    "nachVorn": "{{nr}} nach vorn",
+    "nachHinten": "{{nr}} nach hinten",
+    "ausplanen": "{{nr}} ausplanen",
+    "einplanenAuf": "Einplanen auf …",
+    "einplanenNr": "{{nr}} einplanen auf",
+    "termin": "Termin {{termin}}",
+    "ohneTermin": "ohne Termin",
+    "planZeit": "{{start}} – {{ende}}",
+    "imPlan": "im Plan",
+    "gefaehrdet": "Termin gefährdet",
+    "nichtTerminiert": "Ohne Plan-Zeit: Ideal-Leistung der Rezeptur fehlt (hier oder davor)"
   }
 }

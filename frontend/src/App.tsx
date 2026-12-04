@@ -12,6 +12,7 @@ import { DashboardPage } from "./dashboard/DashboardPage";
 import { ErpFehlerBadge, ErpRueckmeldungenPage } from "./erp/ErpRueckmeldungenPage";
 import { PluginSeite } from "./plugins/PluginSeite";
 import { SEITEN_PRAEFIX, seitenPfad, usePluginSeiten } from "./plugins/pluginSeiten";
+import { LeitstandPage } from "./leitstand/LeitstandPage";
 import { PluginsPage } from "./plugins/PluginsPage";
 import { QualitaetPage } from "./qualitaet/QualitaetPage";
 import { StammdatenPage } from "./stammdaten/StammdatenPage";
@@ -39,6 +40,12 @@ const areas: Area[] = [
     labelKey: "nav.auftraege",
     permissions: ["auftrag.planen", "auftrag.importieren"],
     element: <AuftraegePage />,
+  },
+  {
+    path: "/leitstand",
+    labelKey: "nav.leitstand",
+    permissions: ["auftrag.planen"],
+    element: <LeitstandPage />,
   },
   {
     path: "/chargen",
