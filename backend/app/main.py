@@ -16,6 +16,7 @@ from fastapi import Depends, FastAPI
 
 from app import __version__
 from app.api import (
+    abweichungen,
     auftraege,
     ausfuehrung,
     chargen,
@@ -244,6 +245,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         erp_rueckmeldungen,
         qm,
         pruefungen,
+        abweichungen,
         plugins_api,
     ):
         app.include_router(modul.router)

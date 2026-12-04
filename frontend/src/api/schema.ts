@@ -759,7 +759,7 @@ export interface paths {
         put?: never;
         /**
          * Charge sperren oder freigeben
-         * @description Mit aktivem Prüfplan erst nach der Prüfung; nach n. i. O. nur als Sonderfreigabe (409 sonst).
+         * @description Freigabe nur ohne offene Abweichung; mit aktivem Prüfplan erst nach der Prüfung, nach n. i. O. nur als Sonderfreigabe (409 sonst).
          */
         post: operations["status_setzen_api_v1_chargen__charge_id__status_post"];
         delete?: never;
@@ -1057,6 +1057,68 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/abweichungen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Abweichungen (neueste zuerst) */
+        get: operations["list_abweichungen_api_v1_abweichungen_get"];
+        put?: never;
+        /**
+         * Abweichung melden
+         * @description Idempotent über die ID. Eine offene Abweichung zu einer Charge oder zum Auftrag einer Erzeugnis-Charge sperrt deren Freigabe.
+         */
+        post: operations["melden_api_v1_abweichungen_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/abweichungen/{abweichung_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Abweichung lesen */
+        get: operations["get_abweichung_api_v1_abweichungen__abweichung_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Abweichung bewerten
+         * @description Klasse, Ursache und Maßnahme festhalten; nimmt eine offene Abweichung in Bearbeitung. Nur angegebene Felder werden geändert.
+         */
+        patch: operations["bewerten_api_v1_abweichungen__abweichung_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/abweichungen/{abweichung_id}/abschluss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Abweichung abschließen
+         * @description Mit Klasse, Ursache und Maßnahme; danach unveränderlich. Gibt die Freigabe betroffener Chargen frei (sofern keine weitere Abweichung offen ist).
+         */
+        post: operations["abschliessen_api_v1_abweichungen__abweichung_id__abschluss_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/plugins": {
         parameters: {
             query?: never;
@@ -1095,6 +1157,131 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AbweichungAbschluss */
+        AbweichungAbschluss: {
+            klasse: components["schemas"]["AbweichungsKlasse"];
+            /** Ursache */
+            ursache: string;
+            /** Massnahme */
+            massnahme: string;
+        };
+        /** AbweichungBewertung */
+        AbweichungBewertung: {
+            klasse?: components["schemas"]["AbweichungsKlasse"] | null;
+            /** Ursache */
+            ursache?: string | null;
+            /** Massnahme */
+            massnahme?: string | null;
+        };
+        /** AbweichungMeldung */
+        AbweichungMeldung: {
+            /**
+             * Id
+             * Format: uuid
+             * @description Vom Client erzeugt – Wiederholungen melden nicht doppelt
+             */
+            id: string;
+            /**
+             * Titel
+             * @example Mischer 2 verliert Öl
+             */
+            titel: string;
+            /**
+             * Beschreibung
+             * @example Tropfen an der Wellendichtung
+             */
+            beschreibung: string;
+            /**
+             * Job Order Id
+             * @description Betroffener Auftrag
+             */
+            job_order_id?: string | null;
+            /**
+             * Lot Id
+             * @description Betroffene Charge
+             */
+            lot_id?: string | null;
+            /**
+             * Equipment Id
+             * @description Betroffene Linie/Maschine (Standard: Linie des Auftrags)
+             */
+            equipment_id?: string | null;
+        };
+        /** AbweichungOut */
+        AbweichungOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Nummer
+             * @example ABW-2026-0007
+             */
+            nummer: string;
+            /** Titel */
+            titel: string;
+            /** Beschreibung */
+            beschreibung: string;
+            quelle: components["schemas"]["AbweichungsQuelle"];
+            status: components["schemas"]["AbweichungsStatus"];
+            klasse: components["schemas"]["AbweichungsKlasse"] | null;
+            /** Job Order Id */
+            job_order_id: string | null;
+            /** Erp Nr */
+            erp_nr: string | null;
+            /** Lot Id */
+            lot_id: string | null;
+            /** Chargennr */
+            chargennr: string | null;
+            /** Equipment Id */
+            equipment_id: string | null;
+            /**
+             * Equipment
+             * @description Bezeichnung der Linie bzw. Maschine
+             */
+            equipment: string | null;
+            /** Pruefung Id */
+            pruefung_id: string | null;
+            /**
+             * Schritt
+             * @description Quittierter Schritt (Quelle Sollwert)
+             */
+            schritt: number | null;
+            /** Gemeldet Von */
+            gemeldet_von: string;
+            /**
+             * Erstellt Am
+             * Format: date-time
+             */
+            erstellt_am: string;
+            /** Ursache */
+            ursache: string;
+            /** Massnahme */
+            massnahme: string;
+            /** Abgeschlossen Von */
+            abgeschlossen_von: string | null;
+            /** Abgeschlossen Am */
+            abgeschlossen_am: string | null;
+            /** Version */
+            version: number;
+        };
+        /**
+         * AbweichungsKlasse
+         * @description Bewertung nach Auswirkung auf Produktqualität (GMP: minor, major, critical).
+         * @enum {string}
+         */
+        AbweichungsKlasse: "gering" | "bedeutend" | "kritisch";
+        /**
+         * AbweichungsQuelle
+         * @enum {string}
+         */
+        AbweichungsQuelle: "manuell" | "pruefung" | "sollwert";
+        /**
+         * AbweichungsStatus
+         * @enum {string}
+         */
+        AbweichungsStatus: "offen" | "in_bearbeitung" | "abgeschlossen";
         /** AktuelleSchichtOut */
         AktuelleSchichtOut: {
             /** Name */
@@ -1314,6 +1501,11 @@ export interface components {
             verfall: string | null;
             /** Erp Nr */
             erp_nr: string | null;
+            /**
+             * Offene Abweichungen
+             * @description Offene Abweichungen zur Charge oder ihrem Auftrag – sperren die Freigabe
+             */
+            offene_abweichungen: number;
             /**
              * Erstellt Am
              * Format: date-time
@@ -2026,6 +2218,17 @@ export interface components {
          * @enum {string}
          */
         OperationsDefinitionStatus: "entwurf" | "freigegeben" | "archiviert";
+        /** Page[AbweichungOut] */
+        Page_AbweichungOut_: {
+            /** Items */
+            items: components["schemas"]["AbweichungOut"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+        };
         /** Page[AuftragOut] */
         Page_AuftragOut_: {
             /** Items */
@@ -2126,7 +2329,7 @@ export interface components {
          * Permission
          * @enum {string}
          */
-        Permission: "lesen" | "stammdaten.pflegen" | "rezeptur.freigeben" | "auftrag.planen" | "auftrag.importieren" | "auftrag.ausfuehren" | "charge.status_setzen" | "erp_rueckmeldung.senden" | "benutzer.verwalten" | "audit_trail.lesen" | "pruefplan.pflegen" | "pruefung.erfassen";
+        Permission: "lesen" | "stammdaten.pflegen" | "rezeptur.freigeben" | "auftrag.planen" | "auftrag.importieren" | "auftrag.ausfuehren" | "charge.status_setzen" | "erp_rueckmeldung.senden" | "benutzer.verwalten" | "audit_trail.lesen" | "pruefplan.pflegen" | "pruefung.erfassen" | "abweichung.melden" | "abweichung.bearbeiten";
         /** PersonalOut */
         PersonalOut: {
             /**
@@ -8098,6 +8301,405 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_abweichungen_api_v1_abweichungen_get: {
+        parameters: {
+            query?: {
+                /** @description Einer oder mehrere Status */
+                status?: components["schemas"]["AbweichungsStatus"][] | null;
+                klasse?: components["schemas"]["AbweichungsKlasse"] | null;
+                auftrag_id?: string | null;
+                /** @description Charge – auch Abweichungen zum Auftrag einer Erzeugnis-Charge */
+                charge_id?: string | null;
+                /** @description Max. Anzahl Einträge */
+                limit?: number;
+                /** @description Anzahl übersprungener Einträge */
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_AbweichungOut_"];
+                };
+            };
+            /** @description Nicht angemeldet */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Keine Berechtigung */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Nicht gefunden */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    melden_api_v1_abweichungen_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AbweichungMeldung"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AbweichungOut"];
+                };
+            };
+            /** @description Nicht angemeldet */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Keine Berechtigung */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Nicht gefunden */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Konflikt */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Zwischenzeitlich geändert */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Ungültig */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description If-Match fehlt */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    get_abweichung_api_v1_abweichungen__abweichung_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description ID der Abweichung */
+                abweichung_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AbweichungOut"];
+                };
+            };
+            /** @description Nicht angemeldet */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Keine Berechtigung */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Nicht gefunden */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    bewerten_api_v1_abweichungen__abweichung_id__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description ETag aus dem letzten Lesen – schützt vor Überschreiben */
+                "if-match"?: string | null;
+            };
+            path: {
+                /** @description ID der Abweichung */
+                abweichung_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AbweichungBewertung"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AbweichungOut"];
+                };
+            };
+            /** @description Nicht angemeldet */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Keine Berechtigung */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Nicht gefunden */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Konflikt */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Zwischenzeitlich geändert */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Ungültig */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description If-Match fehlt */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    abschliessen_api_v1_abweichungen__abweichung_id__abschluss_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description ETag aus dem letzten Lesen – schützt vor Überschreiben */
+                "if-match"?: string | null;
+            };
+            path: {
+                /** @description ID der Abweichung */
+                abweichung_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AbweichungAbschluss"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AbweichungOut"];
+                };
+            };
+            /** @description Nicht angemeldet */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Keine Berechtigung */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Nicht gefunden */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Konflikt */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Zwischenzeitlich geändert */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Ungültig */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description If-Match fehlt */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
                 };
             };
         };

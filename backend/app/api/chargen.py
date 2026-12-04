@@ -38,6 +38,9 @@ class ChargeOut(BaseModel):
     verfall: date | None
     erp_nr: str | None
     """Auftrag, der die Charge erzeugt hat (bei Erzeugnis-Chargen)."""
+    offene_abweichungen: int = Field(
+        description="Offene Abweichungen zur Charge oder ihrem Auftrag – sperren die Freigabe"
+    )
     erstellt_am: datetime
     version: int
 
@@ -92,6 +95,7 @@ def _out(c: service.Charge) -> ChargeOut:
         status=c.lot.status,
         verfall=c.lot.verfall,
         erp_nr=c.erp_nr,
+        offene_abweichungen=c.offene_abweichungen,
         erstellt_am=c.lot.erstellt_am,
         version=c.lot.version,
     )
@@ -158,8 +162,8 @@ async def wareneingang(
 @router.post(
     "/{charge_id}/status",
     summary="Charge sperren oder freigeben",
-    description="Mit aktivem Prüfplan erst nach der Prüfung; nach n. i. O. nur als "
-    "Sonderfreigabe (409 sonst).",
+    description="Freigabe nur ohne offene Abweichung; mit aktivem Prüfplan erst nach der "
+    "Prüfung, nach n. i. O. nur als Sonderfreigabe (409 sonst).",
     responses=WRITE_RESPONSES,
 )
 async def status_setzen(

@@ -5211,7 +5211,7 @@
           "chargen"
         ],
         "summary": "Charge sperren oder freigeben",
-        "description": "Mit aktivem Prüfplan erst nach der Prüfung; nach n. i. O. nur als Sonderfreigabe (409 sonst).",
+        "description": "Freigabe nur ohne offene Abweichung; mit aktivem Prüfplan erst nach der Prüfung, nach n. i. O. nur als Sonderfreigabe (409 sonst).",
         "operationId": "status_setzen_api_v1_chargen__charge_id__status_post",
         "security": [
           {
@@ -7382,6 +7382,635 @@
         }
       }
     },
+    "/api/v1/abweichungen": {
+      "get": {
+        "tags": [
+          "qualität: abweichungen"
+        ],
+        "summary": "Abweichungen (neueste zuerst)",
+        "operationId": "list_abweichungen_api_v1_abweichungen_get",
+        "security": [
+          {
+            "keycloak": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AbweichungsStatus"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Einer oder mehrere Status",
+              "title": "Status"
+            },
+            "description": "Einer oder mehrere Status"
+          },
+          {
+            "name": "klasse",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/AbweichungsKlasse"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Klasse"
+            }
+          },
+          {
+            "name": "auftrag_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auftrag Id"
+            }
+          },
+          {
+            "name": "charge_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Charge – auch Abweichungen zum Auftrag einer Erzeugnis-Charge",
+              "title": "Charge Id"
+            },
+            "description": "Charge – auch Abweichungen zum Auftrag einer Erzeugnis-Charge"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "description": "Max. Anzahl Einträge",
+              "default": 50,
+              "title": "Limit"
+            },
+            "description": "Max. Anzahl Einträge"
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Anzahl übersprungener Einträge",
+              "default": 0,
+              "title": "Offset"
+            },
+            "description": "Anzahl übersprungener Einträge"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_AbweichungOut_"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "qualität: abweichungen"
+        ],
+        "summary": "Abweichung melden",
+        "description": "Idempotent über die ID. Eine offene Abweichung zu einer Charge oder zum Auftrag einer Erzeugnis-Charge sperrt deren Freigabe.",
+        "operationId": "melden_api_v1_abweichungen_post",
+        "security": [
+          {
+            "keycloak": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AbweichungMeldung"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AbweichungOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Konflikt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Zwischenzeitlich geändert",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ungültig",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "If-Match fehlt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/abweichungen/{abweichung_id}": {
+      "get": {
+        "tags": [
+          "qualität: abweichungen"
+        ],
+        "summary": "Abweichung lesen",
+        "operationId": "get_abweichung_api_v1_abweichungen__abweichung_id__get",
+        "security": [
+          {
+            "keycloak": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "abweichung_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "ID der Abweichung",
+              "title": "Abweichung Id"
+            },
+            "description": "ID der Abweichung"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AbweichungOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "qualität: abweichungen"
+        ],
+        "summary": "Abweichung bewerten",
+        "description": "Klasse, Ursache und Maßnahme festhalten; nimmt eine offene Abweichung in Bearbeitung. Nur angegebene Felder werden geändert.",
+        "operationId": "bewerten_api_v1_abweichungen__abweichung_id__patch",
+        "security": [
+          {
+            "keycloak": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "abweichung_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "ID der Abweichung",
+              "title": "Abweichung Id"
+            },
+            "description": "ID der Abweichung"
+          },
+          {
+            "name": "if-match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "ETag aus dem letzten Lesen – schützt vor Überschreiben",
+              "title": "If-Match"
+            },
+            "description": "ETag aus dem letzten Lesen – schützt vor Überschreiben"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AbweichungBewertung"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AbweichungOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Konflikt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Zwischenzeitlich geändert",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ungültig",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "If-Match fehlt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/abweichungen/{abweichung_id}/abschluss": {
+      "post": {
+        "tags": [
+          "qualität: abweichungen"
+        ],
+        "summary": "Abweichung abschließen",
+        "description": "Mit Klasse, Ursache und Maßnahme; danach unveränderlich. Gibt die Freigabe betroffener Chargen frei (sofern keine weitere Abweichung offen ist).",
+        "operationId": "abschliessen_api_v1_abweichungen__abweichung_id__abschluss_post",
+        "security": [
+          {
+            "keycloak": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "abweichung_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "ID der Abweichung",
+              "title": "Abweichung Id"
+            },
+            "description": "ID der Abweichung"
+          },
+          {
+            "name": "if-match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "ETag aus dem letzten Lesen – schützt vor Überschreiben",
+              "title": "If-Match"
+            },
+            "description": "ETag aus dem letzten Lesen – schützt vor Überschreiben"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AbweichungAbschluss"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AbweichungOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Konflikt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Zwischenzeitlich geändert",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ungültig",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "If-Match fehlt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/plugins": {
       "get": {
         "tags": [
@@ -7483,6 +8112,381 @@
   },
   "components": {
     "schemas": {
+      "AbweichungAbschluss": {
+        "properties": {
+          "klasse": {
+            "$ref": "#/components/schemas/AbweichungsKlasse"
+          },
+          "ursache": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Ursache"
+          },
+          "massnahme": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Massnahme"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "klasse",
+          "ursache",
+          "massnahme"
+        ],
+        "title": "AbweichungAbschluss"
+      },
+      "AbweichungBewertung": {
+        "properties": {
+          "klasse": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AbweichungsKlasse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ursache": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 4000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ursache"
+          },
+          "massnahme": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 4000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Massnahme"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "AbweichungBewertung"
+      },
+      "AbweichungMeldung": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id",
+            "description": "Vom Client erzeugt – Wiederholungen melden nicht doppelt"
+          },
+          "titel": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Titel",
+            "examples": [
+              "Mischer 2 verliert Öl"
+            ]
+          },
+          "beschreibung": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Beschreibung",
+            "examples": [
+              "Tropfen an der Wellendichtung"
+            ]
+          },
+          "job_order_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Order Id",
+            "description": "Betroffener Auftrag"
+          },
+          "lot_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lot Id",
+            "description": "Betroffene Charge"
+          },
+          "equipment_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Equipment Id",
+            "description": "Betroffene Linie/Maschine (Standard: Linie des Auftrags)"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "titel",
+          "beschreibung"
+        ],
+        "title": "AbweichungMeldung"
+      },
+      "AbweichungOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "nummer": {
+            "type": "string",
+            "title": "Nummer",
+            "examples": [
+              "ABW-2026-0007"
+            ]
+          },
+          "titel": {
+            "type": "string",
+            "title": "Titel"
+          },
+          "beschreibung": {
+            "type": "string",
+            "title": "Beschreibung"
+          },
+          "quelle": {
+            "$ref": "#/components/schemas/AbweichungsQuelle"
+          },
+          "status": {
+            "$ref": "#/components/schemas/AbweichungsStatus"
+          },
+          "klasse": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AbweichungsKlasse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "job_order_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Order Id"
+          },
+          "erp_nr": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Erp Nr"
+          },
+          "lot_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lot Id"
+          },
+          "chargennr": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chargennr"
+          },
+          "equipment_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Equipment Id"
+          },
+          "equipment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Equipment",
+            "description": "Bezeichnung der Linie bzw. Maschine"
+          },
+          "pruefung_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pruefung Id"
+          },
+          "schritt": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Schritt",
+            "description": "Quittierter Schritt (Quelle Sollwert)"
+          },
+          "gemeldet_von": {
+            "type": "string",
+            "title": "Gemeldet Von"
+          },
+          "erstellt_am": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Erstellt Am"
+          },
+          "ursache": {
+            "type": "string",
+            "title": "Ursache"
+          },
+          "massnahme": {
+            "type": "string",
+            "title": "Massnahme"
+          },
+          "abgeschlossen_von": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Abgeschlossen Von"
+          },
+          "abgeschlossen_am": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Abgeschlossen Am"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "nummer",
+          "titel",
+          "beschreibung",
+          "quelle",
+          "status",
+          "klasse",
+          "job_order_id",
+          "erp_nr",
+          "lot_id",
+          "chargennr",
+          "equipment_id",
+          "equipment",
+          "pruefung_id",
+          "schritt",
+          "gemeldet_von",
+          "erstellt_am",
+          "ursache",
+          "massnahme",
+          "abgeschlossen_von",
+          "abgeschlossen_am",
+          "version"
+        ],
+        "title": "AbweichungOut"
+      },
+      "AbweichungsKlasse": {
+        "type": "string",
+        "enum": [
+          "gering",
+          "bedeutend",
+          "kritisch"
+        ],
+        "title": "AbweichungsKlasse",
+        "description": "Bewertung nach Auswirkung auf Produktqualität (GMP: minor, major, critical)."
+      },
+      "AbweichungsQuelle": {
+        "type": "string",
+        "enum": [
+          "manuell",
+          "pruefung",
+          "sollwert"
+        ],
+        "title": "AbweichungsQuelle"
+      },
+      "AbweichungsStatus": {
+        "type": "string",
+        "enum": [
+          "offen",
+          "in_bearbeitung",
+          "abgeschlossen"
+        ],
+        "title": "AbweichungsStatus"
+      },
       "AktuelleSchichtOut": {
         "properties": {
           "name": {
@@ -7934,6 +8938,11 @@
             ],
             "title": "Erp Nr"
           },
+          "offene_abweichungen": {
+            "type": "integer",
+            "title": "Offene Abweichungen",
+            "description": "Offene Abweichungen zur Charge oder ihrem Auftrag – sperren die Freigabe"
+          },
           "erstellt_am": {
             "type": "string",
             "format": "date-time",
@@ -7956,6 +8965,7 @@
           "status",
           "verfall",
           "erp_nr",
+          "offene_abweichungen",
           "erstellt_am",
           "version"
         ],
@@ -9784,6 +10794,37 @@
         ],
         "title": "OperationsDefinitionStatus"
       },
+      "Page_AbweichungOut_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AbweichungOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset"
+        ],
+        "title": "Page[AbweichungOut]"
+      },
       "Page_AuftragOut_": {
         "properties": {
           "items": {
@@ -10050,7 +11091,9 @@
           "benutzer.verwalten",
           "audit_trail.lesen",
           "pruefplan.pflegen",
-          "pruefung.erfassen"
+          "pruefung.erfassen",
+          "abweichung.melden",
+          "abweichung.bearbeiten"
         ],
         "title": "Permission"
       },

@@ -8,6 +8,11 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 from sqlalchemy.orm.exc import StaleDataError
 
+from app.domain.abweichung import (
+    AbweichungAbgeschlossenError,
+    OffeneAbweichungError,
+    UngueltigeAbweichungError,
+)
 from app.domain.ausfuehrung import (
     AbweichungOhneKommentarError,
     MengenkorrekturError,
@@ -173,6 +178,10 @@ def _to_problem(exc: Exception) -> ProblemError:
             return ProblemError(
                 status.HTTP_422_UNPROCESSABLE_CONTENT, "Ungültige Eingabe", str(exc)
             )
+        case OffeneAbweichungError():
+            return ProblemError(status.HTTP_409_CONFLICT, "Freigabe nicht möglich", str(exc))
+        case AbweichungAbgeschlossenError():
+            return ProblemError(status.HTTP_409_CONFLICT, "Abweichung abgeschlossen", str(exc))
         case FreigabeNachPruefungError():
             return ProblemError(status.HTTP_409_CONFLICT, "Freigabe nicht möglich", str(exc))
         case ReleaseNotPossibleError():
@@ -189,6 +198,7 @@ def _to_problem(exc: Exception) -> ProblemError:
             | InvalidRecipeError()
             | UngueltigerPruefplanError()
             | UngueltigesPruefergebnisError()
+            | UngueltigeAbweichungError()
         ):
             return ProblemError(
                 status.HTTP_422_UNPROCESSABLE_CONTENT, "Ungültige Eingabe", str(exc)

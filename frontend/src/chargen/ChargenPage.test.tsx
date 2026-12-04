@@ -22,6 +22,7 @@ function charge(teil: Partial<Charge>): Charge {
     status: "frei",
     verfall: null,
     erp_nr: "4500123987",
+    offene_abweichungen: 0,
     erstellt_am: "2026-10-30T08:00:00Z",
     version: 3,
     ...teil,

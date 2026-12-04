@@ -106,3 +106,26 @@ class PruefAnlass(StrEnum):
 class MerkmalArt(StrEnum):
     QUANTITATIV = "quantitativ"
     ATTRIBUTIV = "attributiv"
+
+
+class AbweichungsStatus(StrEnum):
+    OFFEN = "offen"
+    IN_BEARBEITUNG = "in_bearbeitung"
+    """Von der Qualität aufgenommen (klassifiziert, Ursache wird untersucht)."""
+    ABGESCHLOSSEN = "abgeschlossen"
+
+
+class AbweichungsKlasse(StrEnum):
+    """Bewertung nach Auswirkung auf Produktqualität (GMP: minor, major, critical)."""
+
+    GERING = "gering"
+    BEDEUTEND = "bedeutend"
+    KRITISCH = "kritisch"
+
+
+class AbweichungsQuelle(StrEnum):
+    MANUELL = "manuell"
+    PRUEFUNG = "pruefung"
+    """Automatisch nach einer Prüfung n. i. O."""
+    SOLLWERT = "sollwert"
+    """Automatisch nach einer Schrittquittung mit Istwerten außerhalb der Toleranz."""

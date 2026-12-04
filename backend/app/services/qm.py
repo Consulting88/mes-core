@@ -23,7 +23,19 @@ from app.db.models import (
     Pruefung,
     PruefungMerkmal,
 )
-from app.domain.enums import JobOrderStatus, LotStatus, MerkmalArt, PruefAnlass
+from app.domain.abweichung import (
+    beschreibung,
+    titel_pruefung,
+    zeile_attributiv,
+    zeile_messwerte,
+)
+from app.domain.enums import (
+    AbweichungsQuelle,
+    JobOrderStatus,
+    LotStatus,
+    MerkmalArt,
+    PruefAnlass,
+)
 from app.domain.permissions import Principal
 from app.domain.qm import (
     Eingabe,
@@ -34,6 +46,7 @@ from app.domain.qm import (
     pruefung_bewerten,
     regelkarte,
 )
+from app.services import abweichungen
 from app.services.common import Sessionmaker, check_version, record_event, write
 from app.services.errors import ConflictError, InvalidReferenceError, NotFoundError
 
@@ -481,6 +494,30 @@ async def _speichern(
         },
         **ort,
     )
+    if not io:
+        zeilen = [
+            zeile_attributiv(e.merkmal.name, e.eingabe.fehlerhaft, e.merkmal.stichprobe)
+            if e.merkmal.art == MerkmalArt.ATTRIBUTIV
+            else zeile_messwerte(
+                e.merkmal.name,
+                e.eingabe.werte,
+                e.merkmal.toleranz_min,
+                e.merkmal.toleranz_max,
+                e.merkmal.einheit,
+            )
+            for e in ergebnisse
+            if not e.io
+        ]
+        await abweichungen.anlegen(
+            session,
+            principal,
+            quelle=AbweichungsQuelle.PRUEFUNG,
+            titel=titel_pruefung(plan.material.nummer, nio),
+            beschreibung=beschreibung(kommentar, zeilen),
+            auftrag=auftrag,
+            lot=lot,
+            pruefung_id=pruefung_id,
+        )
     if not io and lot is not None and lot.status == LotStatus.FREI:
         # Eine freie Charge mit n. i. O.-Ergebnis darf nicht weiter verwendet werden.
         lot.status = LotStatus.GESPERRT.value

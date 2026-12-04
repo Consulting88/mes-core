@@ -96,3 +96,26 @@ async def create_linie(api: AsyncClient, idp: TestIdp) -> dict[str, Any]:
         )
     assert parent is not None
     return parent
+
+
+async def abweichungen_abschliessen(
+    api: AsyncClient, idp: TestIdp, charge_id: str, ursache: str = "Untersucht"
+) -> list[str]:
+    """Alle offenen Abweichungen einer Charge (bzw. ihres Auftrags) abschließen."""
+    qs = as_role(idp, "qualitaet")
+    offen = ok(
+        await api.get(
+            "/api/v1/abweichungen",
+            params={"charge_id": charge_id, "status": ["offen", "in_bearbeitung"]},
+            headers=qs,
+        )
+    )
+    for a in offen["items"]:
+        ok(
+            await api.post(
+                f"/api/v1/abweichungen/{a['id']}/abschluss",
+                json={"klasse": "gering", "ursache": ursache, "massnahme": "Nachgeprüft"},
+                headers={**qs, "If-Match": f'"{a["version"]}"'},
+            )
+        )
+    return [a["nummer"] for a in offen["items"]]

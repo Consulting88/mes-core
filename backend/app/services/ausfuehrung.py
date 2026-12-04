@@ -22,6 +22,7 @@ from app.db.models import (
     Stillstandsgrund,
     TagAktuell,
 )
+from app.domain.abweichung import beschreibung, titel_sollwert, zeile_messwerte
 from app.domain.ausfuehrung import (
     UngueltigeIstwerteError,
     abweichungen,
@@ -31,10 +32,11 @@ from app.domain.ausfuehrung import (
     pruefe_uebernahme,
 )
 from app.domain.chargen import ensure_chargen_vollstaendig, offene_chargenpositionen
-from app.domain.enums import EquipmentType, JobOrderStatus
+from app.domain.enums import AbweichungsQuelle, EquipmentType, JobOrderStatus
 from app.domain.permissions import Principal
 from app.domain.rezeptur import Sollparameter
 from app.domain.rules import ensure_job_order_transition
+from app.services import abweichungen as abweichung_service
 from app.services import chargen, erp_rueckmeldung
 from app.services.auftraege import AuftragUebersicht, _uebersicht, _uebersicht_query
 from app.services.common import Sessionmaker, check_version, record_event, write
@@ -359,18 +361,17 @@ async def quittieren(
         ausserhalb = abweichungen(params, istwerte)
         ensure_quittierbar(ausserhalb, kommentar)
         herkunft = await _herkunft(session, params, istwerte, uebernommen)
-        session.add(
-            SchrittQuittung(
-                job_order_id=auftrag.id,
-                segment_id=segment.id,
-                reihenfolge=segment.reihenfolge,
-                benutzer=principal.username,
-                istwerte={k: str(v) for k, v in istwerte.items()},
-                herkunft=herkunft,
-                abweichung=bool(ausserhalb),
-                kommentar=kommentar.strip(),
-            )
+        quittung = SchrittQuittung(
+            job_order_id=auftrag.id,
+            segment_id=segment.id,
+            reihenfolge=segment.reihenfolge,
+            benutzer=principal.username,
+            istwerte={k: str(v) for k, v in istwerte.items()},
+            herkunft=herkunft,
+            abweichung=bool(ausserhalb),
+            kommentar=kommentar.strip(),
         )
+        session.add(quittung)
         await session.flush()
         await record_event(
             session,
@@ -385,6 +386,29 @@ async def quittieren(
             job_order_id=auftrag.id,
             equipment_id=auftrag.equipment_id,
         )
+        if ausserhalb:
+            nach_name = {p.name: p for p in params}
+            await abweichung_service.anlegen(
+                session,
+                principal,
+                quelle=AbweichungsQuelle.SOLLWERT,
+                titel=titel_sollwert(schritt_nr, ausserhalb),
+                beschreibung=beschreibung(
+                    kommentar,
+                    [
+                        zeile_messwerte(
+                            name,
+                            [istwerte[name]],
+                            nach_name[name].toleranz_min,
+                            nach_name[name].toleranz_max,
+                            nach_name[name].einheit,
+                        )
+                        for name in ausserhalb
+                    ],
+                ),
+                auftrag=auftrag,
+                schritt_quittung_id=quittung.id,
+            )
         return await _lade(session, auftrag_id)
 
 

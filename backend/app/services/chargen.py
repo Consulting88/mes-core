@@ -21,6 +21,7 @@ from app.db.models import (
     MaterialVerbrauch,
     OperationsDefinition,
 )
+from app.domain.abweichung import ensure_freigabe_ohne_offene
 from app.domain.chargen import (
     Position,
     StatuswechselError,
@@ -32,7 +33,7 @@ from app.domain.chargen import (
 from app.domain.enums import JobOrderStatus, LotStatus, MaterialRole
 from app.domain.permissions import Principal
 from app.domain.qm import ensure_freigabe
-from app.services import erp_rueckmeldung, qm
+from app.services import abweichungen, erp_rueckmeldung, qm
 from app.services.common import Sessionmaker, check_version, record_event, write
 from app.services.errors import ConflictError, InvalidReferenceError, NotFoundError
 
@@ -45,11 +46,13 @@ class Charge:
     material: Material
     erp_nr: str | None
     """Auftrag, der die Charge erzeugt hat."""
+    offene_abweichungen: int = 0
+    """Offene Abweichungen zur Charge oder zu ihrem Auftrag – sperren die Freigabe."""
 
 
-def _charge_query() -> Select[MaterialLot, Material, str]:
+def _charge_query() -> Select[MaterialLot, Material, str, int]:
     return (
-        select(MaterialLot, Material, JobOrder.erp_nr)
+        select(MaterialLot, Material, JobOrder.erp_nr, abweichungen.offene_je_charge())
         .join(Material, Material.id == MaterialLot.material_id)
         .outerjoin(JobOrder, JobOrder.id == MaterialLot.auftrag_id)
     )
@@ -85,15 +88,15 @@ async def list_chargen(
             .limit(limit)
             .offset(offset)
         )
-        return [Charge(lot, m, nr) for lot, m, nr in rows], total
+        return [Charge(lot, m, nr, offen) for lot, m, nr, offen in rows], total
 
 
 async def _charge(session: AsyncSession, lot_id: uuid.UUID) -> Charge:
     row = (await session.execute(_charge_query().where(MaterialLot.id == lot_id))).first()
     if row is None:
         raise NotFoundError("Charge", lot_id)
-    lot, material, erp_nr = row
-    return Charge(lot, material, erp_nr)
+    lot, material, erp_nr, offen = row
+    return Charge(lot, material, erp_nr, offen)
 
 
 async def get_charge(sm: Sessionmaker, lot_id: uuid.UUID) -> Charge:
@@ -154,6 +157,7 @@ async def status_setzen(
         check_version(lot, expected_version)
         ensure_statuswechsel(lot.status, status, kommentar)
         if status == LotStatus.FREI:
+            ensure_freigabe_ohne_offene(await abweichungen.offene_nummern(session, lot))
             stand = await qm.pruefstand_charge(session, lot)
             ensure_freigabe(fehlend=stand.faellig, nio=stand.nio, sonderfreigabe=sonderfreigabe)
         elif sonderfreigabe:
@@ -361,7 +365,7 @@ async def charge_per_nummer(
     if material_id:
         query = query.where(MaterialLot.material_id == material_id)
     async with sm() as session:
-        return [Charge(lot, m, nr) for lot, m, nr in await session.execute(query)]
+        return [Charge(*row) for row in await session.execute(query)]
 
 
 # ---------- Rückverfolgung
@@ -420,8 +424,8 @@ async def baum(
         ids = {r.lot_id for r in rows}
         chargen = (
             {
-                lot.id: Charge(lot, m, nr)
-                for lot, m, nr in await session.execute(
+                lot.id: Charge(lot, m, nr, offen)
+                for lot, m, nr, offen in await session.execute(
                     _charge_query().where(MaterialLot.id.in_(ids))
                 )
             }

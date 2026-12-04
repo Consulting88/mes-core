@@ -29,6 +29,10 @@ class Permission(StrEnum):
     """Prüfpläne und Prüfmerkmale anlegen und ändern (Qualitätsmanagement)."""
     PRUEFUNG_ERFASSEN = "pruefung.erfassen"
     """Prüfergebnisse erfassen (Fertigung am Terminal, Wareneingang)."""
+    ABWEICHUNG_MELDEN = "abweichung.melden"
+    """Abweichungen melden (Werkerterminal, Planung, Qualität)."""
+    ABWEICHUNG_BEARBEITEN = "abweichung.bearbeiten"
+    """Abweichungen klassifizieren, untersuchen und abschließen (Qualität)."""
 
 
 ROLE_PERMISSIONS: Mapping[Role, frozenset[Permission]] = {
@@ -40,10 +44,16 @@ ROLE_PERMISSIONS: Mapping[Role, frozenset[Permission]] = {
             Permission.AUFTRAG_PLANEN,
             Permission.AUFTRAG_IMPORTIEREN,
             Permission.ERP_RUECKMELDUNG_SENDEN,
+            Permission.ABWEICHUNG_MELDEN,
         }
     ),
     Role.WERKER: frozenset(
-        {Permission.LESEN, Permission.AUFTRAG_AUSFUEHREN, Permission.PRUEFUNG_ERFASSEN}
+        {
+            Permission.LESEN,
+            Permission.AUFTRAG_AUSFUEHREN,
+            Permission.PRUEFUNG_ERFASSEN,
+            Permission.ABWEICHUNG_MELDEN,
+        }
     ),
     # Vier-Augen-Prinzip: Freigaben liegen bei der Qualität, nicht bei der Planung.
     Role.QUALITAET: frozenset(
@@ -54,6 +64,8 @@ ROLE_PERMISSIONS: Mapping[Role, frozenset[Permission]] = {
             Permission.AUDIT_TRAIL_LESEN,
             Permission.PRUEFPLAN_PFLEGEN,
             Permission.PRUEFUNG_ERFASSEN,
+            Permission.ABWEICHUNG_MELDEN,
+            Permission.ABWEICHUNG_BEARBEITEN,
         }
     ),
     # Absichtlich ohne LESEN: ein entwendetes Middleware-Secret öffnet nur den Import.

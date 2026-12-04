@@ -26,6 +26,9 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import AuditedEntity, Base, check_array_subset, check_in
 from app.domain.enums import (
+    AbweichungsKlasse,
+    AbweichungsQuelle,
+    AbweichungsStatus,
     ChangeAction,
     EquipmentType,
     ImportQuelle,
@@ -352,6 +355,61 @@ class PruefungMerkmal(Base):
     fehlerhaft: Mapped[int] = mapped_column(server_default=text("0"))
     """Fehlerhafte Teile der Stichprobe (attributiv)."""
     io: Mapped[bool]
+
+
+class Abweichung(AuditedEntity):
+    """Abweichung (Deviation): gemeldet, von der Qualität klassifiziert und abgeschlossen.
+
+    Bezüge sind optional; eine offene Abweichung zu einer Charge oder zum Auftrag einer
+    Erzeugnis-Charge sperrt deren Freigabe. Automatisch angelegte Abweichungen verweisen auf
+    ihre Prüfung bzw. Schrittquittung (je höchstens eine).
+    """
+
+    __tablename__ = "abweichung"
+    __table_args__ = (
+        UniqueConstraint("jahr", "lfd"),
+        check_in("status", AbweichungsStatus),
+        check_in("klasse", AbweichungsKlasse),
+        check_in("quelle", AbweichungsQuelle),
+        CheckConstraint("lfd >= 1", name="lfd_positiv"),
+        CheckConstraint(
+            "(status = 'abgeschlossen') = (abgeschlossen_am IS NOT NULL)",
+            name="abschluss_zeitpunkt",
+        ),
+        CheckConstraint(
+            "status <> 'abgeschlossen' OR "
+            "(klasse IS NOT NULL AND ursache <> '' AND massnahme <> '')",
+            name="abschluss_vollstaendig",
+        ),
+        CheckConstraint(
+            "(quelle = 'pruefung') = (pruefung_id IS NOT NULL)", name="quelle_pruefung"
+        ),
+        CheckConstraint(
+            "(quelle = 'sollwert') = (schritt_quittung_id IS NOT NULL)", name="quelle_sollwert"
+        ),
+        Index("ix_abweichung_status", "status"),
+    )
+
+    jahr: Mapped[int]
+    lfd: Mapped[int]
+    """Laufende Nummer im Jahr (Anzeige ``ABW-<jahr>-<lfd>``)."""
+    titel: Mapped[str] = mapped_column(String(200))
+    beschreibung: Mapped[str] = mapped_column(Text)
+    quelle: Mapped[str] = mapped_column(String(16))
+    status: Mapped[str] = mapped_column(String(16), server_default=AbweichungsStatus.OFFEN.value)
+    klasse: Mapped[str | None] = mapped_column(String(16))
+    job_order_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("job_order.id"), index=True)
+    lot_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("material_lot.id"), index=True)
+    equipment_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("equipment.id"))
+    pruefung_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("pruefung.id"), unique=True)
+    schritt_quittung_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("schritt_quittung.id"), unique=True
+    )
+    gemeldet_von: Mapped[str] = mapped_column(String(255))
+    ursache: Mapped[str] = mapped_column(Text, server_default="")
+    massnahme: Mapped[str] = mapped_column(Text, server_default="")
+    abgeschlossen_von: Mapped[str | None] = mapped_column(String(255))
+    abgeschlossen_am: Mapped[datetime | None]
 
 
 class Stillstandsgrund(AuditedEntity):

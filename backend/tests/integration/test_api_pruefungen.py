@@ -12,7 +12,7 @@ from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from tests.auth_helpers import TestIdp
-from tests.integration.api_helpers import create_material, ok, problem
+from tests.integration.api_helpers import abweichungen_abschliessen, create_material, ok, problem
 from tests.integration.conftest import as_role
 from tests.integration.test_api_chargen import gestarteter_auftrag, rezeptur, wareneingang
 
@@ -126,6 +126,10 @@ async def test_incoming_inspection_gates_release(api: AsyncClient, idp: TestIdp)
     problem(await status(api, idp, lot, "frei"), 409)
     nachpruefung = ok(await api.post(url, json=pruefung(["5", "5", "5"]), headers=qs))
     assert (nachpruefung["nio"], len(nachpruefung["pruefungen"])) == (False, 3)
+    # Die automatische Abweichung zur n. i. O.-Prüfung sperrt bis zum Abschluss.
+    offen = problem(await status(api, idp, lot, "frei"), 409)
+    assert "Offene Abweichung" in offen["detail"]
+    assert len(await abweichungen_abschliessen(api, idp, lot["id"])) == 1
     assert ok(await status(api, idp, lot, "frei"))["status"] == "frei"
 
     liste = ok(
@@ -198,6 +202,9 @@ async def test_in_process_inspection_and_control_chart(api: AsyncClient, idp: Te
     )
     lot = await charge(api, idp, erzeugnis["id"])
     assert ok(await api.get(f"{CHARGEN}/{lot['id']}/pruefungen", headers=werker))["nio"] is True
+    offen = problem(await status(api, idp, lot, "frei"), 409)
+    assert "Offene Abweichung" in offen["detail"]
+    assert len(await abweichungen_abschliessen(api, idp, lot["id"])) == 1
     nio = problem(await status(api, idp, lot, "frei"), 409)
     assert "Sonderfreigabe" in nio["detail"]
     frei = ok(await status(api, idp, lot, "frei", sonderfreigabe=True))
