@@ -471,6 +471,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/leitstand": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Leitstand: Warteschlangen je Linie mit Plan-Zeiten
+         * @description Je Linie der laufende Auftrag und die eingeplanten Aufträge in Reihenfolge, vorwärts terminiert in Schichtzeiten (Restmenge ÷ Ideal-Leistung der Rezeptur), dazu die angelegten und freigegebenen Aufträge ohne Linie.
+         */
+        get: operations["leitstand_api_v1_leitstand_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/leitstand/linien/{linie_id}/reihenfolge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reihenfolge einer Linie festlegen
+         * @description Komplette Warteschlange der Linie; Aufträge anderer Linien oder ohne Linie werden dabei hierher verschoben. Nur angelegte und freigegebene Aufträge. Fehlt ein eingeplanter Auftrag der Linie, war die Ansicht veraltet (409).
+         */
+        post: operations["reihenfolge_api_v1_leitstand_linien__linie_id__reihenfolge_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/leitstand/auftraege/{auftrag_id}/ausplanen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Auftrag ausplanen
+         * @description Nimmt einen angelegten oder freigegebenen Auftrag von seiner Linie.
+         */
+        post: operations["ausplanen_api_v1_leitstand_auftraege__auftrag_id__ausplanen_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/terminal/linien/{equipment_id}/auftraege": {
         parameters: {
             query?: never;
@@ -1988,6 +2048,64 @@ export interface components {
             /** Zeit */
             zeit: string | null;
         };
+        /** LeitstandKarteOut */
+        LeitstandKarteOut: {
+            auftrag: components["schemas"]["AuftragOut"];
+            /**
+             * Istmenge
+             * @description Bisher gebuchte Gutmenge (laufender Auftrag)
+             */
+            istmenge: string;
+            /**
+             * Plan Start
+             * @description Geplanter Start (Vorwärtsterminierung)
+             */
+            plan_start: string | null;
+            /** Plan Ende */
+            plan_ende: string | null;
+            /**
+             * Terminiert
+             * @description Falsch, wenn die Dauer unbekannt ist (Ideal-Leistung der Rezeptur fehlt, auch bei einem Vorgänger) oder jenseits des Planungshorizonts liegt
+             */
+            terminiert: boolean;
+            /**
+             * Gefaehrdet
+             * @description Geplantes Ende liegt nach dem Termin
+             */
+            gefaehrdet: boolean;
+        };
+        /** LeitstandLinieOut */
+        LeitstandLinieOut: {
+            /**
+             * Equipment Id
+             * Format: uuid
+             */
+            equipment_id: string;
+            typ: components["schemas"]["EquipmentType"];
+            /** Bezeichnung */
+            bezeichnung: string;
+            /** Uns Pfad */
+            uns_pfad: string;
+            /** @description Laufender/unterbrochener Auftrag */
+            aktiv: components["schemas"]["LeitstandKarteOut"] | null;
+            /** Warteschlange */
+            warteschlange: components["schemas"]["LeitstandKarteOut"][];
+        };
+        /** LeitstandOut */
+        LeitstandOut: {
+            /**
+             * Jetzt
+             * Format: date-time
+             */
+            jetzt: string;
+            /** Linien */
+            linien: components["schemas"]["LeitstandLinieOut"][];
+            /**
+             * Nicht Eingeplant
+             * @description Angelegte und freigegebene Aufträge ohne Linie
+             */
+            nicht_eingeplant: components["schemas"]["LeitstandKarteOut"][];
+        };
         /** LinieOut */
         LinieOut: {
             /**
@@ -2392,6 +2510,19 @@ export interface components {
              */
             seiten: components["schemas"]["SeiteOut"][];
         };
+        /** Position */
+        Position: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Version
+             * @description Version aus dem Leitstand (Optimistic Locking)
+             */
+            version: number;
+        };
         /** PositionOut */
         PositionOut: {
             /**
@@ -2743,6 +2874,14 @@ export interface components {
              * @description Verletzte Regeln nach Western Electric
              */
             verletzungen: string[];
+        };
+        /** ReihenfolgeAnfrage */
+        ReihenfolgeAnfrage: {
+            /**
+             * Auftraege
+             * @description Komplette Warteschlange der Linie in der gewünschten Reihenfolge
+             */
+            auftraege: components["schemas"]["Position"][];
         };
         /** RezepturCreate */
         RezepturCreate: {
@@ -5655,6 +5794,232 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AuftragOut"];
+                };
+            };
+            /** @description Nicht angemeldet */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Keine Berechtigung */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Nicht gefunden */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Konflikt */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Zwischenzeitlich geändert */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Ungültig */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description If-Match fehlt */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    leitstand_api_v1_leitstand_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeitstandOut"];
+                };
+            };
+            /** @description Nicht angemeldet */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Keine Berechtigung */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Nicht gefunden */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    reihenfolge_api_v1_leitstand_linien__linie_id__reihenfolge_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description ID der Linie bzw. Maschine */
+                linie_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReihenfolgeAnfrage"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeitstandOut"];
+                };
+            };
+            /** @description Nicht angemeldet */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Keine Berechtigung */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Nicht gefunden */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Konflikt */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Zwischenzeitlich geändert */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Ungültig */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description If-Match fehlt */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ausplanen_api_v1_leitstand_auftraege__auftrag_id__ausplanen_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description ETag aus dem letzten Lesen – schützt vor Überschreiben */
+                "if-match"?: string | null;
+            };
+            path: {
+                /** @description ID des Auftrags */
+                auftrag_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeitstandOut"];
                 };
             };
             /** @description Nicht angemeldet */

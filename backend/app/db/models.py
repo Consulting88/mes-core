@@ -208,6 +208,7 @@ class JobOrder(AuditedEntity):
     __table_args__ = (
         check_in("status", JobOrderStatus),
         CheckConstraint("sollmenge > 0", name="sollmenge_positiv"),
+        CheckConstraint("reihenfolge IS NULL OR reihenfolge >= 1", name="reihenfolge_positiv"),
         # Je Linie/Maschine höchstens ein aktiver (laufender oder unterbrochener) Auftrag.
         Index(
             "uq_job_order_aktiv_je_linie",
@@ -227,6 +228,8 @@ class JobOrder(AuditedEntity):
         ForeignKey("operations_definition.id")
     )
     equipment_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("equipment.id"))
+    reihenfolge: Mapped[int | None]
+    """Position in der Warteschlange der Linie (Leitstand); leer = nicht eingeplant."""
 
 
 class JobResponse(AuditedEntity):

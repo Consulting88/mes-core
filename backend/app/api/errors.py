@@ -26,6 +26,7 @@ from app.domain.chargen import (
     StatuswechselError,
     VerbrauchError,
 )
+from app.domain.feinplanung import ReihenfolgeError
 from app.domain.oee import ZeitraumError
 from app.domain.qm import (
     FreigabeNachPruefungError,
@@ -199,6 +200,7 @@ def _to_problem(exc: Exception) -> ProblemError:
             | UngueltigerPruefplanError()
             | UngueltigesPruefergebnisError()
             | UngueltigeAbweichungError()
+            | ReihenfolgeError()
         ):
             return ProblemError(
                 status.HTTP_422_UNPROCESSABLE_CONTENT, "Ungültige Eingabe", str(exc)

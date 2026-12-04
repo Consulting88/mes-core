@@ -181,6 +181,8 @@ async def import_zeilen(
                         "equipment_id": equipment_id,
                     }.items()
                     if getattr(auftrag, k) != v
+                    # Im Leitstand eingeplant: die Linie bestimmt die Planung, nicht das ERP.
+                    and not (k == "equipment_id" and auftrag.reihenfolge is not None)
                 }
                 if not aenderungen:
                     ergebnis(ImportErgebnis.UNVERAENDERT)

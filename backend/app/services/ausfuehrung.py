@@ -98,7 +98,8 @@ async def _linie(session: AsyncSession, equipment_id: uuid.UUID) -> Equipment:
 async def auftraege_der_linie(
     sessionmaker: Sessionmaker, equipment_id: uuid.UUID
 ) -> list[AuftragUebersicht]:
-    """Was das Terminal zeigt: aktive Aufträge der Linie zuerst, dann freigegebene nach Termin.
+    """Was das Terminal zeigt: aktive Aufträge der Linie zuerst, dann freigegebene in der
+    Reihenfolge des Leitstands, danach nach Termin.
 
     Freigegebene Aufträge ohne Linie erscheinen an jedem Terminal und werden beim Start zugeordnet.
     """
@@ -114,6 +115,7 @@ async def auftraege_der_linie(
         rows = await session.execute(
             query.order_by(
                 JobOrder.status.in_(AKTIV).desc(),
+                JobOrder.reihenfolge.asc().nulls_last(),
                 JobOrder.termin.asc().nulls_last(),
                 JobOrder.erp_nr,
             )

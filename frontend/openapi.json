@@ -3417,6 +3417,313 @@
         }
       }
     },
+    "/api/v1/leitstand": {
+      "get": {
+        "tags": [
+          "leitstand"
+        ],
+        "summary": "Leitstand: Warteschlangen je Linie mit Plan-Zeiten",
+        "description": "Je Linie der laufende Auftrag und die eingeplanten Aufträge in Reihenfolge, vorwärts terminiert in Schichtzeiten (Restmenge ÷ Ideal-Leistung der Rezeptur), dazu die angelegten und freigegebenen Aufträge ohne Linie.",
+        "operationId": "leitstand_api_v1_leitstand_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeitstandOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "keycloak": []
+          }
+        ]
+      }
+    },
+    "/api/v1/leitstand/linien/{linie_id}/reihenfolge": {
+      "post": {
+        "tags": [
+          "leitstand"
+        ],
+        "summary": "Reihenfolge einer Linie festlegen",
+        "description": "Komplette Warteschlange der Linie; Aufträge anderer Linien oder ohne Linie werden dabei hierher verschoben. Nur angelegte und freigegebene Aufträge. Fehlt ein eingeplanter Auftrag der Linie, war die Ansicht veraltet (409).",
+        "operationId": "reihenfolge_api_v1_leitstand_linien__linie_id__reihenfolge_post",
+        "security": [
+          {
+            "keycloak": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "linie_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "ID der Linie bzw. Maschine",
+              "title": "Linie Id"
+            },
+            "description": "ID der Linie bzw. Maschine"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReihenfolgeAnfrage"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeitstandOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Konflikt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Zwischenzeitlich geändert",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ungültig",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "If-Match fehlt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/leitstand/auftraege/{auftrag_id}/ausplanen": {
+      "post": {
+        "tags": [
+          "leitstand"
+        ],
+        "summary": "Auftrag ausplanen",
+        "description": "Nimmt einen angelegten oder freigegebenen Auftrag von seiner Linie.",
+        "operationId": "ausplanen_api_v1_leitstand_auftraege__auftrag_id__ausplanen_post",
+        "security": [
+          {
+            "keycloak": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "auftrag_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "ID des Auftrags",
+              "title": "Auftrag Id"
+            },
+            "description": "ID des Auftrags"
+          },
+          {
+            "name": "if-match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "ETag aus dem letzten Lesen – schützt vor Überschreiben",
+              "title": "If-Match"
+            },
+            "description": "ETag aus dem letzten Lesen – schützt vor Überschreiben"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeitstandOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Konflikt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Zwischenzeitlich geändert",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ungültig",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "If-Match fehlt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/terminal/linien/{equipment_id}/auftraege": {
       "get": {
         "tags": [
@@ -10148,6 +10455,142 @@
         ],
         "title": "KnotenOut"
       },
+      "LeitstandKarteOut": {
+        "properties": {
+          "auftrag": {
+            "$ref": "#/components/schemas/AuftragOut"
+          },
+          "istmenge": {
+            "type": "string",
+            "title": "Istmenge",
+            "description": "Bisher gebuchte Gutmenge (laufender Auftrag)"
+          },
+          "plan_start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan Start",
+            "description": "Geplanter Start (Vorwärtsterminierung)"
+          },
+          "plan_ende": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan Ende"
+          },
+          "terminiert": {
+            "type": "boolean",
+            "title": "Terminiert",
+            "description": "Falsch, wenn die Dauer unbekannt ist (Ideal-Leistung der Rezeptur fehlt, auch bei einem Vorgänger) oder jenseits des Planungshorizonts liegt"
+          },
+          "gefaehrdet": {
+            "type": "boolean",
+            "title": "Gefaehrdet",
+            "description": "Geplantes Ende liegt nach dem Termin"
+          }
+        },
+        "type": "object",
+        "required": [
+          "auftrag",
+          "istmenge",
+          "plan_start",
+          "plan_ende",
+          "terminiert",
+          "gefaehrdet"
+        ],
+        "title": "LeitstandKarteOut"
+      },
+      "LeitstandLinieOut": {
+        "properties": {
+          "equipment_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Equipment Id"
+          },
+          "typ": {
+            "$ref": "#/components/schemas/EquipmentType"
+          },
+          "bezeichnung": {
+            "type": "string",
+            "title": "Bezeichnung"
+          },
+          "uns_pfad": {
+            "type": "string",
+            "title": "Uns Pfad"
+          },
+          "aktiv": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LeitstandKarteOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Laufender/unterbrochener Auftrag"
+          },
+          "warteschlange": {
+            "items": {
+              "$ref": "#/components/schemas/LeitstandKarteOut"
+            },
+            "type": "array",
+            "title": "Warteschlange"
+          }
+        },
+        "type": "object",
+        "required": [
+          "equipment_id",
+          "typ",
+          "bezeichnung",
+          "uns_pfad",
+          "aktiv",
+          "warteschlange"
+        ],
+        "title": "LeitstandLinieOut"
+      },
+      "LeitstandOut": {
+        "properties": {
+          "jetzt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Jetzt"
+          },
+          "linien": {
+            "items": {
+              "$ref": "#/components/schemas/LeitstandLinieOut"
+            },
+            "type": "array",
+            "title": "Linien"
+          },
+          "nicht_eingeplant": {
+            "items": {
+              "$ref": "#/components/schemas/LeitstandKarteOut"
+            },
+            "type": "array",
+            "title": "Nicht Eingeplant",
+            "description": "Angelegte und freigegebene Aufträge ohne Linie"
+          }
+        },
+        "type": "object",
+        "required": [
+          "jetzt",
+          "linien",
+          "nicht_eingeplant"
+        ],
+        "title": "LeitstandOut"
+      },
       "LinieOut": {
         "properties": {
           "equipment_id": {
@@ -11290,6 +11733,27 @@
         ],
         "title": "PluginOut"
       },
+      "Position": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version",
+            "description": "Version aus dem Leitstand (Optimistic Locking)"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "version"
+        ],
+        "title": "Position"
+      },
       "PositionOut": {
         "properties": {
           "material_id": {
@@ -12212,6 +12676,25 @@
           "verletzungen"
         ],
         "title": "RegelpunktOut"
+      },
+      "ReihenfolgeAnfrage": {
+        "properties": {
+          "auftraege": {
+            "items": {
+              "$ref": "#/components/schemas/Position"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "title": "Auftraege",
+            "description": "Komplette Warteschlange der Linie in der gewünschten Reihenfolge"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "auftraege"
+        ],
+        "title": "ReihenfolgeAnfrage"
       },
       "RezepturCreate": {
         "properties": {
