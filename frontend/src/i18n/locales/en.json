@@ -377,7 +377,7 @@
     "pruefungFehlt_one": "One inspection is still missing – inspect first, then release.",
     "pruefungFehlt_other": "{{count}} inspections are still missing – inspect first, then release.",
     "sonderfreigabe": "Concession despite failed inspection",
-    "sonderfreigabeHinweis": "The inspection failed. Release only once the deviation has been assessed; the reason is recorded."
+    "sonderfreigabeHinweis": "The inspection failed. Release only once the deviation has been closed; the reason is recorded."
   },
   "erp": {
     "title": "ERP confirmations",
@@ -446,7 +446,8 @@
       "label": "Quality areas",
       "pruefplaene": "Inspection plans",
       "pruefungen": "Inspections",
-      "regelkarte": "Control chart"
+      "regelkarte": "Control chart",
+      "abweichungen": "Deviations"
     },
     "plaeneHinweis": "Inspection plans define what is checked per lot at goods receipt and per order in production.",
     "planNeu": "New inspection plan",
@@ -511,6 +512,54 @@
     "oeg": "UCL",
     "ueg": "LCL",
     "osg": "USL",
-    "usg": "LSL"
+    "usg": "LSL",
+    "abw": {
+      "melden": "Report deviation",
+      "gemeldet": "{{nummer}} reported – quality has been notified.",
+      "titel": "What deviates?",
+      "titelPlatzhalter": "e.g. mixer leaking oil",
+      "beschreibung": "Description",
+      "beschreibungHinweis": "What happened, where, what is the impact?",
+      "hinweis": "Deviations are reported manually or created automatically after a failed inspection or a step confirmed out of tolerance. Quality assesses and closes them; while open they block the release of affected lots.",
+      "nummer": "Number",
+      "gemeldetAm": "Reported",
+      "abweichung": "Deviation",
+      "bezug": "Reference",
+      "quelle": "Source",
+      "quellen": {
+        "manuell": "Report",
+        "pruefung": "Failed inspection",
+        "sollwert": "Set point"
+      },
+      "klasse": "Class",
+      "klassen": {
+        "gering": "minor",
+        "bedeutend": "major",
+        "kritisch": "critical"
+      },
+      "keineKlasse": "not assessed",
+      "status": "Status",
+      "stati": {
+        "offen": "open",
+        "in_bearbeitung": "in progress",
+        "abgeschlossen": "closed"
+      },
+      "filterOffen": "Open",
+      "filterAlle": "All",
+      "keine": "No deviations found.",
+      "schritt": "Step {{nr}}",
+      "charge": "Lot {{nr}}",
+      "ursache": "Root cause",
+      "massnahme": "Action",
+      "speichern": "Save assessment",
+      "abschliessen": "Close",
+      "abschlussHinweis": "Class, root cause and action are required to close. Afterwards the deviation cannot be changed.",
+      "gemeldetVon": "Reported by {{benutzer}}, {{zeit}}",
+      "abgeschlossenVon": "Closed by {{benutzer}}, {{zeit}}",
+      "detailTitel": "Deviation {{nummer}}",
+      "offeneSperren_one": "{{count}} open deviation – release only after closing",
+      "offeneSperren_other": "{{count}} open deviations – release only after closing",
+      "offenKurz": "{{count}} open"
+    }
   }
 }

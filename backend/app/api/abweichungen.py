@@ -115,6 +115,7 @@ async def list_abweichungen(
     status: Annotated[
         list[AbweichungsStatus] | None, Query(description="Einer oder mehrere Status")
     ] = None,
+    offen: Annotated[bool, Query(description="Nur offene und in Bearbeitung")] = False,
     klasse: AbweichungsKlasse | None = None,
     auftrag_id: uuid.UUID | None = None,
     charge_id: Annotated[
@@ -126,7 +127,9 @@ async def list_abweichungen(
 ) -> Page[AbweichungOut]:
     items, total = await service.list_abweichungen(
         sessionmaker,
-        status=status or (),
+        status=[AbweichungsStatus.OFFEN, AbweichungsStatus.IN_BEARBEITUNG]
+        if offen
+        else status or (),
         klasse=klasse,
         job_order_id=auftrag_id,
         lot_id=charge_id,

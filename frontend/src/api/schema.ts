@@ -8310,6 +8310,8 @@ export interface operations {
             query?: {
                 /** @description Einer oder mehrere Status */
                 status?: components["schemas"]["AbweichungsStatus"][] | null;
+                /** @description Nur offene und in Bearbeitung */
+                offen?: boolean;
                 klasse?: components["schemas"]["AbweichungsKlasse"] | null;
                 auftrag_id?: string | null;
                 /** @description Charge – auch Abweichungen zum Auftrag einer Erzeugnis-Charge */

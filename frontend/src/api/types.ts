@@ -69,3 +69,8 @@ export type Pruefung = Schemas["PruefungOut"];
 export type PruefErgebnis = Schemas["MerkmalErgebnisOut"];
 export type Regelkarte = Schemas["RegelkarteOut"];
 export type Regelpunkt = Schemas["RegelpunktOut"];
+
+export type Abweichung = Schemas["AbweichungOut"];
+export type AbweichungsStatus = Schemas["AbweichungsStatus"];
+export type AbweichungsKlasse = Schemas["AbweichungsKlasse"];
+export type AbweichungsQuelle = Schemas["AbweichungsQuelle"];

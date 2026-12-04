@@ -234,6 +234,36 @@ describe("TerminalPage", () => {
     expect(screen.getByRole("button", { name: /Fortsetzen/ })).toBeInTheDocument();
   });
 
+  it("meldet eine Abweichung zum laufenden Auftrag", async () => {
+    let body: Record<string, unknown> = {};
+    linieMerken();
+    basis();
+    server.use(
+      http.post("*/api/v1/abweichungen", async ({ request }) => {
+        body = (await request.json()) as Record<string, unknown>;
+        return HttpResponse.json({ nummer: "ABW-2026-0012" }, { status: 201 });
+      }),
+    );
+    renderWith(<TerminalPage />, { role: "werker" });
+
+    fireEvent.click(await screen.findByRole("button", { name: /Abweichung melden/ }));
+    const dialog = screen.getByRole("dialog", { name: "Abweichung melden" });
+    fireEvent.change(within(dialog).getByLabelText("Was weicht ab?"), {
+      target: { value: "Rührwerk läuft unrund" },
+    });
+    fireEvent.change(within(dialog).getByLabelText("Beschreibung"), {
+      target: { value: "Vibration seit Schichtbeginn" },
+    });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Abweichung melden" }));
+
+    expect(await screen.findByRole("status")).toHaveTextContent("ABW-2026-0012 gemeldet");
+    expect(body).toMatchObject({
+      titel: "Rührwerk läuft unrund",
+      job_order_id: auftrag.id,
+      equipment_id: auftrag.equipment_id,
+    });
+  });
+
   it("sperrt das Beenden, solange Pflichtschritte offen sind", async () => {
     linieMerken();
     basis();

@@ -106,7 +106,7 @@ async def abweichungen_abschliessen(
     offen = ok(
         await api.get(
             "/api/v1/abweichungen",
-            params={"charge_id": charge_id, "status": ["offen", "in_bearbeitung"]},
+            params={"charge_id": charge_id, "offen": True},
             headers=qs,
         )
     )

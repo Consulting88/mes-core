@@ -23,6 +23,8 @@ export const PERMISSIONS: Record<Role, Permission[]> = {
     "audit_trail.lesen",
     "pruefplan.pflegen",
     "pruefung.erfassen",
+    "abweichung.melden",
+    "abweichung.bearbeiten",
   ],
   planer: [
     "lesen",
@@ -30,8 +32,9 @@ export const PERMISSIONS: Record<Role, Permission[]> = {
     "auftrag.planen",
     "auftrag.importieren",
     "erp_rueckmeldung.senden",
+    "abweichung.melden",
   ],
-  werker: ["lesen", "auftrag.ausfuehren", "pruefung.erfassen"],
+  werker: ["lesen", "auftrag.ausfuehren", "pruefung.erfassen", "abweichung.melden"],
   qualitaet: [
     "lesen",
     "rezeptur.freigeben",
@@ -39,6 +42,8 @@ export const PERMISSIONS: Record<Role, Permission[]> = {
     "audit_trail.lesen",
     "pruefplan.pflegen",
     "pruefung.erfassen",
+    "abweichung.melden",
+    "abweichung.bearbeiten",
   ],
 };
 

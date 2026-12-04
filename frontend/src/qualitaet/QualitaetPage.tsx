@@ -4,6 +4,7 @@
 import { useTranslation } from "react-i18next";
 import { NavLink, Navigate, Route, Routes } from "react-router-dom";
 
+import { AbweichungenTab } from "./AbweichungenTab";
 import { PruefplaeneTab } from "./PruefplaeneTab";
 import { PruefungenTab } from "./PruefungenTab";
 import { RegelkarteTab } from "./RegelkarteTab";
@@ -12,6 +13,7 @@ const tabs = [
   { path: "pruefplaene", labelKey: "qm.tabs.pruefplaene", element: <PruefplaeneTab /> },
   { path: "pruefungen", labelKey: "qm.tabs.pruefungen", element: <PruefungenTab /> },
   { path: "regelkarte", labelKey: "qm.tabs.regelkarte", element: <RegelkarteTab /> },
+  { path: "abweichungen", labelKey: "qm.tabs.abweichungen", element: <AbweichungenTab /> },
 ] as const;
 
 export function QualitaetPage() {

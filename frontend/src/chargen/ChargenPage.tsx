@@ -7,7 +7,7 @@ import { useTranslation } from "react-i18next";
 
 import { useApi } from "../api/client";
 import { normalizeDecimal } from "../api/forms";
-import type { Charge, ChargenKnoten, Material, Page, Pruefstand } from "../api/types";
+import type { Abweichung, Charge, ChargenKnoten, Material, Page, Pruefstand } from "../api/types";
 import { formatMenge } from "../auftraege/format";
 import { useCan } from "../auth/me";
 import {
@@ -20,6 +20,8 @@ import {
   SidePanel,
   inputClass,
 } from "../components/ui";
+import { ABWEICHUNGEN_URL, AbweichungMelden } from "../qualitaet/AbweichungMelden";
+import { AbweichungDetail } from "../qualitaet/AbweichungenTab";
 import { PruefstandAnzeige } from "../qualitaet/PruefstandAnzeige";
 import { PruefungFormular } from "../qualitaet/PruefungFormular";
 import { istZahl } from "../terminal/toleranz";
@@ -127,7 +129,14 @@ export function ChargenPage() {
                   {c.erp_nr ? t("chargen.ausAuftrag", { nr: c.erp_nr }) : t("chargen.zugekauft")}
                 </td>
                 <td className="px-4 py-3">
-                  <StatusBadge status={c.status} />
+                  <span className="flex flex-wrap gap-1">
+                    <StatusBadge status={c.status} />
+                    {c.offene_abweichungen > 0 && (
+                      <Badge tone="warn">
+                        ⚠ {t("qm.abw.offenKurz", { count: c.offene_abweichungen })}
+                      </Badge>
+                    )}
+                  </span>
                 </td>
               </tr>
             ))}
@@ -263,6 +272,9 @@ function ChargeDetail({
   const queryClient = useQueryClient();
   const canStatus = useCan("charge.status_setzen");
   const canPruefen = useCan("pruefung.erfassen");
+  const canMelden = useCan("abweichung.melden");
+  const [melden, setMelden] = useState(false);
+  const [abweichungId, setAbweichungId] = useState<string | null>(null);
   const [richtung, setRichtung] = useState<Richtung>("rueckwaerts");
   const [aktion, setAktion] = useState<"frei" | "gesperrt" | "rueckruf" | null>(null);
   const [kommentar, setKommentar] = useState("");
@@ -275,6 +287,13 @@ function ChargeDetail({
   const pruefstand = useQuery({
     queryKey: ["charge", chargeId, "pruefungen"],
     queryFn: () => api.get<Pruefstand>(`${URL}/${chargeId}/pruefungen`),
+  });
+  const offeneAbweichungen = (charge.data?.offene_abweichungen ?? 0) > 0;
+  const abweichungen = useQuery({
+    queryKey: ["charge", chargeId, "abweichungen"],
+    queryFn: () =>
+      api.get<Page<Abweichung>>(ABWEICHUNGEN_URL, { charge_id: chargeId, offen: true }),
+    enabled: offeneAbweichungen,
   });
   const baum = useQuery({
     queryKey: ["charge", chargeId, richtung],
@@ -331,6 +350,30 @@ function ChargeDetail({
             <dd>{c.erp_nr ? t("chargen.ausAuftrag", { nr: c.erp_nr }) : t("chargen.zugekauft")}</dd>
           </dl>
 
+          {offeneAbweichungen && (
+            <div
+              role="alert"
+              className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900"
+            >
+              <p className="font-semibold">
+                ⚠ {t("qm.abw.offeneSperren", { count: c.offene_abweichungen })}
+              </p>
+              <ul className="mt-1">
+                {abweichungen.data?.items.map((a) => (
+                  <li key={a.id}>
+                    <button
+                      type="button"
+                      className="text-left hover:underline"
+                      onClick={() => setAbweichungId(a.id)}
+                    >
+                      <span className="font-mono font-semibold">{a.nummer}</span> {a.titel}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
           <ErrorBanner error={pruefstand.error} />
           {stand && (stand.plan || stand.pruefungen.length > 0) && (
             <div className="rounded-lg border border-slate-200 p-3">
@@ -385,6 +428,27 @@ function ChargeDetail({
               </Button>
             </div>
           )}
+          {canMelden && !melden && (
+            <div>
+              <Button variant="warn" onClick={() => setMelden(true)}>
+                {t("qm.abw.melden")}
+              </Button>
+            </div>
+          )}
+          {melden && (
+            <div className="rounded-lg border border-slate-200 p-3">
+              <AbweichungMelden
+                bezug={{ lot_id: c.id }}
+                onGemeldet={() => {
+                  setMelden(false);
+                  void queryClient.invalidateQueries({ queryKey: ["chargen"] });
+                  void queryClient.invalidateQueries({ queryKey: ["charge", chargeId] });
+                  void queryClient.invalidateQueries({ queryKey: ["abweichungen"] });
+                }}
+                onAbbrechen={() => setMelden(false)}
+              />
+            </div>
+          )}
           {aktion && (
             <form
               className="flex flex-col gap-2 rounded-lg border border-slate-200 p-3"
@@ -396,6 +460,11 @@ function ChargeDetail({
               <p className="text-sm font-semibold">
                 {aktion === "rueckruf" ? t("chargen.rueckrufFrage") : t(`chargen.frage.${aktion}`)}
               </p>
+              {aktion === "frei" && offeneAbweichungen && (
+                <p role="alert" className="text-sm font-medium text-amber-800">
+                  {t("qm.abw.offeneSperren", { count: c.offene_abweichungen })}
+                </p>
+              )}
               {fehlend > 0 && (
                 <p role="alert" className="text-sm font-medium text-amber-800">
                   {t("chargen.pruefungFehlt", { count: fehlend })}
@@ -439,6 +508,7 @@ function ChargeDetail({
                   disabled={
                     !kommentar.trim() ||
                     fehlend > 0 ||
+                    (aktion === "frei" && offeneAbweichungen) ||
                     (nioFreigabe && !sonderfreigabe) ||
                     ausfuehren.isPending
                   }
@@ -469,6 +539,9 @@ function ChargeDetail({
           </div>
           <ErrorBanner error={baum.error} />
           {baum.data && baum.data.length <= 1 && <Empty>{t(`chargen.leer_${richtung}`)}</Empty>}
+          {abweichungId && (
+            <AbweichungDetail id={abweichungId} onClose={() => setAbweichungId(null)} />
+          )}
           {baum.data && baum.data.length > 1 && (
             <ul role="tree" aria-label={t(`chargen.${richtung}`)} className="text-sm">
               <Zweig knoten={baum.data} ueber={c.id} tiefe={0} onOpen={onOpen} />

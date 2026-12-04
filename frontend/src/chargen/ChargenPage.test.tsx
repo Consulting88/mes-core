@@ -109,6 +109,38 @@ describe("ChargenPage", () => {
     await waitFor(() => expect(body).toEqual({ kommentar: "Lieferantenmeldung" }));
   });
 
+  it("zeigt offene Abweichungen und sperrt die Freigabe", async () => {
+    const gesperrt = charge({ ...paprika, status: "gesperrt", offene_abweichungen: 1 });
+    server.use(
+      http.get("*/api/v1/chargen", () =>
+        HttpResponse.json({ items: [gesperrt], total: 1, limit: 50, offset: 0 }),
+      ),
+      http.get(`*/api/v1/chargen/${gesperrt.id}`, () => HttpResponse.json(gesperrt)),
+      http.get(`*/api/v1/chargen/${gesperrt.id}/rueckwaerts`, () =>
+        HttpResponse.json([knoten(gesperrt, null, 0, null)]),
+      ),
+      http.get("*/api/v1/abweichungen", ({ request }) => {
+        const q = new URL(request.url).searchParams;
+        expect([q.get("charge_id"), q.get("offen")]).toEqual([gesperrt.id, "true"]);
+        return HttpResponse.json({
+          items: [{ id: "a1", nummer: "ABW-2026-0003", titel: "Prüfung n. i. O." }],
+          total: 1,
+          limit: 50,
+          offset: 0,
+        });
+      }),
+    );
+    renderWith(<ChargenPage />, { role: "qualitaet" });
+
+    const tabelle = await screen.findByRole("table");
+    expect(await within(tabelle).findByText("⚠ 1 offen")).toBeInTheDocument();
+    fireEvent.click(within(tabelle).getByRole("button", { name: "CH-2026-10-0417" }));
+    expect(await screen.findByText("ABW-2026-0003")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Freigeben" }));
+    fireEvent.change(screen.getByLabelText("Begründung"), { target: { value: "geprüft" } });
+    expect(screen.getByRole("button", { name: "Bestätigen" })).toBeDisabled();
+  });
+
   it("Planer legt Wareneingänge an, setzt aber keinen Status", async () => {
     basis();
     renderWith(<ChargenPage />, { role: "planer" });

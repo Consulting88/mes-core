@@ -7417,6 +7417,18 @@
             "description": "Einer oder mehrere Status"
           },
           {
+            "name": "offen",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Nur offene und in Bearbeitung",
+              "default": false,
+              "title": "Offen"
+            },
+            "description": "Nur offene und in Bearbeitung"
+          },
+          {
             "name": "klasse",
             "in": "query",
             "required": false,

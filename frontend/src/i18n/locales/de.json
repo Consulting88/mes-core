@@ -377,7 +377,7 @@
     "pruefungFehlt_one": "Es fehlt noch eine Prüfung – erst prüfen, dann freigeben.",
     "pruefungFehlt_other": "Es fehlen noch {{count}} Prüfungen – erst prüfen, dann freigeben.",
     "sonderfreigabe": "Sonderfreigabe trotz n. i. O.",
-    "sonderfreigabeHinweis": "Die Prüfung ist n. i. O. Freigeben nur, wenn die Abweichung bewertet ist; die Begründung wird festgehalten."
+    "sonderfreigabeHinweis": "Die Prüfung ist n. i. O. Freigeben nur nach abgeschlossener Abweichung; die Begründung wird festgehalten."
   },
   "erp": {
     "title": "ERP-Rückmeldungen",
@@ -446,7 +446,8 @@
       "label": "Bereiche der Qualität",
       "pruefplaene": "Prüfpläne",
       "pruefungen": "Prüfungen",
-      "regelkarte": "Regelkarte"
+      "regelkarte": "Regelkarte",
+      "abweichungen": "Abweichungen"
     },
     "plaeneHinweis": "Prüfpläne legen fest, was beim Wareneingang je Charge und in der Fertigung je Auftrag geprüft wird.",
     "planNeu": "Neuer Prüfplan",
@@ -511,6 +512,54 @@
     "oeg": "OEG",
     "ueg": "UEG",
     "osg": "OSG",
-    "usg": "USG"
+    "usg": "USG",
+    "abw": {
+      "melden": "Abweichung melden",
+      "gemeldet": "{{nummer}} gemeldet – die Qualität ist informiert.",
+      "titel": "Was weicht ab?",
+      "titelPlatzhalter": "z. B. Mischer verliert Öl",
+      "beschreibung": "Beschreibung",
+      "beschreibungHinweis": "Was ist passiert, wo, welche Auswirkung?",
+      "hinweis": "Abweichungen entstehen per Meldung oder automatisch nach einer Prüfung n. i. O. bzw. einer Quittung außerhalb der Toleranz. Die Qualität bewertet und schließt sie ab; solange sie offen sind, sperren sie die Freigabe betroffener Chargen.",
+      "nummer": "Nummer",
+      "gemeldetAm": "Gemeldet",
+      "abweichung": "Abweichung",
+      "bezug": "Bezug",
+      "quelle": "Quelle",
+      "quellen": {
+        "manuell": "Meldung",
+        "pruefung": "Prüfung n. i. O.",
+        "sollwert": "Sollwert"
+      },
+      "klasse": "Klasse",
+      "klassen": {
+        "gering": "gering",
+        "bedeutend": "bedeutend",
+        "kritisch": "kritisch"
+      },
+      "keineKlasse": "nicht bewertet",
+      "status": "Status",
+      "stati": {
+        "offen": "offen",
+        "in_bearbeitung": "in Bearbeitung",
+        "abgeschlossen": "abgeschlossen"
+      },
+      "filterOffen": "Offene",
+      "filterAlle": "Alle",
+      "keine": "Keine Abweichungen gefunden.",
+      "schritt": "Schritt {{nr}}",
+      "charge": "Charge {{nr}}",
+      "ursache": "Ursache",
+      "massnahme": "Maßnahme",
+      "speichern": "Bewertung speichern",
+      "abschliessen": "Abschließen",
+      "abschlussHinweis": "Zum Abschluss sind Klasse, Ursache und Maßnahme Pflicht. Danach ist die Abweichung unveränderlich.",
+      "gemeldetVon": "Gemeldet von {{benutzer}}, {{zeit}}",
+      "abgeschlossenVon": "Abgeschlossen von {{benutzer}}, {{zeit}}",
+      "detailTitel": "Abweichung {{nummer}}",
+      "offeneSperren_one": "{{count}} offene Abweichung – Freigabe erst nach Abschluss",
+      "offeneSperren_other": "{{count}} offene Abweichungen – Freigabe erst nach Abschluss",
+      "offenKurz": "{{count}} offen"
+    }
   }
 }

@@ -20,6 +20,7 @@ import type {
 import { STATUS_TONE } from "../auftraege/format";
 import { useCan } from "../auth/me";
 import { Badge, Button, Card, ErrorBanner, inputClass } from "../components/ui";
+import { AbweichungMelden } from "../qualitaet/AbweichungMelden";
 import { PruefstandAnzeige } from "../qualitaet/PruefstandAnzeige";
 import { PruefungFormular } from "../qualitaet/PruefungFormular";
 import {
@@ -32,7 +33,7 @@ import {
 import { AKTUALISIERUNG_MS } from "./TerminalPage";
 import { ausserhalbToleranz, formatZahl, istZahl, toleranzText } from "./toleranz";
 
-type Dialog = "menge" | "unterbrechen" | "beenden" | null;
+type Dialog = "menge" | "unterbrechen" | "beenden" | "abweichung" | null;
 
 /** Live-Messwerte (Waage) schneller als der Rest des Terminals. */
 const LIVE_MS = 2_000;
@@ -54,6 +55,8 @@ export function AuftragAnsicht({
   const [dialog, setDialog] = useState<Dialog>(null);
   const [schrittNr, setSchrittNr] = useState<number | null>(null);
   const [position, setPosition] = useState<ChargenPosition | null>(null);
+  const [gemeldet, setGemeldet] = useState<string | null>(null);
+  const darfMelden = useCan("abweichung.melden");
   const key = ["terminal", "ausfuehrung", auftragId];
   const query = useQuery({
     queryKey: key,
@@ -229,6 +232,23 @@ export function AuftragAnsicht({
               </Button>
             </>
           )}
+          {darfMelden && (
+            <Button
+              variant="warn"
+              className="py-3 text-lg"
+              onClick={() => {
+                setGemeldet(null);
+                setDialog("abweichung");
+              }}
+            >
+              ⚠ {t("qm.abw.melden")}
+            </Button>
+          )}
+          {gemeldet && (
+            <p role="status" className="text-sm font-medium text-emerald-800">
+              {t("qm.abw.gemeldet", { nummer: gemeldet })}
+            </p>
+          )}
           {onZurueck && (
             <Button className="py-3" onClick={onZurueck}>
               ← {t("terminal.zurueck")}
@@ -278,6 +298,19 @@ export function AuftragAnsicht({
             setDialog(null);
           }}
         />
+      )}
+      {dialog === "abweichung" && (
+        <TerminalDialog titel={t("qm.abw.melden")} onClose={() => setDialog(null)}>
+          <AbweichungMelden
+            bezug={{ job_order_id: auftrag.id, equipment_id: auftrag.equipment_id ?? linie.id }}
+            gross
+            onGemeldet={(neu) => {
+              setGemeldet(neu.nummer);
+              setDialog(null);
+            }}
+            onAbbrechen={() => setDialog(null)}
+          />
+        </TerminalDialog>
       )}
       {dialog === "beenden" && (
         <BeendenDialog

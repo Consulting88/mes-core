@@ -20,7 +20,9 @@ export type Permission =
   | "benutzer.verwalten"
   | "audit_trail.lesen"
   | "pruefplan.pflegen"
-  | "pruefung.erfassen";
+  | "pruefung.erfassen"
+  | "abweichung.melden"
+  | "abweichung.bearbeiten";
 
 export type Role = "admin" | "planer" | "werker" | "qualitaet";
 

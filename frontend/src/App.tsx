@@ -49,7 +49,7 @@ const areas: Area[] = [
   {
     path: "/qualitaet",
     labelKey: "nav.qualitaet",
-    permissions: ["pruefplan.pflegen", "charge.status_setzen"],
+    permissions: ["pruefplan.pflegen", "charge.status_setzen", "abweichung.bearbeiten"],
     element: <QualitaetPage />,
   },
   {
