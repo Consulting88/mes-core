@@ -31,31 +31,18 @@ import { useApi } from "../api/client";
 import type { Leitstand, LeitstandKarte, LeitstandLinie } from "../api/types";
 import { STATUS_TONE, formatMenge, formatTermin } from "../auftraege/format";
 import { Badge, Button, Card, ErrorBanner, inputClass } from "../components/ui";
+import {
+  POOL,
+  SPALTE,
+  containerVon,
+  gleich,
+  spaltenVon,
+  verschieben as verschiebe,
+  type Spalten,
+} from "./spalten";
 
 const URL = "/api/v1/leitstand";
-const POOL = "pool";
-const SPALTE = "spalte:";
 const AKTUALISIERUNG_MS = 30_000;
-
-/** Container (Pool oder Linien-ID) → Auftrags-IDs in Anzeigereihenfolge. */
-type Spalten = Record<string, string[]>;
-
-function spaltenVon(stand: Leitstand): Spalten {
-  const spalten: Spalten = { [POOL]: stand.nicht_eingeplant.map((k) => k.auftrag.id) };
-  for (const linie of stand.linien) {
-    spalten[linie.equipment_id] = linie.warteschlange.map((k) => k.auftrag.id);
-  }
-  return spalten;
-}
-
-function containerVon(id: string, spalten: Spalten): string | undefined {
-  if (id.startsWith(SPALTE)) return id.slice(SPALTE.length);
-  return Object.keys(spalten).find((k) => spalten[k]?.includes(id));
-}
-
-function gleich(a: string[] = [], b: string[] = []) {
-  return a.length === b.length && a.every((x, i) => x === b[i]);
-}
 
 type Aenderung =
   { art: "reihenfolge"; linie: string; ids: string[] } | { art: "ausplanen"; id: string };
@@ -142,40 +129,25 @@ export function LeitstandPage() {
 
   const onDragStart = ({ active }: DragStartEvent) =>
     setZiehen({ id: String(active.id), spalten: ausgangslage });
+  // Beim Überfahren nur die Spalte wechseln (Vorschau); entschieden wird beim Loslassen. Kommt
+  // das Loslassen vor dem nächsten Rendern, rechnet onDragEnd den Wechsel selbst noch einmal.
   const onDragOver = ({ active, over }: DragOverEvent) => {
     if (!ziehen || !over) return;
     const id = String(active.id);
-    const von = containerVon(id, ziehen.spalten);
-    const nach = containerVon(String(over.id), ziehen.spalten);
-    if (!von || !nach || von === nach) return;
-    const ziel = ziehen.spalten[nach] ?? [];
-    const index = ziel.indexOf(String(over.id));
-    setZiehen({
-      id,
-      spalten: {
-        ...ziehen.spalten,
-        [von]: (ziehen.spalten[von] ?? []).filter((x) => x !== id),
-        [nach]: [
-          ...ziel.slice(0, index < 0 ? ziel.length : index),
-          id,
-          ...ziel.slice(index < 0 ? ziel.length : index),
-        ],
-      },
-    });
+    const ueber = String(over.id);
+    if (containerVon(id, ziehen.spalten) === containerVon(ueber, ziehen.spalten)) return;
+    setZiehen({ id, spalten: verschiebe(ziehen.spalten, id, ueber) });
   };
   const onDragEnd = ({ active, over }: DragEndEvent) => {
     const id = String(active.id);
-    const spalten = ziehen?.spalten;
+    const spalten = ziehen?.spalten ?? ausgangslage;
     setZiehen(null);
-    if (!spalten || !over) return;
-    const nach = containerVon(String(over.id), spalten);
+    if (!over) return;
+    const neu = verschiebe(spalten, id, String(over.id));
+    const nach = containerVon(id, neu);
     if (!nach) return;
-    let ids = spalten[nach] ?? [];
-    const von = ids.indexOf(id);
-    const bis = ids.indexOf(String(over.id));
-    if (von >= 0 && bis >= 0 && von !== bis) ids = arrayMove(ids, von, bis);
-    setVorschau({ ...spalten, [nach]: ids });
-    speichern(nach, ids, id);
+    setVorschau(neu);
+    speichern(nach, neu[nach] ?? [], id);
   };
 
   const gezogen = ziehen ? karten.get(ziehen.id) : undefined;

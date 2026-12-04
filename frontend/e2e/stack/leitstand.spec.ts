@@ -41,6 +41,8 @@ test("Planer sortiert, plant aus, plant ein und zieht per Drag & Drop", async ({
   await page.mouse.down();
   await page.mouse.move(von.x + 20, von.y + 20, { steps: 5 });
   await page.mouse.move(nach.x + nach.width / 2, nach.y + nach.height / 2, { steps: 20 });
+  await expect(ziel.getByRole("listitem", { name: "4500123990" })).toBeVisible(); // Vorschau
+  await page.mouse.move(nach.x + nach.width / 2 + 5, nach.y + nach.height / 2 + 5, { steps: 2 });
   await page.mouse.up();
   await expect(ziel.getByRole("listitem", { name: "4500123990" })).toBeVisible();
   await expect(pool.getByRole("listitem", { name: "4500123990" })).toHaveCount(0);
