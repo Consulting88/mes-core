@@ -142,7 +142,8 @@ ${erpNr};100-4711;600;kg;02.11.2026 06:00;werk1/mischerei/linie1
   await expect(werker.getByRole("button", { name: new RegExp(erpNr) })).toHaveCount(0);
   await werkerContext.close();
 
-  // --- Qualität: Erzeugnis-Charge (= Auftragsnummer) zurückverfolgen und freigeben
+  // --- Qualität: Erzeugnis-Charge (= Auftragsnummer) zurückverfolgen, Abweichung abschließen,
+  // freigeben
   const qsContext = await browser.newContext();
   const qs = await qsContext.newPage();
   await login(qs, "demo-qualitaet", "/chargen");
@@ -152,6 +153,20 @@ ${erpNr};100-4711;600;kg;02.11.2026 06:00;werk1/mischerei/linie1
   for (const chargennr of ["CH-2026-10-0417", "CH-2026-09-2231", "CH-2026-10-0888"]) {
     await expect(baum.getByRole("treeitem", { name: chargennr })).toBeVisible();
   }
+  // Die Quittung „Mischen“ außerhalb der Toleranz hat automatisch eine Abweichung angelegt; sie
+  // sperrt die Freigabe, bis die Qualität sie abschließt.
+  await expect(qs.getByRole("alert").filter({ hasText: "offene Abweichung" })).toBeVisible();
+  await qs.getByRole("button", { name: /außerhalb der Toleranz: Drehzahl/ }).click();
+  const abw = qs.getByRole("dialog", { name: /^Abweichung ABW-/ });
+  await expect(abw).toContainText("Mischgut zu fest");
+  await abw.getByLabel("Klasse").selectOption("gering");
+  await abw.getByLabel("Ursache").fill("Rohstoff feuchter als üblich");
+  await abw.getByLabel("Maßnahme").fill("Drehzahl geprüft, Probe i. O.");
+  await abw.getByRole("button", { name: "Abschließen" }).click();
+  await expect(abw.getByText(/Abgeschlossen von demo-qualitaet/)).toBeVisible();
+  await abw.getByRole("button", { name: "Schließen" }).click();
+  await expect(qs.getByRole("alert").filter({ hasText: "offene Abweichung" })).toHaveCount(0);
+
   await qs.getByRole("button", { name: "Freigeben" }).click();
   await qs.getByLabel("Begründung").fill("Probe i. O.");
   await qs.getByRole("button", { name: "Bestätigen" }).click();
