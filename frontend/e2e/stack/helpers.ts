@@ -10,7 +10,9 @@ export async function login(page: Page, username: string, path = "/") {
   await page.locator("#username").fill(username);
   await page.locator("#password").fill(password);
   await page.locator("#kc-login").click();
-  await expect(nav(page)).toBeVisible();
+  // Die ersten Anmeldungen eines Laufs treffen auf kalte Dienste (Keycloak, erster /me-Aufruf
+  // mit Personalabgleich) und brauchen in der CI mehr als die üblichen 5 s.
+  await expect(nav(page)).toBeVisible({ timeout: 20_000 });
 }
 
 export function nav(page: Page) {

@@ -3,21 +3,30 @@
 
 version: 2
 updates:
+  # Kleine Updates gesammelt, Major-Versionen einzeln (brauchen meist Anpassungen).
   - package-ecosystem: uv
     directories: ["/backend", "/edge"]
     schedule: { interval: weekly }
     groups:
-      python: { patterns: ["*"] }
+      python:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
 
   - package-ecosystem: npm
     directory: /frontend
     schedule: { interval: weekly }
     groups:
-      frontend: { patterns: ["*"] }
+      frontend:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
 
   - package-ecosystem: docker
     directories: ["/backend", "/edge", "/frontend"]
     schedule: { interval: weekly }
+    ignore:
+      # Python-Version ist in pyproject.toml festgelegt (requires-python) – Wechsel bewusst.
+      - dependency-name: python
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
 
   - package-ecosystem: docker-compose
     directory: /deploy
