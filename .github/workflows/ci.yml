@@ -20,8 +20,8 @@ jobs:
     name: Lizenz-Header (REUSE)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: fsfe/reuse-action@v5
+      - uses: actions/checkout@v7
+      - uses: fsfe/reuse-action@v6
 
   backend:
     name: Backend (lint, typecheck, test)
@@ -31,7 +31,7 @@ jobs:
         working-directory: backend
     services:
       db:
-        image: timescale/timescaledb:2.17.2-pg16
+        image: timescale/timescaledb:2.32.1-pg16
         env:
           POSTGRES_USER: mes
           POSTGRES_PASSWORD: ci-only
@@ -43,8 +43,8 @@ jobs:
     env:
       MES_TEST_DATABASE_URL: postgresql+asyncpg://mes:ci-only@localhost:5432/mes_test
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v4
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
         with:
           enable-cache: true
           cache-dependency-glob: backend/uv.lock
@@ -69,8 +69,8 @@ jobs:
       run:
         working-directory: edge
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v4
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
         with:
           enable-cache: true
           cache-dependency-glob: edge/uv.lock
@@ -87,13 +87,13 @@ jobs:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
         with:
           package_json_file: frontend/package.json
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 26
           cache: pnpm
           cache-dependency-path: frontend/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
@@ -110,7 +110,7 @@ jobs:
       - run: pnpm test
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm e2e
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: playwright-report
@@ -125,7 +125,7 @@ jobs:
       run:
         working-directory: deploy
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: CI-.env erzeugen
         run: |
           # SAP-Mock an: die E2E prüft, dass erneut gesendete Rückmeldungen zugestellt werden.
@@ -181,12 +181,12 @@ jobs:
             | jq -e '.probelauf == true and .zaehler.fehler == 1'
           test "$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer ${token}" \
             http://localhost:8000/api/v1/materialien)" = 403
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
         with:
           package_json_file: frontend/package.json
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 26
           cache: pnpm
           cache-dependency-path: frontend/pnpm-lock.yaml
       - name: E2E gegen den Stack (Login, Rollen, Stammdaten, Terminal, ERP-Rückmeldung)
@@ -197,7 +197,7 @@ jobs:
           pnpm install --frozen-lockfile
           pnpm exec playwright install --with-deps chromium
           pnpm e2e:stack
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: playwright-stack-report

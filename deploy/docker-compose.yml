@@ -12,7 +12,7 @@ x-mes-plugins: &mes-plugins '${MES_PLUGINS:-["app.plugins.beispiele.pflichtkomme
 
 services:
   db:
-    image: timescale/timescaledb:2.17.2-pg16
+    image: timescale/timescaledb:2.32.1-pg16
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER fehlt in .env}
@@ -34,8 +34,27 @@ services:
       timeout: 5s
       retries: 20
 
+  # Nach einem neueren TimescaleDB-Image die Erweiterung in allen Datenbanken nachziehen
+  # (idempotent; TimescaleDB verlangt dafür eine frische Sitzung).
+  db-update:
+    image: timescale/timescaledb:2.32.1-pg16
+    restart: "no"
+    entrypoint: ["sh", "/update-timescaledb.sh"]
+    environment:
+      PGHOST: db
+      PGUSER: ${POSTGRES_USER}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: ${POSTGRES_DB:-mes}
+    volumes:
+      - ./db/update-timescaledb.sh:/update-timescaledb.sh:ro
+    healthcheck:
+      disable: true
+    depends_on:
+      db:
+        condition: service_healthy
+
   mqtt:
-    image: eclipse-mosquitto:2.0.20
+    image: eclipse-mosquitto:2.0.23
     restart: unless-stopped
     entrypoint: ["sh", "/start.sh"]
     environment:
@@ -57,7 +76,7 @@ services:
       retries: 10
 
   keycloak:
-    image: quay.io/keycloak/keycloak:26.0.7
+    image: quay.io/keycloak/keycloak:26.8.2-3
     restart: unless-stopped
     # Realm "mes" wird beim ersten Start importiert (vorhandener Realm bleibt unverändert).
     command: ["start-dev", "--import-realm"]
@@ -101,7 +120,7 @@ services:
   # Nur mit "--profile demo": je Rolle ein Benutzer demo-<rolle>, Passwort DEMO_PASSWORD.
   # Start: docker compose --profile demo run --rm keycloak-demo-users
   keycloak-demo-users:
-    image: quay.io/keycloak/keycloak:26.0.7
+    image: quay.io/keycloak/keycloak:26.8.2-3
     profiles: ["demo"]
     restart: "no"
     entrypoint: ["bash", "/demo-users.sh"]
@@ -135,8 +154,8 @@ services:
     healthcheck:
       disable: true
     depends_on:
-      db:
-        condition: service_healthy
+      db-update:
+        condition: service_completed_successfully
 
   backend:
     build: ../backend
