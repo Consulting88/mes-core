@@ -12,7 +12,7 @@ x-mes-plugins: &mes-plugins '${MES_PLUGINS:-["app.plugins.beispiele.pflichtkomme
 
 services:
   db:
-    image: timescale/timescaledb:2.32.1-pg16
+    image: timescale/timescaledb:2.32.2-pg16
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER fehlt in .env}
@@ -37,7 +37,7 @@ services:
   # Nach einem neueren TimescaleDB-Image die Erweiterung in allen Datenbanken nachziehen
   # (idempotent; TimescaleDB verlangt dafür eine frische Sitzung).
   db-update:
-    image: timescale/timescaledb:2.32.1-pg16
+    image: timescale/timescaledb:2.32.2-pg16
     restart: "no"
     entrypoint: ["sh", "/update-timescaledb.sh"]
     environment:

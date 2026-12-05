@@ -31,7 +31,7 @@ jobs:
         working-directory: backend
     services:
       db:
-        image: timescale/timescaledb:2.32.1-pg16
+        image: timescale/timescaledb:2.32.2-pg16
         env:
           POSTGRES_USER: mes
           POSTGRES_PASSWORD: ci-only
