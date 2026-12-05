@@ -38,6 +38,9 @@ CONSTRAINT_MESSAGES: Mapping[str, str] = {
     "uq_stillstand_offen_je_linie": "An dieser Linie ist bereits ein Stillstand offen",
     "uq_stillstandsgrund_code": "Diesen Code gibt es bereits",
     "uq_schritt_quittung_job_order_id_segment_id": "Dieser Schritt ist bereits quittiert",
+    "uq_wartungsplan_equipment_id_bezeichnung": (
+        "Für diese Linie/Maschine gibt es bereits einen Wartungsplan mit dieser Bezeichnung"
+    ),
 }
 
 

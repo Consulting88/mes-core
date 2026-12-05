@@ -8330,6 +8330,688 @@
         }
       }
     },
+    "/api/v1/wartungsplaene": {
+      "get": {
+        "tags": [
+          "instandhaltung: wartung"
+        ],
+        "summary": "Wartungspläne mit Fälligkeit (Dringendes zuerst)",
+        "description": "Stand seit der letzten Wartung: Tage, Betriebsstunden (Laufzeit wie in der OEE) oder gebuchte Menge. Bei einer Maschine zählen auch Aufträge und Stillstände ihrer Linie.",
+        "operationId": "list_plaene_api_v1_wartungsplaene_get",
+        "security": [
+          {
+            "keycloak": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "equipment_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Linie/Maschine einschließlich Untergeordneter",
+              "title": "Equipment Id"
+            },
+            "description": "Linie/Maschine einschließlich Untergeordneter"
+          },
+          {
+            "name": "faelligkeit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Faelligkeit"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Faelligkeit"
+            }
+          },
+          {
+            "name": "faellig",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Nur bald fällige, fällige, überfällige",
+              "default": false,
+              "title": "Faellig"
+            },
+            "description": "Nur bald fällige, fällige, überfällige"
+          },
+          {
+            "name": "inaktive",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Auch deaktivierte Pläne",
+              "default": false,
+              "title": "Inaktive"
+            },
+            "description": "Auch deaktivierte Pläne"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WartungsplanOut"
+                  },
+                  "title": "Response List Plaene Api V1 Wartungsplaene Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "instandhaltung: wartung"
+        ],
+        "summary": "Wartungsplan anlegen",
+        "operationId": "anlegen_api_v1_wartungsplaene_post",
+        "security": [
+          {
+            "keycloak": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WartungsplanAnlage"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WartungsplanOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Konflikt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Zwischenzeitlich geändert",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ungültig",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "If-Match fehlt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/wartungsplaene/{plan_id}": {
+      "get": {
+        "tags": [
+          "instandhaltung: wartung"
+        ],
+        "summary": "Wartungsplan lesen",
+        "operationId": "get_plan_api_v1_wartungsplaene__plan_id__get",
+        "security": [
+          {
+            "keycloak": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "plan_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "ID des Wartungsplans",
+              "title": "Plan Id"
+            },
+            "description": "ID des Wartungsplans"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WartungsplanOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "instandhaltung: wartung"
+        ],
+        "summary": "Wartungsplan ändern",
+        "description": "Die letzte Wartung (Beginn des Intervalls) bleibt unverändert.",
+        "operationId": "aendern_api_v1_wartungsplaene__plan_id__put",
+        "security": [
+          {
+            "keycloak": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "plan_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "ID des Wartungsplans",
+              "title": "Plan Id"
+            },
+            "description": "ID des Wartungsplans"
+          },
+          {
+            "name": "if-match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "ETag aus dem letzten Lesen – schützt vor Überschreiben",
+              "title": "If-Match"
+            },
+            "description": "ETag aus dem letzten Lesen – schützt vor Überschreiben"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WartungsplanAenderung"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WartungsplanOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Konflikt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Zwischenzeitlich geändert",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ungültig",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "If-Match fehlt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/wartungsplaene/{plan_id}/durchfuehrungen": {
+      "post": {
+        "tags": [
+          "instandhaltung: wartung"
+        ],
+        "summary": "Wartung quittieren",
+        "description": "Hält Zeitpunkt, Benutzer, Stand und Fälligkeit fest; das Intervall beginnt neu. Idempotent über die ID.",
+        "operationId": "durchfuehren_api_v1_wartungsplaene__plan_id__durchfuehrungen_post",
+        "security": [
+          {
+            "keycloak": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "plan_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "ID des Wartungsplans",
+              "title": "Plan Id"
+            },
+            "description": "ID des Wartungsplans"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WartungDurchfuehrung"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DurchfuehrungOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Konflikt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Zwischenzeitlich geändert",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ungültig",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "If-Match fehlt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "instandhaltung: wartung"
+        ],
+        "summary": "Durchgeführte Wartungen (neueste zuerst)",
+        "operationId": "historie_api_v1_wartungsplaene__plan_id__durchfuehrungen_get",
+        "security": [
+          {
+            "keycloak": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "plan_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "ID des Wartungsplans",
+              "title": "Plan Id"
+            },
+            "description": "ID des Wartungsplans"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "description": "Max. Anzahl Einträge",
+              "default": 50,
+              "title": "Limit"
+            },
+            "description": "Max. Anzahl Einträge"
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Anzahl übersprungener Einträge",
+              "default": 0,
+              "title": "Offset"
+            },
+            "description": "Anzahl übersprungener Einträge"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_WartungOut_"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/plugins": {
       "get": {
         "tags": [
@@ -9372,6 +10054,22 @@
         ],
         "title": "CursorOut"
       },
+      "DurchfuehrungOut": {
+        "properties": {
+          "wartung": {
+            "$ref": "#/components/schemas/WartungOut"
+          },
+          "plan": {
+            "$ref": "#/components/schemas/WartungsplanOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "wartung",
+          "plan"
+        ],
+        "title": "DurchfuehrungOut"
+      },
       "EdgeOut": {
         "properties": {
           "edge_id": {
@@ -9642,6 +10340,16 @@
           "status"
         ],
         "title": "ErzeugnisChargeOut"
+      },
+      "Faelligkeit": {
+        "type": "string",
+        "enum": [
+          "ok",
+          "bald",
+          "faellig",
+          "ueberfaellig"
+        ],
+        "title": "Faelligkeit"
       },
       "FensterOut": {
         "properties": {
@@ -10253,6 +10961,16 @@
         "additionalProperties": false,
         "type": "object",
         "title": "InhaltSchema"
+      },
+      "IntervallArt": {
+        "type": "string",
+        "enum": [
+          "tage",
+          "betriebsstunden",
+          "stueckzahl"
+        ],
+        "title": "IntervallArt",
+        "description": "Worauf das Wartungsintervall zählt."
       },
       "JobOrderStatus": {
         "type": "string",
@@ -11466,6 +12184,37 @@
         ],
         "title": "Page[RueckmeldungOut]"
       },
+      "Page_WartungOut_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/WartungOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset"
+        ],
+        "title": "Page[WartungOut]"
+      },
       "ParetoEintragOut": {
         "properties": {
           "grund_code": {
@@ -11548,7 +12297,11 @@
           "pruefplan.pflegen",
           "pruefung.erfassen",
           "abweichung.melden",
-          "abweichung.bearbeiten"
+          "abweichung.bearbeiten",
+          "wartung.planen",
+          "wartung.durchfuehren",
+          "stoerung.melden",
+          "stoerung.bearbeiten"
         ],
         "title": "Permission"
       },
@@ -12958,6 +13711,7 @@
           "planer",
           "werker",
           "qualitaet",
+          "instandhaltung",
           "erp_import"
         ],
         "title": "Role"
@@ -13971,6 +14725,360 @@
           "menge"
         ],
         "title": "WareneingangAnfrage"
+      },
+      "WartungDurchfuehrung": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id",
+            "description": "Vom Client erzeugt – Wiederholungen zählen nicht doppelt"
+          },
+          "kommentar": {
+            "type": "string",
+            "maxLength": 4000,
+            "title": "Kommentar",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "title": "WartungDurchfuehrung"
+      },
+      "WartungOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "wartungsplan_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Wartungsplan Id"
+          },
+          "zeitpunkt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Zeitpunkt"
+          },
+          "benutzer": {
+            "type": "string",
+            "title": "Benutzer"
+          },
+          "kommentar": {
+            "type": "string",
+            "title": "Kommentar"
+          },
+          "stand": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "Dezimalzahl als String, z. B. \"50.25\" – ohne Rundungsfehler"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stand"
+          },
+          "faelligkeit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Faelligkeit"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "wartungsplan_id",
+          "zeitpunkt",
+          "benutzer",
+          "kommentar",
+          "stand",
+          "faelligkeit"
+        ],
+        "title": "WartungOut"
+      },
+      "WartungsplanAenderung": {
+        "properties": {
+          "bezeichnung": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Bezeichnung",
+            "examples": [
+              "Ölwechsel"
+            ]
+          },
+          "anweisung": {
+            "type": "string",
+            "maxLength": 4000,
+            "title": "Anweisung",
+            "description": "Was zu tun ist (Arbeitsanweisung)",
+            "default": ""
+          },
+          "intervall_art": {
+            "$ref": "#/components/schemas/IntervallArt"
+          },
+          "intervall": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Intervall",
+            "description": "In Tagen, Betriebsstunden bzw. Stück/kg"
+          },
+          "vorwarnung": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Vorwarnung",
+            "description": "So viel vor dem Intervallende gilt der Plan als bald fällig",
+            "default": "0"
+          },
+          "aktiv": {
+            "type": "boolean",
+            "title": "Aktiv",
+            "default": true
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "bezeichnung",
+          "intervall_art",
+          "intervall"
+        ],
+        "title": "WartungsplanAenderung"
+      },
+      "WartungsplanAnlage": {
+        "properties": {
+          "bezeichnung": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Bezeichnung",
+            "examples": [
+              "Ölwechsel"
+            ]
+          },
+          "anweisung": {
+            "type": "string",
+            "maxLength": 4000,
+            "title": "Anweisung",
+            "description": "Was zu tun ist (Arbeitsanweisung)",
+            "default": ""
+          },
+          "intervall_art": {
+            "$ref": "#/components/schemas/IntervallArt"
+          },
+          "intervall": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Intervall",
+            "description": "In Tagen, Betriebsstunden bzw. Stück/kg"
+          },
+          "vorwarnung": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Vorwarnung",
+            "description": "So viel vor dem Intervallende gilt der Plan als bald fällig",
+            "default": "0"
+          },
+          "equipment_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Equipment Id",
+            "description": "Linie oder Maschine"
+          },
+          "letzte_wartung": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Letzte Wartung",
+            "description": "Ab hier zählt das erste Intervall (Standard: jetzt)"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "bezeichnung",
+          "intervall_art",
+          "intervall",
+          "equipment_id"
+        ],
+        "title": "WartungsplanAnlage"
+      },
+      "WartungsplanOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "equipment_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Equipment Id"
+          },
+          "equipment": {
+            "type": "string",
+            "title": "Equipment",
+            "description": "Bezeichnung der Linie bzw. Maschine"
+          },
+          "equipment_typ": {
+            "$ref": "#/components/schemas/EquipmentType"
+          },
+          "uns_pfad": {
+            "type": "string",
+            "title": "Uns Pfad"
+          },
+          "bezeichnung": {
+            "type": "string",
+            "title": "Bezeichnung"
+          },
+          "anweisung": {
+            "type": "string",
+            "title": "Anweisung"
+          },
+          "intervall_art": {
+            "$ref": "#/components/schemas/IntervallArt"
+          },
+          "intervall": {
+            "type": "string",
+            "title": "Intervall",
+            "description": "Dezimalzahl als String, z. B. \"50.25\" – ohne Rundungsfehler"
+          },
+          "vorwarnung": {
+            "type": "string",
+            "title": "Vorwarnung",
+            "description": "Dezimalzahl als String, z. B. \"50.25\" – ohne Rundungsfehler"
+          },
+          "aktiv": {
+            "type": "boolean",
+            "title": "Aktiv"
+          },
+          "letzte_wartung": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Letzte Wartung",
+            "description": "Beginn des laufenden Intervalls"
+          },
+          "stand": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "Dezimalzahl als String, z. B. \"50.25\" – ohne Rundungsfehler"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stand",
+            "description": "Seit der letzten Wartung (Tage, Stunden, Menge)"
+          },
+          "rest": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "Dezimalzahl als String, z. B. \"50.25\" – ohne Rundungsfehler"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rest",
+            "description": "Bis zum Intervallende; negativ = darüber hinaus"
+          },
+          "faelligkeit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Faelligkeit"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "faellig_am": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Faellig Am",
+            "description": "Nur bei Intervallen nach Tagen"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "equipment_id",
+          "equipment",
+          "equipment_typ",
+          "uns_pfad",
+          "bezeichnung",
+          "anweisung",
+          "intervall_art",
+          "intervall",
+          "vorwarnung",
+          "aktiv",
+          "letzte_wartung",
+          "stand",
+          "rest",
+          "faelligkeit",
+          "faellig_am",
+          "version"
+        ],
+        "title": "WartungsplanOut"
       },
       "ZeilenErgebnisOut": {
         "properties": {

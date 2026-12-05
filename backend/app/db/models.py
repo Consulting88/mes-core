@@ -31,7 +31,9 @@ from app.domain.enums import (
     AbweichungsStatus,
     ChangeAction,
     EquipmentType,
+    Faelligkeit,
     ImportQuelle,
+    IntervallArt,
     JobOrderStatus,
     LotStatus,
     MaterialRole,
@@ -413,6 +415,49 @@ class Abweichung(AuditedEntity):
     massnahme: Mapped[str] = mapped_column(Text, server_default="")
     abgeschlossen_von: Mapped[str | None] = mapped_column(String(255))
     abgeschlossen_am: Mapped[datetime | None]
+
+
+class Wartungsplan(AuditedEntity):
+    """Wiederkehrende Wartung einer Linie/Maschine nach Tagen, Betriebsstunden oder Stückzahl."""
+
+    __tablename__ = "wartungsplan"
+    __table_args__ = (
+        UniqueConstraint("equipment_id", "bezeichnung"),
+        check_in("intervall_art", IntervallArt),
+        CheckConstraint("intervall > 0", name="intervall_positiv"),
+        CheckConstraint(
+            "vorwarnung >= 0 AND vorwarnung < intervall", name="vorwarnung_im_intervall"
+        ),
+    )
+
+    equipment_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("equipment.id"), index=True)
+    bezeichnung: Mapped[str] = mapped_column(String(200))
+    anweisung: Mapped[str] = mapped_column(Text, server_default="")
+    intervall_art: Mapped[str] = mapped_column(String(16))
+    intervall: Mapped[Decimal] = mapped_column(Numeric(12, 3))
+    vorwarnung: Mapped[Decimal] = mapped_column(Numeric(12, 3), server_default=text("0"))
+    bezug: Mapped[datetime] = mapped_column(server_default=func.now())
+    """Beginn des laufenden Intervalls: Anlage bzw. letzte Durchführung."""
+    aktiv: Mapped[bool] = mapped_column(server_default=text("true"))
+
+
+class Wartung(AuditedEntity):
+    """Durchgeführte Wartung (Historie); setzt den Bezugszeitpunkt ihres Plans."""
+
+    __tablename__ = "wartung"
+    __table_args__ = (
+        check_in("faelligkeit", Faelligkeit),
+        Index("ix_wartung_plan_zeitpunkt", "wartungsplan_id", "zeitpunkt"),
+    )
+
+    wartungsplan_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("wartungsplan.id"))
+    zeitpunkt: Mapped[datetime] = mapped_column(server_default=func.now())
+    benutzer: Mapped[str] = mapped_column(String(255))
+    kommentar: Mapped[str] = mapped_column(Text, server_default="")
+    stand: Mapped[Decimal | None] = mapped_column(Numeric(12, 3))
+    """Zählerstand des Intervalls bei der Durchführung (Tage, Stunden oder Menge)."""
+    faelligkeit: Mapped[str | None] = mapped_column(String(16))
+    """Fälligkeit bei der Durchführung – zu früh, pünktlich oder überfällig."""
 
 
 class Stillstandsgrund(AuditedEntity):

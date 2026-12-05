@@ -130,3 +130,28 @@ class AbweichungsQuelle(StrEnum):
     """Automatisch nach einer Prüfung n. i. O."""
     SOLLWERT = "sollwert"
     """Automatisch nach einer Schrittquittung mit Istwerten außerhalb der Toleranz."""
+
+
+class IntervallArt(StrEnum):
+    """Worauf das Wartungsintervall zählt."""
+
+    TAGE = "tage"
+    BETRIEBSSTUNDEN = "betriebsstunden"
+    """Laufzeit: Aufträge an der Linie abzüglich Stillstände (wie in der OEE)."""
+    STUECKZAHL = "stueckzahl"
+    """Gebuchte Menge (Gutmenge + Ausschuss) in der Einheit der Materialien."""
+
+
+class Faelligkeit(StrEnum):
+    OK = "ok"
+    BALD = "bald"
+    """Innerhalb der Vorwarnung vor dem Intervallende."""
+    FAELLIG = "faellig"
+    UEBERFAELLIG = "ueberfaellig"
+    """Mehr als die Vorwarnung über das Intervallende hinaus."""
+
+
+class StoerungStatus(StrEnum):
+    OFFEN = "offen"
+    IN_ARBEIT = "in_arbeit"
+    BEHOBEN = "behoben"

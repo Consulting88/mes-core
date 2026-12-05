@@ -33,6 +33,7 @@ from app.api import (
     qm,
     rezepturen,
     stillstandsgruende,
+    wartung,
 )
 from app.api import (
     plugins as plugins_api,
@@ -248,6 +249,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         qm,
         pruefungen,
         abweichungen,
+        wartung,
         plugins_api,
     ):
         app.include_router(modul.router)

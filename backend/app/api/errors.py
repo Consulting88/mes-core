@@ -35,6 +35,7 @@ from app.domain.qm import (
 )
 from app.domain.rezeptur import InvalidRecipeError, ReleaseNotPossibleError
 from app.domain.rules import DomainError, InvalidHierarchy, InvalidQuantity
+from app.domain.wartung import UngueltigerWartungsplanError
 from app.services.errors import (
     ConflictError,
     InvalidReferenceError,
@@ -201,6 +202,7 @@ def _to_problem(exc: Exception) -> ProblemError:
             | UngueltigesPruefergebnisError()
             | UngueltigeAbweichungError()
             | ReihenfolgeError()
+            | UngueltigerWartungsplanError()
         ):
             return ProblemError(
                 status.HTTP_422_UNPROCESSABLE_CONTENT, "Ungültige Eingabe", str(exc)

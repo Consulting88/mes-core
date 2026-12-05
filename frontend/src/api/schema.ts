@@ -1179,6 +1179,69 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/wartungsplaene": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Wartungspläne mit Fälligkeit (Dringendes zuerst)
+         * @description Stand seit der letzten Wartung: Tage, Betriebsstunden (Laufzeit wie in der OEE) oder gebuchte Menge. Bei einer Maschine zählen auch Aufträge und Stillstände ihrer Linie.
+         */
+        get: operations["list_plaene_api_v1_wartungsplaene_get"];
+        put?: never;
+        /** Wartungsplan anlegen */
+        post: operations["anlegen_api_v1_wartungsplaene_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/wartungsplaene/{plan_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Wartungsplan lesen */
+        get: operations["get_plan_api_v1_wartungsplaene__plan_id__get"];
+        /**
+         * Wartungsplan ändern
+         * @description Die letzte Wartung (Beginn des Intervalls) bleibt unverändert.
+         */
+        put: operations["aendern_api_v1_wartungsplaene__plan_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/wartungsplaene/{plan_id}/durchfuehrungen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Durchgeführte Wartungen (neueste zuerst) */
+        get: operations["historie_api_v1_wartungsplaene__plan_id__durchfuehrungen_get"];
+        put?: never;
+        /**
+         * Wartung quittieren
+         * @description Hält Zeitpunkt, Benutzer, Stand und Fälligkeit fest; das Intervall beginnt neu. Idempotent über die ID.
+         */
+        post: operations["durchfuehren_api_v1_wartungsplaene__plan_id__durchfuehrungen_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/plugins": {
         parameters: {
             query?: never;
@@ -1603,6 +1666,11 @@ export interface components {
              */
             aktualisiert_am: string;
         };
+        /** DurchfuehrungOut */
+        DurchfuehrungOut: {
+            wartung: components["schemas"]["WartungOut"];
+            plan: components["schemas"]["WartungsplanOut"];
+        };
         /** EdgeOut */
         EdgeOut: {
             /** Edge Id */
@@ -1713,6 +1781,11 @@ export interface components {
             /** Status */
             status: string;
         };
+        /**
+         * Faelligkeit
+         * @enum {string}
+         */
+        Faelligkeit: "ok" | "bald" | "faellig" | "ueberfaellig";
         /** FensterOut */
         FensterOut: {
             /**
@@ -1974,6 +2047,12 @@ export interface components {
             /** Stueckliste */
             stueckliste?: components["schemas"]["PositionSchema-Output"][];
         };
+        /**
+         * IntervallArt
+         * @description Worauf das Wartungsintervall zählt.
+         * @enum {string}
+         */
+        IntervallArt: "tage" | "betriebsstunden" | "stueckzahl";
         /**
          * JobOrderStatus
          * @enum {string}
@@ -2413,6 +2492,17 @@ export interface components {
             /** Offset */
             offset: number;
         };
+        /** Page[WartungOut] */
+        Page_WartungOut_: {
+            /** Items */
+            items: components["schemas"]["WartungOut"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+        };
         /** ParetoEintragOut */
         ParetoEintragOut: {
             /** Grund Code */
@@ -2447,7 +2537,7 @@ export interface components {
          * Permission
          * @enum {string}
          */
-        Permission: "lesen" | "stammdaten.pflegen" | "rezeptur.freigeben" | "auftrag.planen" | "auftrag.importieren" | "auftrag.ausfuehren" | "charge.status_setzen" | "erp_rueckmeldung.senden" | "benutzer.verwalten" | "audit_trail.lesen" | "pruefplan.pflegen" | "pruefung.erfassen" | "abweichung.melden" | "abweichung.bearbeiten";
+        Permission: "lesen" | "stammdaten.pflegen" | "rezeptur.freigeben" | "auftrag.planen" | "auftrag.importieren" | "auftrag.ausfuehren" | "charge.status_setzen" | "erp_rueckmeldung.senden" | "benutzer.verwalten" | "audit_trail.lesen" | "pruefplan.pflegen" | "pruefung.erfassen" | "abweichung.melden" | "abweichung.bearbeiten" | "wartung.planen" | "wartung.durchfuehren" | "stoerung.melden" | "stoerung.bearbeiten";
         /** PersonalOut */
         PersonalOut: {
             /**
@@ -2990,7 +3080,7 @@ export interface components {
          * Role
          * @enum {string}
          */
-        Role: "admin" | "planer" | "werker" | "qualitaet" | "erp_import";
+        Role: "admin" | "planer" | "werker" | "qualitaet" | "instandhaltung" | "erp_import";
         /**
          * RueckmeldeArt
          * @description Art einer ERP-Rückmeldung in der Outbox.
@@ -3420,6 +3510,175 @@ export interface components {
             menge: number | string;
             /** Verfall */
             verfall?: string | null;
+        };
+        /** WartungDurchfuehrung */
+        WartungDurchfuehrung: {
+            /**
+             * Id
+             * Format: uuid
+             * @description Vom Client erzeugt – Wiederholungen zählen nicht doppelt
+             */
+            id: string;
+            /**
+             * Kommentar
+             * @default
+             */
+            kommentar: string;
+        };
+        /** WartungOut */
+        WartungOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Wartungsplan Id
+             * Format: uuid
+             */
+            wartungsplan_id: string;
+            /**
+             * Zeitpunkt
+             * Format: date-time
+             */
+            zeitpunkt: string;
+            /** Benutzer */
+            benutzer: string;
+            /** Kommentar */
+            kommentar: string;
+            /** Stand */
+            stand: string | null;
+            faelligkeit: components["schemas"]["Faelligkeit"] | null;
+        };
+        /** WartungsplanAenderung */
+        WartungsplanAenderung: {
+            /**
+             * Bezeichnung
+             * @example Ölwechsel
+             */
+            bezeichnung: string;
+            /**
+             * Anweisung
+             * @description Was zu tun ist (Arbeitsanweisung)
+             * @default
+             */
+            anweisung: string;
+            intervall_art: components["schemas"]["IntervallArt"];
+            /**
+             * Intervall
+             * @description In Tagen, Betriebsstunden bzw. Stück/kg
+             */
+            intervall: number | string;
+            /**
+             * Vorwarnung
+             * @description So viel vor dem Intervallende gilt der Plan als bald fällig
+             * @default 0
+             */
+            vorwarnung: number | string;
+            /**
+             * Aktiv
+             * @default true
+             */
+            aktiv: boolean;
+        };
+        /** WartungsplanAnlage */
+        WartungsplanAnlage: {
+            /**
+             * Bezeichnung
+             * @example Ölwechsel
+             */
+            bezeichnung: string;
+            /**
+             * Anweisung
+             * @description Was zu tun ist (Arbeitsanweisung)
+             * @default
+             */
+            anweisung: string;
+            intervall_art: components["schemas"]["IntervallArt"];
+            /**
+             * Intervall
+             * @description In Tagen, Betriebsstunden bzw. Stück/kg
+             */
+            intervall: number | string;
+            /**
+             * Vorwarnung
+             * @description So viel vor dem Intervallende gilt der Plan als bald fällig
+             * @default 0
+             */
+            vorwarnung: number | string;
+            /**
+             * Equipment Id
+             * Format: uuid
+             * @description Linie oder Maschine
+             */
+            equipment_id: string;
+            /**
+             * Letzte Wartung
+             * @description Ab hier zählt das erste Intervall (Standard: jetzt)
+             */
+            letzte_wartung?: string | null;
+        };
+        /** WartungsplanOut */
+        WartungsplanOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Equipment Id
+             * Format: uuid
+             */
+            equipment_id: string;
+            /**
+             * Equipment
+             * @description Bezeichnung der Linie bzw. Maschine
+             */
+            equipment: string;
+            equipment_typ: components["schemas"]["EquipmentType"];
+            /** Uns Pfad */
+            uns_pfad: string;
+            /** Bezeichnung */
+            bezeichnung: string;
+            /** Anweisung */
+            anweisung: string;
+            intervall_art: components["schemas"]["IntervallArt"];
+            /**
+             * Intervall
+             * @description Dezimalzahl als String, z. B. "50.25" – ohne Rundungsfehler
+             */
+            intervall: string;
+            /**
+             * Vorwarnung
+             * @description Dezimalzahl als String, z. B. "50.25" – ohne Rundungsfehler
+             */
+            vorwarnung: string;
+            /** Aktiv */
+            aktiv: boolean;
+            /**
+             * Letzte Wartung
+             * Format: date-time
+             * @description Beginn des laufenden Intervalls
+             */
+            letzte_wartung: string;
+            /**
+             * Stand
+             * @description Seit der letzten Wartung (Tage, Stunden, Menge)
+             */
+            stand: string | null;
+            /**
+             * Rest
+             * @description Bis zum Intervallende; negativ = darüber hinaus
+             */
+            rest: string | null;
+            faelligkeit: components["schemas"]["Faelligkeit"] | null;
+            /**
+             * Faellig Am
+             * @description Nur bei Intervallen nach Tagen
+             */
+            faellig_am: string | null;
+            /** Version */
+            version: number;
         };
         /** ZeilenErgebnisOut */
         ZeilenErgebnisOut: {
@@ -9004,6 +9263,463 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AbweichungOut"];
+                };
+            };
+            /** @description Nicht angemeldet */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Keine Berechtigung */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Nicht gefunden */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Konflikt */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Zwischenzeitlich geändert */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Ungültig */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description If-Match fehlt */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    list_plaene_api_v1_wartungsplaene_get: {
+        parameters: {
+            query?: {
+                /** @description Linie/Maschine einschließlich Untergeordneter */
+                equipment_id?: string | null;
+                faelligkeit?: components["schemas"]["Faelligkeit"][] | null;
+                /** @description Nur bald fällige, fällige, überfällige */
+                faellig?: boolean;
+                /** @description Auch deaktivierte Pläne */
+                inaktive?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WartungsplanOut"][];
+                };
+            };
+            /** @description Nicht angemeldet */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Keine Berechtigung */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Nicht gefunden */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    anlegen_api_v1_wartungsplaene_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WartungsplanAnlage"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WartungsplanOut"];
+                };
+            };
+            /** @description Nicht angemeldet */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Keine Berechtigung */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Nicht gefunden */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Konflikt */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Zwischenzeitlich geändert */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Ungültig */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description If-Match fehlt */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    get_plan_api_v1_wartungsplaene__plan_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description ID des Wartungsplans */
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WartungsplanOut"];
+                };
+            };
+            /** @description Nicht angemeldet */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Keine Berechtigung */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Nicht gefunden */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    aendern_api_v1_wartungsplaene__plan_id__put: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description ETag aus dem letzten Lesen – schützt vor Überschreiben */
+                "if-match"?: string | null;
+            };
+            path: {
+                /** @description ID des Wartungsplans */
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WartungsplanAenderung"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WartungsplanOut"];
+                };
+            };
+            /** @description Nicht angemeldet */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Keine Berechtigung */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Nicht gefunden */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Konflikt */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Zwischenzeitlich geändert */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Ungültig */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description If-Match fehlt */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    historie_api_v1_wartungsplaene__plan_id__durchfuehrungen_get: {
+        parameters: {
+            query?: {
+                /** @description Max. Anzahl Einträge */
+                limit?: number;
+                /** @description Anzahl übersprungener Einträge */
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                /** @description ID des Wartungsplans */
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_WartungOut_"];
+                };
+            };
+            /** @description Nicht angemeldet */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Keine Berechtigung */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Nicht gefunden */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    durchfuehren_api_v1_wartungsplaene__plan_id__durchfuehrungen_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description ID des Wartungsplans */
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WartungDurchfuehrung"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DurchfuehrungOut"];
                 };
             };
             /** @description Nicht angemeldet */
