@@ -92,7 +92,7 @@ export function WartungTab() {
         </p>
       )}
       <ErrorBanner error={liste.error} />
-      <Card>
+      <Card className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-slate-200 text-left text-xs uppercase tracking-wide text-slate-500">
@@ -109,12 +109,14 @@ export function WartungTab() {
               <tr key={p.id} className="border-b border-slate-100 align-top last:border-0">
                 <td className="px-4 py-3">
                   <FaelligkeitBadge plan={p} />
-                  {!p.aktiv && <span className="ml-1 text-xs text-slate-500">(inaktiv)</span>}
+                  {!p.aktiv && (
+                    <span className="ml-1 text-xs text-slate-500">{t("ih.wartung.inaktiv")}</span>
+                  )}
                 </td>
                 <td className="px-4 py-3">
                   <span className="font-semibold">{p.bezeichnung}</span>
                   {p.anweisung && (
-                    <span className="block max-w-md truncate text-xs text-slate-500">
+                    <span className="block max-w-xs truncate text-xs text-slate-500">
                       {p.anweisung}
                     </span>
                   )}
@@ -123,7 +125,7 @@ export function WartungTab() {
                   {p.equipment}
                   <span className="block font-mono text-xs text-slate-500">{p.uns_pfad}</span>
                 </td>
-                <td className="px-4 py-3 tabular-nums">
+                <td className="px-4 py-3 whitespace-nowrap tabular-nums">
                   {p.stand !== null ? wert(t, p.intervall_art, p.stand, i18n.language) : "–"}
                   {" / "}
                   {wert(t, p.intervall_art, p.intervall, i18n.language)}
@@ -145,7 +147,7 @@ export function WartungTab() {
                             }))}
                   </span>
                 </td>
-                <td className="px-4 py-3 tabular-nums">
+                <td className="px-4 py-3 whitespace-nowrap tabular-nums">
                   {zeitpunkt(p.letzte_wartung, i18n.language)}
                 </td>
                 <td className="px-4 py-3">

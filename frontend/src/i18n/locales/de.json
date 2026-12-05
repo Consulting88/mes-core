@@ -640,7 +640,8 @@
       "inaktive": "Inaktive zeigen",
       "keine": "Keine Wartungspläne.",
       "speichern": "Speichern",
-      "anlegen": "Anlegen"
+      "anlegen": "Anlegen",
+      "inaktiv": "(inaktiv)"
     },
     "stoerung": {
       "hinweis": "Störungen werden am Terminal oder hier gemeldet; ist an der Linie gerade ein Stillstand offen, gehört die Meldung zu ihm. Die Instandhaltung nimmt sie an und meldet sie mit der Maßnahme als behoben.",

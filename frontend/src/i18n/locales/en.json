@@ -640,7 +640,8 @@
       "inaktive": "Show inactive",
       "keine": "No maintenance plans.",
       "speichern": "Save",
-      "anlegen": "Create"
+      "anlegen": "Create",
+      "inaktiv": "(inactive)"
     },
     "stoerung": {
       "hinweis": "Breakdowns are reported at the terminal or here; if a downtime is open on the line, the report belongs to it. Maintenance accepts it and closes it with the action taken.",
