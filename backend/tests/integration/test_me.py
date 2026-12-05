@@ -13,6 +13,7 @@ from app.api.deps import get_sessionmaker
 from app.api.security import get_token_verifier
 from app.config import Settings
 from app.db.models import ChangeLog, Personnel
+from app.domain.enums import Role
 from app.main import create_app
 from tests.auth_helpers import ISSUER, TestIdp, verifier_for
 from tests.integration.conftest import IntegrationDatabase, unique
@@ -115,3 +116,15 @@ async def test_role_change_in_keycloak_is_mirrored(
 
 async def test_me_requires_token(client: AsyncClient) -> None:
     assert (await client.get("/api/v1/me")).status_code == 401
+
+
+@pytest.mark.parametrize("rolle", [r.value for r in Role])
+async def test_every_role_can_sign_in(
+    client: AsyncClient, idp: TestIdp, sessionmaker: async_sessionmaker[AsyncSession], rolle: str
+) -> None:
+    """Jede Rolle der Anwendung passt zur Prüfung der Rollen in ``personnel`` (Migrationen)."""
+    sub = unique("sub")
+    token = idp.token(roles=[rolle], sub=sub, username=unique(rolle))
+    response = await client.get("/api/v1/me", headers={"Authorization": f"Bearer {token}"})
+    assert response.status_code == 200, response.text
+    assert (await _personnel(sessionmaker, sub)).rollen == [rolle]
