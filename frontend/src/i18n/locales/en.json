@@ -12,7 +12,8 @@
     "chargen": "Lots",
     "erp": "ERP confirmation",
     "plugins": "Plugins",
-    "qualitaet": "Quality"
+    "qualitaet": "Quality",
+    "instandhaltung": "Maintenance"
   },
   "terminal": {
     "title": "Operator terminal",
@@ -581,5 +582,103 @@
     "imPlan": "on schedule",
     "gefaehrdet": "due date at risk",
     "nichtTerminiert": "No planned time: recipe ideal rate missing (here or before)"
+  },
+  "ih": {
+    "title": "Maintenance",
+    "tabs": {
+      "label": "Maintenance sections",
+      "wartung": "Maintenance",
+      "stoerungen": "Breakdowns"
+    },
+    "faelligkeit": {
+      "ok": "fine",
+      "bald": "due soon",
+      "faellig": "due",
+      "ueberfaellig": "overdue",
+      "unbestimmt": "unknown"
+    },
+    "art": {
+      "tage": "Days",
+      "betriebsstunden": "Operating hours",
+      "stueckzahl": "Quantity (good + scrap)"
+    },
+    "wert": {
+      "tage": "{{n}} days",
+      "betriebsstunden": "{{n}} h",
+      "stueckzahl": "{{n}} units"
+    },
+    "wartung": {
+      "hinweis": "Maintenance plans count from the last maintenance in days, operating hours (run time as in the OEE) or booked quantity. A machine also counts the orders of its line.",
+      "neu": "New maintenance plan",
+      "bearbeitenTitel": "Edit maintenance plan",
+      "bezeichnung": "Name",
+      "anweisung": "Instruction",
+      "anweisungHinweis": "What to do – shown when confirming.",
+      "equipment": "Line/machine",
+      "art": "Counts by",
+      "intervall": "Interval",
+      "vorwarnung": "Warning",
+      "vorwarnungHinweis": "The plan shows as due soon this much before the end of the interval.",
+      "letzteWartung": "Last maintenance",
+      "letzteWartungHinweis": "Empty = from now.",
+      "aktiv": "Active",
+      "wartung": "Maintenance",
+      "status": "Status",
+      "standRest": "Counter / interval",
+      "rest": "{{wert}} left",
+      "drueber": "{{wert}} over",
+      "faelligAm": "due {{datum}}",
+      "durchfuehren": "Carry out",
+      "bearbeiten": "Edit",
+      "quittieren": "Confirm maintenance",
+      "kommentar": "Comment",
+      "kommentarHinweis": "Findings, replaced parts, anything unusual",
+      "quittiert": "Maintenance confirmed – the interval starts again.",
+      "historie": "Previous maintenance",
+      "keineHistorie": "No maintenance confirmed yet.",
+      "nurFaellige": "Due only",
+      "inaktive": "Show inactive",
+      "keine": "No maintenance plans.",
+      "speichern": "Save",
+      "anlegen": "Create"
+    },
+    "stoerung": {
+      "hinweis": "Breakdowns are reported at the terminal or here; if a downtime is open on the line, the report belongs to it. Maintenance accepts it and closes it with the action taken.",
+      "melden": "Report breakdown",
+      "gemeldet": "{{nummer}} reported – maintenance has been notified.",
+      "titel": "What is broken?",
+      "titelPlatzhalter": "e.g. conveyor stopped",
+      "beschreibung": "Description",
+      "beschreibungHinweis": "Optional: noises, error message, what was tried.",
+      "equipment": "Where?",
+      "status": {
+        "offen": "open",
+        "in_arbeit": "in progress",
+        "behoben": "fixed"
+      },
+      "nummer": "Number",
+      "stoerung": "Breakdown",
+      "ort": "Line/machine",
+      "statusSpalte": "Status",
+      "annehmen": "Accept",
+      "beheben": "Report as fixed",
+      "massnahme": "Action",
+      "massnahmeHinweis": "What was done?",
+      "stillstand": "Downtime “{{grund}}” since {{zeit}}",
+      "stillstandVorbei": "Downtime “{{grund}}” {{von}} – {{bis}}",
+      "auftrag": "Order {{nr}}",
+      "keine": "No breakdown reports.",
+      "filterOffen": "Open",
+      "filterAlle": "All",
+      "detailTitel": "Breakdown {{nummer}}",
+      "gemeldetVon": "Reported by {{benutzer}}, {{zeit}}",
+      "angenommenVon": "Accepted by {{benutzer}}, {{zeit}}",
+      "behobenVon": "Fixed by {{benutzer}}, {{zeit}}"
+    },
+    "terminal": {
+      "wartung": "Maintenance {{status}}: {{bezeichnung}} ({{equipment}})",
+      "stoerungenOffen_one": "{{count}} open breakdown report",
+      "stoerungenOffen_other": "{{count}} open breakdown reports"
+    }
   }
 }

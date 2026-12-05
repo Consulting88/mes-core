@@ -12,6 +12,7 @@ import { DashboardPage } from "./dashboard/DashboardPage";
 import { ErpFehlerBadge, ErpRueckmeldungenPage } from "./erp/ErpRueckmeldungenPage";
 import { PluginSeite } from "./plugins/PluginSeite";
 import { SEITEN_PRAEFIX, seitenPfad, usePluginSeiten } from "./plugins/pluginSeiten";
+import { InstandhaltungPage } from "./instandhaltung/InstandhaltungPage";
 import { LeitstandPage } from "./leitstand/LeitstandPage";
 import { PluginsPage } from "./plugins/PluginsPage";
 import { QualitaetPage } from "./qualitaet/QualitaetPage";
@@ -58,6 +59,12 @@ const areas: Area[] = [
     labelKey: "nav.qualitaet",
     permissions: ["pruefplan.pflegen", "charge.status_setzen", "abweichung.bearbeiten"],
     element: <QualitaetPage />,
+  },
+  {
+    path: "/instandhaltung",
+    labelKey: "nav.instandhaltung",
+    permissions: ["wartung.planen", "wartung.durchfuehren", "stoerung.bearbeiten"],
+    element: <InstandhaltungPage />,
   },
   {
     path: "/stammdaten",

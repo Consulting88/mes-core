@@ -264,6 +264,59 @@ describe("TerminalPage", () => {
     });
   });
 
+  it("zeigt fällige Wartungen und meldet eine Störung an einer Maschine der Linie", async () => {
+    const mischer: Equipment = {
+      ...linie,
+      id: "55555555-5555-5555-5555-555555555555",
+      parent_id: linie.id,
+      typ: "maschine",
+      kennung: "mischer",
+      bezeichnung: "Mischer",
+      uns_pfad: "werk1/mischerei/linie1/mischer",
+    };
+    let body: Record<string, unknown> = {};
+    let query = new URLSearchParams();
+    linieMerken();
+    basis();
+    server.use(
+      http.get("*/api/v1/equipment", () => HttpResponse.json([linie, mischer])),
+      http.get("*/api/v1/wartungsplaene", ({ request }) => {
+        query = new URL(request.url).searchParams;
+        return HttpResponse.json([
+          {
+            id: "w1",
+            bezeichnung: "Getriebeöl",
+            equipment: "Mischer",
+            faelligkeit: "ueberfaellig",
+          },
+          { id: "w2", bezeichnung: "Riemen", equipment: "Mischer", faelligkeit: "bald" },
+        ]);
+      }),
+      http.post("*/api/v1/stoermeldungen", async ({ request }) => {
+        body = (await request.json()) as Record<string, unknown>;
+        return HttpResponse.json({ nummer: "STM-2026-0007" }, { status: 201 });
+      }),
+    );
+    renderWith(<TerminalPage />, { role: "werker" });
+
+    expect(
+      await screen.findByText(/Wartung überfällig: Getriebeöl \(Mischer\)/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Riemen/)).toBeNull();
+    expect([query.get("equipment_id"), query.get("faellig")]).toEqual([linie.id, "true"]);
+
+    fireEvent.click(screen.getByRole("button", { name: /Störung melden/ }));
+    const dialog = screen.getByRole("dialog", { name: "Störung melden" });
+    fireEvent.change(within(dialog).getByLabelText("Wo?"), { target: { value: mischer.id } });
+    fireEvent.change(within(dialog).getByLabelText("Was ist gestört?"), {
+      target: { value: "Rührwerk blockiert" },
+    });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Störung melden" }));
+
+    expect(await screen.findByText(/STM-2026-0007 gemeldet/)).toBeInTheDocument();
+    expect(body).toMatchObject({ equipment_id: mischer.id, titel: "Rührwerk blockiert" });
+  });
+
   it("sperrt das Beenden, solange Pflichtschritte offen sind", async () => {
     linieMerken();
     basis();

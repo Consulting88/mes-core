@@ -78,3 +78,11 @@ export type AbweichungsQuelle = Schemas["AbweichungsQuelle"];
 export type Leitstand = Schemas["LeitstandOut"];
 export type LeitstandLinie = Schemas["LeitstandLinieOut"];
 export type LeitstandKarte = Schemas["LeitstandKarteOut"];
+
+export type Wartungsplan = Schemas["WartungsplanOut"];
+export type Wartung = Schemas["WartungOut"];
+export type Durchfuehrung = Schemas["DurchfuehrungOut"];
+export type Faelligkeit = Schemas["Faelligkeit"];
+export type IntervallArt = Schemas["IntervallArt"];
+export type Stoermeldung = Schemas["StoermeldungOut"];
+export type StoerungStatus = Schemas["StoerungStatus"];

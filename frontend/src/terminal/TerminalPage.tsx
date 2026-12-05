@@ -9,6 +9,7 @@ import { useApi } from "../api/client";
 import type { Auftrag, Equipment } from "../api/types";
 import { formatTermin, STATUS_TONE } from "../auftraege/format";
 import { Badge, Button, Card, Empty, ErrorBanner } from "../components/ui";
+import { InstandhaltungsLeiste } from "../instandhaltung/InstandhaltungsLeiste";
 import { AuftragAnsicht } from "./AuftragAnsicht";
 
 /** Alle Terminal-Abfragen aktualisieren sich in diesem Takt (Live per MQTT folgt in Schritt 7). */
@@ -42,6 +43,7 @@ export function TerminalPage() {
     select: (alle) => alle.filter((e) => e.typ === "linie" || e.typ === "maschine"),
   });
   const linie = linien.data?.find((l) => l.id === linieId);
+  const maschinen = linien.data?.filter((e) => e.parent_id === linieId) ?? [];
 
   // Gespeicherte Linie existiert nicht mehr (gelöscht/deaktiviert) → erneut wählen.
   useEffect(() => {
@@ -73,7 +75,10 @@ export function TerminalPage() {
       </div>
       <ErrorBanner error={linien.error} />
       {linie ? (
-        <LinienTerminal linie={linie} />
+        <>
+          <InstandhaltungsLeiste linie={linie} maschinen={maschinen} />
+          <LinienTerminal linie={linie} />
+        </>
       ) : (
         <LinienAuswahl linien={linien.data} onWahl={waehle} />
       )}

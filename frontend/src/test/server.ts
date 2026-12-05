@@ -20,10 +20,16 @@ function ohnePruefung(anlass: "wareneingang" | "fertigung") {
 
 /**
  * MSW-Server für Komponententests; Handler je Test über ``server.use(...)``.
- * Standard: keine Plugins (das Menü fragt sie auf jeder Seite ab) und keine Prüfpläne.
+ * Standard: keine Plugins (das Menü fragt sie auf jeder Seite ab), keine Prüfpläne, keine
+ * fälligen Wartungen und keine offenen Störungen (fragt das Werkerterminal ab).
  */
 export const server = setupServer(
   http.get("*/api/v1/plugins", () => HttpResponse.json([])),
+  http.get("*/api/v1/wartungsplaene", () => HttpResponse.json([])),
+  http.get("*/api/v1/equipment", () => HttpResponse.json([])),
+  http.get("*/api/v1/stoermeldungen", () =>
+    HttpResponse.json({ items: [], total: 0, limit: 50, offset: 0 }),
+  ),
   http.get("*/api/v1/chargen/:id/pruefungen", ohnePruefung("wareneingang")),
   http.get("*/api/v1/auftraege/:id/pruefungen", ohnePruefung("fertigung")),
 );

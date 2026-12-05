@@ -12,7 +12,8 @@
     "chargen": "Chargen",
     "erp": "ERP-Rückmeldung",
     "plugins": "Plugins",
-    "qualitaet": "Qualität"
+    "qualitaet": "Qualität",
+    "instandhaltung": "Instandhaltung"
   },
   "terminal": {
     "title": "Werkerterminal",
@@ -581,5 +582,103 @@
     "imPlan": "im Plan",
     "gefaehrdet": "Termin gefährdet",
     "nichtTerminiert": "Ohne Plan-Zeit: Ideal-Leistung der Rezeptur fehlt (hier oder davor)"
+  },
+  "ih": {
+    "title": "Instandhaltung",
+    "tabs": {
+      "label": "Bereiche der Instandhaltung",
+      "wartung": "Wartung",
+      "stoerungen": "Störmeldungen"
+    },
+    "faelligkeit": {
+      "ok": "in Ordnung",
+      "bald": "bald fällig",
+      "faellig": "fällig",
+      "ueberfaellig": "überfällig",
+      "unbestimmt": "nicht bestimmbar"
+    },
+    "art": {
+      "tage": "Tage",
+      "betriebsstunden": "Betriebsstunden",
+      "stueckzahl": "Menge (Gut + Ausschuss)"
+    },
+    "wert": {
+      "tage": "{{n}} Tage",
+      "betriebsstunden": "{{n}} h",
+      "stueckzahl": "{{n}} Einh."
+    },
+    "wartung": {
+      "hinweis": "Wartungspläne zählen ab der letzten Wartung nach Tagen, Betriebsstunden (Laufzeit wie in der OEE) oder gebuchter Menge. Bei einer Maschine zählen die Aufträge ihrer Linie mit.",
+      "neu": "Neuer Wartungsplan",
+      "bearbeitenTitel": "Wartungsplan bearbeiten",
+      "bezeichnung": "Bezeichnung",
+      "anweisung": "Anweisung",
+      "anweisungHinweis": "Was zu tun ist – erscheint beim Quittieren.",
+      "equipment": "Linie/Maschine",
+      "art": "Zählt nach",
+      "intervall": "Intervall",
+      "vorwarnung": "Vorwarnung",
+      "vorwarnungHinweis": "So viel vor dem Intervallende wird der Plan als bald fällig angezeigt.",
+      "letzteWartung": "Letzte Wartung",
+      "letzteWartungHinweis": "Leer = ab jetzt.",
+      "aktiv": "Aktiv",
+      "wartung": "Wartung",
+      "status": "Status",
+      "standRest": "Stand / Intervall",
+      "rest": "noch {{wert}}",
+      "drueber": "{{wert}} drüber",
+      "faelligAm": "fällig {{datum}}",
+      "durchfuehren": "Durchführen",
+      "bearbeiten": "Bearbeiten",
+      "quittieren": "Wartung quittieren",
+      "kommentar": "Kommentar",
+      "kommentarHinweis": "Befund, getauschte Teile, Auffälligkeiten",
+      "quittiert": "Wartung quittiert – das Intervall beginnt neu.",
+      "historie": "Bisherige Wartungen",
+      "keineHistorie": "Noch keine Wartung quittiert.",
+      "nurFaellige": "Nur fällige",
+      "inaktive": "Inaktive zeigen",
+      "keine": "Keine Wartungspläne.",
+      "speichern": "Speichern",
+      "anlegen": "Anlegen"
+    },
+    "stoerung": {
+      "hinweis": "Störungen werden am Terminal oder hier gemeldet; ist an der Linie gerade ein Stillstand offen, gehört die Meldung zu ihm. Die Instandhaltung nimmt sie an und meldet sie mit der Maßnahme als behoben.",
+      "melden": "Störung melden",
+      "gemeldet": "{{nummer}} gemeldet – die Instandhaltung ist informiert.",
+      "titel": "Was ist gestört?",
+      "titelPlatzhalter": "z. B. Förderband steht",
+      "beschreibung": "Beschreibung",
+      "beschreibungHinweis": "Optional: Geräusche, Fehlermeldung, was schon versucht wurde.",
+      "equipment": "Wo?",
+      "status": {
+        "offen": "offen",
+        "in_arbeit": "in Arbeit",
+        "behoben": "behoben"
+      },
+      "nummer": "Nummer",
+      "stoerung": "Störung",
+      "ort": "Linie/Maschine",
+      "statusSpalte": "Status",
+      "annehmen": "Annehmen",
+      "beheben": "Als behoben melden",
+      "massnahme": "Maßnahme",
+      "massnahmeHinweis": "Was wurde gemacht?",
+      "stillstand": "Stillstand „{{grund}}“ seit {{zeit}}",
+      "stillstandVorbei": "Stillstand „{{grund}}“ {{von}} – {{bis}}",
+      "auftrag": "Auftrag {{nr}}",
+      "keine": "Keine Störmeldungen.",
+      "filterOffen": "Offene",
+      "filterAlle": "Alle",
+      "detailTitel": "Störmeldung {{nummer}}",
+      "gemeldetVon": "Gemeldet von {{benutzer}}, {{zeit}}",
+      "angenommenVon": "Angenommen von {{benutzer}}, {{zeit}}",
+      "behobenVon": "Behoben von {{benutzer}}, {{zeit}}"
+    },
+    "terminal": {
+      "wartung": "Wartung {{status}}: {{bezeichnung}} ({{equipment}})",
+      "stoerungenOffen_one": "{{count}} offene Störmeldung",
+      "stoerungenOffen_other": "{{count}} offene Störmeldungen"
+    }
   }
 }
