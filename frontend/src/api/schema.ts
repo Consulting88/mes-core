@@ -1242,6 +1242,81 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/stoermeldungen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Störmeldungen (neueste zuerst) */
+        get: operations["list_meldungen_api_v1_stoermeldungen_get"];
+        put?: never;
+        /**
+         * Störung melden
+         * @description Idempotent über die ID. Verknüpft den offenen Stillstand und den aktiven Auftrag der Linie (bei einer Maschine: ihrer Linie).
+         */
+        post: operations["melden_api_v1_stoermeldungen_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stoermeldungen/{meldung_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Störmeldung lesen */
+        get: operations["get_meldung_api_v1_stoermeldungen__meldung_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stoermeldungen/{meldung_id}/annahme": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Störung annehmen (in Arbeit) */
+        post: operations["annehmen_api_v1_stoermeldungen__meldung_id__annahme_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stoermeldungen/{meldung_id}/behebung": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Störung als behoben melden
+         * @description Mit der Maßnahme; danach unveränderlich. Den Stillstand beendet der Werker am Terminal.
+         */
+        post: operations["beheben_api_v1_stoermeldungen__meldung_id__behebung_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/plugins": {
         parameters: {
             query?: never;
@@ -1531,6 +1606,14 @@ export interface components {
             gruppierung: "schicht" | "tag";
             /** Linien */
             linien: components["schemas"]["LinieOut"][];
+        };
+        /** Behebung */
+        Behebung: {
+            /**
+             * Massnahme
+             * @example Sicherung getauscht
+             */
+            massnahme: string;
         };
         /** Body_import_csv_api_v1_auftraege_import_csv_post */
         Body_import_csv_api_v1_auftraege_import_csv_post: {
@@ -2492,6 +2575,17 @@ export interface components {
             /** Offset */
             offset: number;
         };
+        /** Page[StoermeldungOut] */
+        Page_StoermeldungOut_: {
+            /** Items */
+            items: components["schemas"]["StoermeldungOut"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+        };
         /** Page[WartungOut] */
         Page_WartungOut_: {
             /** Items */
@@ -3365,6 +3459,98 @@ export interface components {
             /** Kommentar */
             kommentar: string;
         };
+        /** StoermeldungIn */
+        StoermeldungIn: {
+            /**
+             * Id
+             * Format: uuid
+             * @description Vom Client erzeugt – Wiederholungen melden nicht doppelt
+             */
+            id: string;
+            /**
+             * Equipment Id
+             * Format: uuid
+             * @description Linie oder Maschine
+             */
+            equipment_id: string;
+            /**
+             * Titel
+             * @example Förderband steht
+             */
+            titel: string;
+            /**
+             * Beschreibung
+             * @default
+             */
+            beschreibung: string;
+        };
+        /** StoermeldungOut */
+        StoermeldungOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Nummer
+             * @example STM-2026-0012
+             */
+            nummer: string;
+            /**
+             * Equipment Id
+             * Format: uuid
+             */
+            equipment_id: string;
+            /** Equipment */
+            equipment: string;
+            equipment_typ: components["schemas"]["EquipmentType"];
+            /** Uns Pfad */
+            uns_pfad: string;
+            /** Titel */
+            titel: string;
+            /** Beschreibung */
+            beschreibung: string;
+            status: components["schemas"]["StoerungStatus"];
+            /** Job Order Id */
+            job_order_id: string | null;
+            /** Erp Nr */
+            erp_nr: string | null;
+            /** Stillstand Id */
+            stillstand_id: string | null;
+            /**
+             * Stillstand Grund
+             * @description Grund des verknüpften Stillstands
+             */
+            stillstand_grund: string | null;
+            /** Stillstand Beginn */
+            stillstand_beginn: string | null;
+            /** Stillstand Ende */
+            stillstand_ende: string | null;
+            /** Gemeldet Von */
+            gemeldet_von: string;
+            /**
+             * Erstellt Am
+             * Format: date-time
+             */
+            erstellt_am: string;
+            /** Angenommen Von */
+            angenommen_von: string | null;
+            /** Angenommen Am */
+            angenommen_am: string | null;
+            /** Behoben Von */
+            behoben_von: string | null;
+            /** Behoben Am */
+            behoben_am: string | null;
+            /** Massnahme */
+            massnahme: string;
+            /** Version */
+            version: number;
+        };
+        /**
+         * StoerungStatus
+         * @enum {string}
+         */
+        StoerungStatus: "offen" | "in_arbeit" | "behoben";
         /** TagWertOut */
         TagWertOut: {
             /**
@@ -9720,6 +9906,399 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DurchfuehrungOut"];
+                };
+            };
+            /** @description Nicht angemeldet */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Keine Berechtigung */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Nicht gefunden */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Konflikt */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Zwischenzeitlich geändert */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Ungültig */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description If-Match fehlt */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    list_meldungen_api_v1_stoermeldungen_get: {
+        parameters: {
+            query?: {
+                /** @description Nur offene und in Arbeit */
+                offen?: boolean;
+                /** @description Linie/Maschine einschließlich Untergeordneter */
+                equipment_id?: string | null;
+                /** @description Max. Anzahl Einträge */
+                limit?: number;
+                /** @description Anzahl übersprungener Einträge */
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_StoermeldungOut_"];
+                };
+            };
+            /** @description Nicht angemeldet */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Keine Berechtigung */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Nicht gefunden */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    melden_api_v1_stoermeldungen_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoermeldungIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoermeldungOut"];
+                };
+            };
+            /** @description Nicht angemeldet */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Keine Berechtigung */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Nicht gefunden */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Konflikt */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Zwischenzeitlich geändert */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Ungültig */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description If-Match fehlt */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    get_meldung_api_v1_stoermeldungen__meldung_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description ID der Störmeldung */
+                meldung_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoermeldungOut"];
+                };
+            };
+            /** @description Nicht angemeldet */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Keine Berechtigung */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Nicht gefunden */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    annehmen_api_v1_stoermeldungen__meldung_id__annahme_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description ETag aus dem letzten Lesen – schützt vor Überschreiben */
+                "if-match"?: string | null;
+            };
+            path: {
+                /** @description ID der Störmeldung */
+                meldung_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoermeldungOut"];
+                };
+            };
+            /** @description Nicht angemeldet */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Keine Berechtigung */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Nicht gefunden */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Konflikt */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Zwischenzeitlich geändert */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Ungültig */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description If-Match fehlt */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    beheben_api_v1_stoermeldungen__meldung_id__behebung_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description ETag aus dem letzten Lesen – schützt vor Überschreiben */
+                "if-match"?: string | null;
+            };
+            path: {
+                /** @description ID der Störmeldung */
+                meldung_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Behebung"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoermeldungOut"];
                 };
             };
             /** @description Nicht angemeldet */

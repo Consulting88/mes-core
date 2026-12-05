@@ -43,6 +43,7 @@ from app.domain.enums import (
     Role,
     RueckmeldeArt,
     RueckmeldeStatus,
+    StoerungStatus,
     TagQuality,
 )
 
@@ -458,6 +459,43 @@ class Wartung(AuditedEntity):
     """Zählerstand des Intervalls bei der Durchführung (Tage, Stunden oder Menge)."""
     faelligkeit: Mapped[str | None] = mapped_column(String(16))
     """Fälligkeit bei der Durchführung – zu früh, pünktlich oder überfällig."""
+
+
+class Stoermeldung(AuditedEntity):
+    """Störung an einer Linie/Maschine: gemeldet, angenommen (in Arbeit), behoben."""
+
+    __tablename__ = "stoermeldung"
+    __table_args__ = (
+        UniqueConstraint("jahr", "lfd"),
+        check_in("status", StoerungStatus),
+        CheckConstraint("lfd >= 1", name="lfd_positiv"),
+        CheckConstraint(
+            "(status = 'offen') = (angenommen_am IS NULL) OR status = 'behoben'",
+            name="annahme_zeitpunkt",
+        ),
+        CheckConstraint(
+            "(status = 'behoben') = (behoben_am IS NOT NULL AND massnahme <> '')",
+            name="behebung_vollstaendig",
+        ),
+        Index("ix_stoermeldung_status", "status"),
+    )
+
+    jahr: Mapped[int]
+    lfd: Mapped[int]
+    """Laufende Nummer im Jahr (Anzeige ``STM-<jahr>-<lfd>``)."""
+    equipment_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("equipment.id"), index=True)
+    stillstand_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("stillstand.id"))
+    """Bei der Meldung offener Stillstand der Linie."""
+    job_order_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("job_order.id"))
+    titel: Mapped[str] = mapped_column(String(200))
+    beschreibung: Mapped[str] = mapped_column(Text, server_default="")
+    status: Mapped[str] = mapped_column(String(16), server_default=StoerungStatus.OFFEN.value)
+    gemeldet_von: Mapped[str] = mapped_column(String(255))
+    angenommen_von: Mapped[str | None] = mapped_column(String(255))
+    angenommen_am: Mapped[datetime | None]
+    behoben_von: Mapped[str | None] = mapped_column(String(255))
+    behoben_am: Mapped[datetime | None]
+    massnahme: Mapped[str] = mapped_column(Text, server_default="")
 
 
 class Stillstandsgrund(AuditedEntity):

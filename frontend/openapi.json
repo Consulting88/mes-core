@@ -9012,6 +9012,584 @@
         }
       }
     },
+    "/api/v1/stoermeldungen": {
+      "get": {
+        "tags": [
+          "instandhaltung: störmeldungen"
+        ],
+        "summary": "Störmeldungen (neueste zuerst)",
+        "operationId": "list_meldungen_api_v1_stoermeldungen_get",
+        "security": [
+          {
+            "keycloak": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "offen",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Nur offene und in Arbeit",
+              "default": false,
+              "title": "Offen"
+            },
+            "description": "Nur offene und in Arbeit"
+          },
+          {
+            "name": "equipment_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Linie/Maschine einschließlich Untergeordneter",
+              "title": "Equipment Id"
+            },
+            "description": "Linie/Maschine einschließlich Untergeordneter"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "description": "Max. Anzahl Einträge",
+              "default": 50,
+              "title": "Limit"
+            },
+            "description": "Max. Anzahl Einträge"
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Anzahl übersprungener Einträge",
+              "default": 0,
+              "title": "Offset"
+            },
+            "description": "Anzahl übersprungener Einträge"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_StoermeldungOut_"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "instandhaltung: störmeldungen"
+        ],
+        "summary": "Störung melden",
+        "description": "Idempotent über die ID. Verknüpft den offenen Stillstand und den aktiven Auftrag der Linie (bei einer Maschine: ihrer Linie).",
+        "operationId": "melden_api_v1_stoermeldungen_post",
+        "security": [
+          {
+            "keycloak": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StoermeldungIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoermeldungOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Konflikt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Zwischenzeitlich geändert",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ungültig",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "If-Match fehlt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/stoermeldungen/{meldung_id}": {
+      "get": {
+        "tags": [
+          "instandhaltung: störmeldungen"
+        ],
+        "summary": "Störmeldung lesen",
+        "operationId": "get_meldung_api_v1_stoermeldungen__meldung_id__get",
+        "security": [
+          {
+            "keycloak": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "meldung_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "ID der Störmeldung",
+              "title": "Meldung Id"
+            },
+            "description": "ID der Störmeldung"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoermeldungOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/stoermeldungen/{meldung_id}/annahme": {
+      "post": {
+        "tags": [
+          "instandhaltung: störmeldungen"
+        ],
+        "summary": "Störung annehmen (in Arbeit)",
+        "operationId": "annehmen_api_v1_stoermeldungen__meldung_id__annahme_post",
+        "security": [
+          {
+            "keycloak": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "meldung_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "ID der Störmeldung",
+              "title": "Meldung Id"
+            },
+            "description": "ID der Störmeldung"
+          },
+          {
+            "name": "if-match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "ETag aus dem letzten Lesen – schützt vor Überschreiben",
+              "title": "If-Match"
+            },
+            "description": "ETag aus dem letzten Lesen – schützt vor Überschreiben"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoermeldungOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Konflikt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Zwischenzeitlich geändert",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ungültig",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "If-Match fehlt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/stoermeldungen/{meldung_id}/behebung": {
+      "post": {
+        "tags": [
+          "instandhaltung: störmeldungen"
+        ],
+        "summary": "Störung als behoben melden",
+        "description": "Mit der Maßnahme; danach unveränderlich. Den Stillstand beendet der Werker am Terminal.",
+        "operationId": "beheben_api_v1_stoermeldungen__meldung_id__behebung_post",
+        "security": [
+          {
+            "keycloak": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "meldung_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "ID der Störmeldung",
+              "title": "Meldung Id"
+            },
+            "description": "ID der Störmeldung"
+          },
+          {
+            "name": "if-match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "ETag aus dem letzten Lesen – schützt vor Überschreiben",
+              "title": "If-Match"
+            },
+            "description": "ETag aus dem letzten Lesen – schützt vor Überschreiben"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Behebung"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoermeldungOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Konflikt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Zwischenzeitlich geändert",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ungültig",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "If-Match fehlt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/plugins": {
       "get": {
         "tags": [
@@ -9767,6 +10345,25 @@
           "linien"
         ],
         "title": "AuswertungOut"
+      },
+      "Behebung": {
+        "properties": {
+          "massnahme": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Massnahme",
+            "examples": [
+              "Sicherung getauscht"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "massnahme"
+        ],
+        "title": "Behebung"
       },
       "Body_import_csv_api_v1_auftraege_import_csv_post": {
         "properties": {
@@ -12184,6 +12781,37 @@
         ],
         "title": "Page[RueckmeldungOut]"
       },
+      "Page_StoermeldungOut_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/StoermeldungOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset"
+        ],
+        "title": "Page[StoermeldungOut]"
+      },
       "Page_WartungOut_": {
         "properties": {
           "items": {
@@ -14391,6 +15019,258 @@
           "kommentar"
         ],
         "title": "StillstandOut"
+      },
+      "StoermeldungIn": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id",
+            "description": "Vom Client erzeugt – Wiederholungen melden nicht doppelt"
+          },
+          "equipment_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Equipment Id",
+            "description": "Linie oder Maschine"
+          },
+          "titel": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Titel",
+            "examples": [
+              "Förderband steht"
+            ]
+          },
+          "beschreibung": {
+            "type": "string",
+            "maxLength": 4000,
+            "title": "Beschreibung",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "equipment_id",
+          "titel"
+        ],
+        "title": "StoermeldungIn"
+      },
+      "StoermeldungOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "nummer": {
+            "type": "string",
+            "title": "Nummer",
+            "examples": [
+              "STM-2026-0012"
+            ]
+          },
+          "equipment_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Equipment Id"
+          },
+          "equipment": {
+            "type": "string",
+            "title": "Equipment"
+          },
+          "equipment_typ": {
+            "$ref": "#/components/schemas/EquipmentType"
+          },
+          "uns_pfad": {
+            "type": "string",
+            "title": "Uns Pfad"
+          },
+          "titel": {
+            "type": "string",
+            "title": "Titel"
+          },
+          "beschreibung": {
+            "type": "string",
+            "title": "Beschreibung"
+          },
+          "status": {
+            "$ref": "#/components/schemas/StoerungStatus"
+          },
+          "job_order_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Order Id"
+          },
+          "erp_nr": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Erp Nr"
+          },
+          "stillstand_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stillstand Id"
+          },
+          "stillstand_grund": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stillstand Grund",
+            "description": "Grund des verknüpften Stillstands"
+          },
+          "stillstand_beginn": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stillstand Beginn"
+          },
+          "stillstand_ende": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stillstand Ende"
+          },
+          "gemeldet_von": {
+            "type": "string",
+            "title": "Gemeldet Von"
+          },
+          "erstellt_am": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Erstellt Am"
+          },
+          "angenommen_von": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Angenommen Von"
+          },
+          "angenommen_am": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Angenommen Am"
+          },
+          "behoben_von": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Behoben Von"
+          },
+          "behoben_am": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Behoben Am"
+          },
+          "massnahme": {
+            "type": "string",
+            "title": "Massnahme"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "nummer",
+          "equipment_id",
+          "equipment",
+          "equipment_typ",
+          "uns_pfad",
+          "titel",
+          "beschreibung",
+          "status",
+          "job_order_id",
+          "erp_nr",
+          "stillstand_id",
+          "stillstand_grund",
+          "stillstand_beginn",
+          "stillstand_ende",
+          "gemeldet_von",
+          "erstellt_am",
+          "angenommen_von",
+          "angenommen_am",
+          "behoben_von",
+          "behoben_am",
+          "massnahme",
+          "version"
+        ],
+        "title": "StoermeldungOut"
+      },
+      "StoerungStatus": {
+        "type": "string",
+        "enum": [
+          "offen",
+          "in_arbeit",
+          "behoben"
+        ],
+        "title": "StoerungStatus"
       },
       "TagWertOut": {
         "properties": {

@@ -8,9 +8,9 @@ from contextlib import asynccontextmanager
 from datetime import date, datetime
 from decimal import Decimal
 from enum import Enum
-from typing import Any
+from typing import Any, Protocol
 
-from sqlalchemy import select
+from sqlalchemy import func, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from sqlalchemy.orm.exc import StaleDataError
@@ -145,3 +145,22 @@ async def record_event(
             job_order_id=job_order_id,
         )
     )
+
+
+class _Nummeriert(Protocol):
+    """Tabellen mit laufender Nummer je Jahr (``jahr``, ``lfd``)."""
+
+    jahr: Any
+    lfd: Any
+
+
+async def naechste_nummer(
+    session: AsyncSession, modell: type[_Nummeriert], sperre: str
+) -> tuple[int, int]:
+    """Nächste laufende Nummer im (UTC-)Jahr; die Transaktionssperre verhindert Doppelvergabe."""
+    await session.execute(text("SELECT pg_advisory_xact_lock(hashtext(:name))"), {"name": sperre})
+    jahr = int(await session.scalar(select(func.extract("year", func.now()))) or 0)
+    lfd = await session.scalar(
+        select(func.coalesce(func.max(modell.lfd), 0)).where(modell.jahr == jahr)
+    )
+    return jahr, int(lfd or 0) + 1

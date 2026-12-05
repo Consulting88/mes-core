@@ -7,7 +7,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
 
-from sqlalchemy import ColumnElement, func, or_, select, text
+from sqlalchemy import ColumnElement, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import Abweichung, Equipment, JobOrder, MaterialLot, SchrittQuittung
@@ -19,7 +19,13 @@ from app.domain.abweichung import (
 )
 from app.domain.enums import AbweichungsKlasse, AbweichungsQuelle, AbweichungsStatus
 from app.domain.permissions import Principal
-from app.services.common import Sessionmaker, check_version, record_event, write
+from app.services.common import (
+    Sessionmaker,
+    check_version,
+    naechste_nummer,
+    record_event,
+    write,
+)
 from app.services.errors import ConflictError, InvalidReferenceError, NotFoundError
 
 _NUMMERN_SPERRE = "mes.abweichung.nummer"
@@ -106,18 +112,6 @@ async def offene_nummern(session: AsyncSession, lot: MaterialLot) -> list[str]:
     return [nummer(jahr, lfd) for jahr, lfd in rows]
 
 
-async def _naechste_nummer(session: AsyncSession) -> tuple[int, int]:
-    """Laufende Nummer im Jahr; die Transaktionssperre verhindert doppelte Vergabe."""
-    await session.execute(
-        text("SELECT pg_advisory_xact_lock(hashtext(:name))"), {"name": _NUMMERN_SPERRE}
-    )
-    jahr = int(await session.scalar(select(func.extract("year", func.now()))) or 0)
-    lfd = await session.scalar(
-        select(func.coalesce(func.max(Abweichung.lfd), 0)).where(Abweichung.jahr == jahr)
-    )
-    return jahr, int(lfd or 0) + 1
-
-
 async def anlegen(
     session: AsyncSession,
     principal: Principal,
@@ -134,7 +128,7 @@ async def anlegen(
 ) -> Abweichung:
     """Abweichung in der laufenden Transaktion anlegen (auch für automatische Meldungen)."""
     ensure_meldung(titel, beschreibung)
-    jahr, lfd = await _naechste_nummer(session)
+    jahr, lfd = await naechste_nummer(session, Abweichung, _NUMMERN_SPERRE)
     if equipment_id is None and auftrag is not None:
         equipment_id = auftrag.equipment_id
     abweichung = Abweichung(

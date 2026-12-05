@@ -35,6 +35,7 @@ from app.domain.qm import (
 )
 from app.domain.rezeptur import InvalidRecipeError, ReleaseNotPossibleError
 from app.domain.rules import DomainError, InvalidHierarchy, InvalidQuantity
+from app.domain.stoerung import StoerungStatusError, UngueltigeStoermeldungError
 from app.domain.wartung import UngueltigerWartungsplanError
 from app.services.errors import (
     ConflictError,
@@ -182,6 +183,8 @@ def _to_problem(exc: Exception) -> ProblemError:
             )
         case OffeneAbweichungError():
             return ProblemError(status.HTTP_409_CONFLICT, "Freigabe nicht möglich", str(exc))
+        case StoerungStatusError():
+            return ProblemError(status.HTTP_409_CONFLICT, "Status passt nicht", str(exc))
         case AbweichungAbgeschlossenError():
             return ProblemError(status.HTTP_409_CONFLICT, "Abweichung abgeschlossen", str(exc))
         case FreigabeNachPruefungError():
@@ -203,6 +206,7 @@ def _to_problem(exc: Exception) -> ProblemError:
             | UngueltigeAbweichungError()
             | ReihenfolgeError()
             | UngueltigerWartungsplanError()
+            | UngueltigeStoermeldungError()
         ):
             return ProblemError(
                 status.HTTP_422_UNPROCESSABLE_CONTENT, "Ungültige Eingabe", str(exc)
