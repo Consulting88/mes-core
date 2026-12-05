@@ -66,7 +66,7 @@ def _gefiltert(query: Select[Any], f: LogFilter) -> Select[Any]:
 
 async def aenderungslog_lesen(
     sessionmaker: async_sessionmaker[AsyncSession],
-    filter: LogFilter = LogFilter(),  # noqa: B008 – unveränderlich
+    filter: LogFilter = LogFilter(),
     *,
     limit: int = 50,
     offset: int = 0,
