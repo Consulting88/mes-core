@@ -64,7 +64,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 ### Geändert
 
 - Abhängigkeiten aktualisiert: TimescaleDB 2.32.1 (vorher 2.17.2), Keycloak 26.8.2, Mosquitto
-  2.0.23, nginx 1.31, Node 26 (Build und CI), Python- und Frontend-Pakete innerhalb ihrer
+  2.0.23, nginx 1.31, Python- und Frontend-Pakete innerhalb ihrer
   Major-Versionen, GitHub Actions. Der neue Compose-Dienst `db-update` zieht die
   TimescaleDB-Erweiterung vor den Migrationen in jeder Datenbank auf die Version des Images nach –
   bestehende Installationen brauchen dafür keinen Handgriff.

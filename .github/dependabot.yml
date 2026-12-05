@@ -27,6 +27,10 @@ updates:
       # Python-Version ist in pyproject.toml festgelegt (requires-python) – Wechsel bewusst.
       - dependency-name: python
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      # Node 25+ bringt ein eigenes localStorage mit, das jsdom in Vitest 3 verdeckt – Wechsel
+      # zusammen mit der Frontend-Major-Migration (Vitest/jsdom).
+      - dependency-name: node
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: docker-compose
     directory: /deploy

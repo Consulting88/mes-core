@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Tedex
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-FROM node:26-alpine AS build
+FROM node:22-alpine AS build
 RUN npm install -g pnpm@9.15.0
 WORKDIR /app
 COPY package.json pnpm-lock.yaml ./

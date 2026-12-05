@@ -93,7 +93,7 @@ jobs:
           package_json_file: frontend/package.json
       - uses: actions/setup-node@v7
         with:
-          node-version: 26
+          node-version: 22
           cache: pnpm
           cache-dependency-path: frontend/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
@@ -186,7 +186,7 @@ jobs:
           package_json_file: frontend/package.json
       - uses: actions/setup-node@v7
         with:
-          node-version: 26
+          node-version: 22
           cache: pnpm
           cache-dependency-path: frontend/pnpm-lock.yaml
       - name: E2E gegen den Stack (Login, Rollen, Stammdaten, Terminal, ERP-Rückmeldung)
