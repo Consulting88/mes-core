@@ -28,8 +28,10 @@ Außerdem: Rezeptur „Gewürzmischung Paprika edelsüß“ in Version 1 (freige
 drei freigegebene Rohstoff-Chargen, eine gesperrte Paprika-Charge `CH-2026-11-0233` mit
 n. i. O.-Wareneingangsprüfung und der automatisch angelegten Abweichung, zwei Prüfpläne
 (Wareneingang Paprika, Inprozesskontrolle der Baugruppe alle 50 Stk), eine offene Abweichung vom
-Terminal der Montagelinie und eine abgeschlossene aus der Mischlinie, ERP-Rückmeldungen in der Outbox (je Linie eine aufgegebene
-Endrückmeldung).
+Terminal der Montagelinie und eine abgeschlossene aus der Mischlinie, ERP-Rückmeldungen in der
+Outbox (je Linie eine aufgegebene Endrückmeldung), fünf Wartungspläne (fällig, bald fällig, nach
+Betriebsstunden, nach Stückzahl, heute erledigt) und zwei Störmeldungen (offen zum Stillstand der
+Mischlinie 2, behoben an der Montagelinie A).
 
 ## Ablauf (ca. 15 Minuten)
 
@@ -54,7 +56,11 @@ Endrückmeldung).
    Warteschlangen umsortieren; Plan-Zeiten und Ampel rechnen sofort neu.
 8. **ERP-Rückmeldungen** (`demo-planer`): Filter „Aufgegeben“, Endrückmeldung erneut senden
    (zugestellt wird sie mit `MES_ERP_ADAPTER=mock`).
-9. **Plugins** (`demo-admin`): das aktive Beispiel-Plugin und seine Hooks.
+9. **Instandhaltung** (`demo-instandhaltung`): „Mischwerkzeug prüfen und reinigen“ ist fällig –
+   durchführen und quittieren, das Intervall beginnt neu. Reiter „Störmeldungen“: „Öldosierung
+   undicht“ annehmen und mit Maßnahme als behoben melden. Am Terminal (`demo-werker`) zeigt die
+   Leiste fällige Wartungen der Linie, „Störung melden“ meldet eine neue.
+10. **Plugins** (`demo-admin`): das aktive Beispiel-Plugin und seine Hooks.
 
 ## Nicht Teil der Demodaten
 

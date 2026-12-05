@@ -12,6 +12,17 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ### Neu
 
+- Instandhaltung: neue Rolle `instandhaltung` (Demo-Benutzer `demo-instandhaltung`) und Bereich
+  „Instandhaltung“. Wartungspläne je Linie/Maschine nach Tagen, Betriebsstunden (Laufzeit wie in
+  der OEE) oder gebuchter Menge mit Vorwarnung; Fälligkeit ok / bald fällig / fällig / überfällig,
+  Dringendes zuerst; Wartung quittieren mit Kommentar, Historie (Migration 0016). Störmeldungen
+  `STM-<Jahr>-<n>`: gemeldet am Terminal oder in der Instandhaltung (mit offenem Stillstand und
+  aktivem Auftrag der Linie verknüpft), angenommen und mit Maßnahme behoben (Migration 0017). Am
+  Werkerterminal zeigt eine Leiste fällige Wartungen und offene Störungen der Linie. API
+  `/api/v1/wartungsplaene`, `/api/v1/stoermeldungen`, Rechte `wartung.planen`,
+  `wartung.durchfuehren`, `stoerung.melden` (Werker, Planer, Instandhaltung),
+  `stoerung.bearbeiten`; Events `wartung.durchgefuehrt`, `stoerung.gemeldet`, `.angenommen`,
+  `.behoben`. Bestehende Keycloak-Realms bekommen die Rolle über `demo-users.sh` bzw. von Hand.
 - Leitstand (Feinplanung): Seite „Leitstand“ für die Planung mit einer Spalte je Linie und den
   Aufträgen ohne Linie; Aufträge per Drag & Drop (Maus, Touch, Tastatur) oder Pfeiltasten
   einplanen, umsortieren, zwischen Linien verschieben und ausplanen. Vorwärtsterminierung in

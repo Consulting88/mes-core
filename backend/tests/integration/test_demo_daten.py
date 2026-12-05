@@ -7,8 +7,8 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.db.models import JobOrder, LotGenealogy, Material, MaterialLot, MengenBuchung, Stillstand
-from app.domain.enums import PruefAnlass
-from app.services import abweichungen, leitstand, qm
+from app.domain.enums import Faelligkeit, PruefAnlass
+from app.services import abweichungen, leitstand, qm, stoerungen, wartung
 from scripts import demo_daten
 
 
@@ -126,3 +126,16 @@ async def test_demo_has_a_planned_control_board(
     montage = next(lp for lp in stand.linien if lp.linie.uns_pfad == "werk1/montage/linie-a")
     assert montage.aktiv is not None and montage.aktiv.plan is not None
     assert all(k.plan and k.plan.ende for k in montage.warteschlange), "Ideal-Leistung gepflegt"
+
+
+async def test_demo_has_maintenance_in_every_state(
+    sessionmaker: async_sessionmaker[AsyncSession],
+) -> None:
+    await demo_daten.anlegen(sessionmaker)  # idempotent – im selben Lauf evtl. schon angelegt
+    plaene = {a.plan.bezeichnung: a for a in await wartung.list_plaene(sessionmaker)}
+    assert plaene["Mischwerkzeug prüfen und reinigen"].stand.faelligkeit == Faelligkeit.FAELLIG
+    assert plaene["Waage mit Prüfgewicht kontrollieren"].stand.faelligkeit == Faelligkeit.BALD
+    assert plaene["Sichtprüfung Schutzgitter"].stand.faelligkeit == Faelligkeit.OK
+    meldungen, _ = await stoerungen.list_meldungen(sessionmaker, offen=True, limit=50, offset=0)
+    oel = next(m for m in meldungen if m.meldung.titel == "Öldosierung undicht")
+    assert oel.stillstand is not None and oel.erp_nr == "4500123988"

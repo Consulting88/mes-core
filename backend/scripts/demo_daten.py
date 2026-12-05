@@ -28,6 +28,7 @@ from app.domain.enums import (
     AbweichungsKlasse,
     EquipmentType,
     ImportQuelle,
+    IntervallArt,
     JobOrderStatus,
     MaterialRole,
     MerkmalArt,
@@ -48,6 +49,8 @@ from app.services import (
     qm,
     rezepturen,
     stillstandsgruende,
+    stoerungen,
+    wartung,
 )
 from app.services.common import Sessionmaker
 from scripts import demo_verlauf
@@ -69,6 +72,12 @@ QUALITAET = Principal(
     username="demo-qualitaet",
     name="Demo Qualität",
     roles=frozenset({Role.QUALITAET}),
+)
+INSTANDHALTUNG = Principal(
+    subject="system:demo-instandhaltung",
+    username="demo-instandhaltung",
+    name="Demo Instandhaltung",
+    roles=frozenset({Role.INSTANDHALTUNG}),
 )
 
 
@@ -242,6 +251,109 @@ async def _wareneingangspruefung(
             "Fremdkörper": Eingabe(fehlerhaft=fehlerhaft),
         },
         kommentar=kommentar,
+    )
+
+
+async def _instandhaltung(sm: Sessionmaker, anlagen: dict[str, Equipment]) -> None:
+    """Wartungspläne in jedem Zustand und Störmeldungen (eine offen, eine behoben)."""
+    jetzt = datetime.now(UTC)
+    tage, stunden, menge = IntervallArt.TAGE, IntervallArt.BETRIEBSSTUNDEN, IntervallArt.STUECKZAHL
+    plaene = [
+        # Pfad, Bezeichnung, Anweisung, Art, Intervall, Vorwarnung, letzte Wartung vor … Tagen
+        (
+            "werk1/mischerei/linie1/mischer1",
+            "Mischwerkzeug prüfen und reinigen",
+            "Mischer sperren, Werkzeug auf Verschleiß und Anhaftungen prüfen, reinigen.",
+            tage,
+            "7",
+            "1",
+            7.5,
+        ),
+        (
+            "werk1/mischerei/linie1/waage1",
+            "Waage mit Prüfgewicht kontrollieren",
+            "Prüfgewicht 50 kg auflegen; Abweichung > 0,05 kg: Waage sperren, Service rufen.",
+            tage,
+            "30",
+            "5",
+            27,
+        ),
+        (
+            "werk1/mischerei/linie2",
+            "Getriebeöl Mischer wechseln",
+            "Öl ablassen, Filter tauschen, 2 l Getriebeöl CLP 220 einfüllen.",
+            stunden,
+            "500",
+            "50",
+            60,
+        ),
+        (
+            "werk1/montage/linie-a",
+            "Schrauber-Drehmoment prüfen",
+            "Mit Messschlüssel an 5 Verschraubungen prüfen, Soll 2,5 Nm ± 0,1.",
+            menge,
+            "500",
+            "50",
+            10,
+        ),
+        (
+            "werk1/montage/linie-a",
+            "Sichtprüfung Schutzgitter",
+            "Gitter, Türschalter und Not-Aus auf Funktion prüfen.",
+            tage,
+            "1",
+            "0.25",
+            1,
+        ),
+    ]
+    sichtpruefung = None
+    for pfad, bezeichnung, anweisung, art, intervall, vorwarnung, vor_tagen in plaene:
+        ansicht = await wartung.anlegen(
+            sm,
+            INSTANDHALTUNG,
+            equipment_id=anlagen[pfad].id,
+            daten=wartung.PlanDaten(
+                bezeichnung, anweisung, art, Decimal(intervall), Decimal(vorwarnung)
+            ),
+            letzte_wartung=jetzt - timedelta(days=vor_tagen),
+        )
+        sichtpruefung = ansicht.plan.id
+    if sichtpruefung:  # die tägliche Sichtprüfung ist heute erledigt
+        await wartung.durchfuehren(
+            sm,
+            INSTANDHALTUNG,
+            sichtpruefung,
+            wartung_id=uuid.uuid4(),
+            kommentar="Alles in Ordnung",
+        )
+
+    # Offen: zur unterbrochenen Mischlinie 2 (gehört zu ihrem offenen Stillstand).
+    await stoerungen.melden(
+        sm,
+        WERKER,
+        meldung_id=uuid.uuid4(),
+        equipment_id=anlagen["werk1/mischerei/linie2"].id,
+        titel="Öldosierung undicht",
+        beschreibung="Unter der Dosierpumpe steht Öl, Verschraubung am Saugschlauch tropft.",
+    )
+    # Behoben: Lichtschranke der Montagelinie
+    licht = await stoerungen.melden(
+        sm,
+        WERKER,
+        meldung_id=uuid.uuid4(),
+        equipment_id=anlagen["werk1/montage/linie-a"].id,
+        titel="Lichtschranke löst ohne Grund aus",
+        beschreibung="",
+    )
+    angenommen = await stoerungen.annehmen(
+        sm, INSTANDHALTUNG, licht.meldung.id, licht.meldung.version
+    )
+    await stoerungen.beheben(
+        sm,
+        INSTANDHALTUNG,
+        licht.meldung.id,
+        angenommen.meldung.version,
+        massnahme="Sender verschmutzt – gereinigt und neu ausgerichtet",
     )
 
 
@@ -530,10 +642,11 @@ async def anlegen(sm: Sessionmaker) -> str:
     await _betrieb_heute(sm, lots)
     await _leitstand(sm, anlagen)
     verlauf = await demo_verlauf.anlegen(sm, DEMO)
+    await _instandhaltung(sm, anlagen)
     return (
         f"Demodaten angelegt: {len(anlagen)} Anlagen, 7 Materialien, 4 Chargen, "
-        f"3 Rezepturversionen, 2 Prüfpläne, 3 Abweichungen, Aufträge {bericht.zaehler}, "
-        f"Verlauf {verlauf} Aufträge"
+        f"3 Rezepturversionen, 2 Prüfpläne, 3 Abweichungen, 5 Wartungspläne, "
+        f"2 Störmeldungen, Aufträge {bericht.zaehler}, Verlauf {verlauf} Aufträge"
     )
 
 

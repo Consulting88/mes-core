@@ -19,7 +19,7 @@ docker compose up -d --build --wait
 ### Demo
 
 Ein Befehl startet den Stack und legt Demo-Benutzer je Rolle (`demo-admin`, `demo-planer`,
-`demo-werker`, `demo-qualitaet`, Passwort = `DEMO_PASSWORD` aus `.env`) sowie Demodaten an:
+`demo-werker`, `demo-qualitaet`, `demo-instandhaltung`, Passwort = `DEMO_PASSWORD` aus `.env`) sowie Demodaten an:
 ein Werk mit Mischlinie (Simulator-Waage) und Montagelinie, Rezepturen, Chargen, Aufträge in
 allen Status und ein Produktionsverlauf der letzten 7 Tage. Mehrfach aufrufbar.
 
@@ -31,7 +31,7 @@ sh demo.sh --neu    # Demo zurücksetzen: löscht ALLE Daten des Stacks
 Was sich wo vorführen lässt: [docs/demo.md](docs/demo.md).
 
 Produktiv werden Benutzer in Keycloak (Realm `mes`) angelegt und einer der Rollen
-`admin`, `planer`, `werker`, `qualitaet` zugeordnet.
+`admin`, `planer`, `werker`, `qualitaet`, `instandhaltung` zugeordnet.
 
 | Dienst    | URL                              |
 |-----------|----------------------------------|
