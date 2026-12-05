@@ -22,9 +22,13 @@ export type Permission =
   | "pruefplan.pflegen"
   | "pruefung.erfassen"
   | "abweichung.melden"
-  | "abweichung.bearbeiten";
+  | "abweichung.bearbeiten"
+  | "wartung.planen"
+  | "wartung.durchfuehren"
+  | "stoerung.melden"
+  | "stoerung.bearbeiten";
 
-export type Role = "admin" | "planer" | "werker" | "qualitaet";
+export type Role = "admin" | "planer" | "werker" | "qualitaet" | "instandhaltung";
 
 export interface Me {
   username: string;

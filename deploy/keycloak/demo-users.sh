@@ -15,8 +15,11 @@ REALM=mes
   --server "${KEYCLOAK_URL}" --realm master \
   --user "${KEYCLOAK_ADMIN}" --password "${KEYCLOAK_ADMIN_PASSWORD}"
 
-for role in admin planer werker qualitaet; do
+for role in admin planer werker qualitaet instandhaltung; do
   username="demo-${role}"
+  # Realms aus älteren Versionen kennen neuere Rollen noch nicht (Import nur beim ersten Start).
+  "$KCADM" get "roles/${role}" -r "$REALM" >/dev/null 2>&1 ||
+    "$KCADM" create roles -r "$REALM" -s name="$role"
   if [ -z "$("$KCADM" get users -r "$REALM" -q exact=true -q username="$username" --fields id --format csv --noquotes)" ]; then
     "$KCADM" create users -r "$REALM" \
       -s username="$username" -s enabled=true \

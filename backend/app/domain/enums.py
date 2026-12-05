@@ -45,6 +45,7 @@ class Role(StrEnum):
     PLANER = "planer"
     WERKER = "werker"
     QUALITAET = "qualitaet"
+    INSTANDHALTUNG = "instandhaltung"
     ERP_IMPORT = "erp_import"
     """Technische Rolle für ERP-Middleware (Client-Credentials), darf nur Aufträge importieren."""
 

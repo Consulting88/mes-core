@@ -43,6 +43,10 @@
         "description": "Freigaben von Rezepturen und Chargen"
       },
       {
+        "name": "instandhaltung",
+        "description": "Wartungspläne und Störmeldungen"
+      },
+      {
         "name": "erp_import",
         "description": "Technisch: ERP-Middleware darf nur Aufträge importieren"
       }

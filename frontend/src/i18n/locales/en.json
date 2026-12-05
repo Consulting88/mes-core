@@ -151,7 +151,8 @@
     "admin": "Administration",
     "planer": "Planning",
     "werker": "Operator",
-    "qualitaet": "Quality"
+    "qualitaet": "Quality",
+    "instandhaltung": "Maintenance"
   },
   "stammdaten": {
     "tabs": {

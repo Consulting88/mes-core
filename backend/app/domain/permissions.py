@@ -33,6 +33,14 @@ class Permission(StrEnum):
     """Abweichungen melden (Werkerterminal, Planung, Qualität)."""
     ABWEICHUNG_BEARBEITEN = "abweichung.bearbeiten"
     """Abweichungen klassifizieren, untersuchen und abschließen (Qualität)."""
+    WARTUNG_PLANEN = "wartung.planen"
+    """Wartungspläne je Linie/Maschine anlegen und ändern (Instandhaltung)."""
+    WARTUNG_DURCHFUEHREN = "wartung.durchfuehren"
+    """Durchgeführte Wartungen quittieren (Instandhaltung)."""
+    STOERUNG_MELDEN = "stoerung.melden"
+    """Störungen melden (Werkerterminal, Planung, Instandhaltung)."""
+    STOERUNG_BEARBEITEN = "stoerung.bearbeiten"
+    """Störmeldungen annehmen und als behoben melden (Instandhaltung)."""
 
 
 ROLE_PERMISSIONS: Mapping[Role, frozenset[Permission]] = {
@@ -45,6 +53,7 @@ ROLE_PERMISSIONS: Mapping[Role, frozenset[Permission]] = {
             Permission.AUFTRAG_IMPORTIEREN,
             Permission.ERP_RUECKMELDUNG_SENDEN,
             Permission.ABWEICHUNG_MELDEN,
+            Permission.STOERUNG_MELDEN,
         }
     ),
     Role.WERKER: frozenset(
@@ -53,6 +62,7 @@ ROLE_PERMISSIONS: Mapping[Role, frozenset[Permission]] = {
             Permission.AUFTRAG_AUSFUEHREN,
             Permission.PRUEFUNG_ERFASSEN,
             Permission.ABWEICHUNG_MELDEN,
+            Permission.STOERUNG_MELDEN,
         }
     ),
     # Vier-Augen-Prinzip: Freigaben liegen bei der Qualität, nicht bei der Planung.
@@ -66,6 +76,15 @@ ROLE_PERMISSIONS: Mapping[Role, frozenset[Permission]] = {
             Permission.PRUEFUNG_ERFASSEN,
             Permission.ABWEICHUNG_MELDEN,
             Permission.ABWEICHUNG_BEARBEITEN,
+        }
+    ),
+    Role.INSTANDHALTUNG: frozenset(
+        {
+            Permission.LESEN,
+            Permission.WARTUNG_PLANEN,
+            Permission.WARTUNG_DURCHFUEHREN,
+            Permission.STOERUNG_MELDEN,
+            Permission.STOERUNG_BEARBEITEN,
         }
     ),
     # Absichtlich ohne LESEN: ein entwendetes Middleware-Secret öffnet nur den Import.
