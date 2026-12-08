@@ -76,7 +76,7 @@ services:
       retries: 10
 
   keycloak:
-    image: quay.io/keycloak/keycloak:26.8.2-3
+    image: quay.io/keycloak/keycloak:26.8.2-4
     restart: unless-stopped
     # Realm "mes" wird beim ersten Start importiert (vorhandener Realm bleibt unverändert).
     command: ["start-dev", "--import-realm"]
@@ -120,7 +120,7 @@ services:
   # Nur mit "--profile demo": je Rolle ein Benutzer demo-<rolle>, Passwort DEMO_PASSWORD.
   # Start: docker compose --profile demo run --rm keycloak-demo-users
   keycloak-demo-users:
-    image: quay.io/keycloak/keycloak:26.8.2-3
+    image: quay.io/keycloak/keycloak:26.8.2-4
     profiles: ["demo"]
     restart: "no"
     entrypoint: ["bash", "/demo-users.sh"]
