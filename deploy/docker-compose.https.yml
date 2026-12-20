@@ -1,0 +1,74 @@
+# SPDX-FileCopyrightText: 2026 Tedex
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# Ergänzung für den Betrieb im Netz: HTTPS davor, Keycloak im Produktivmodus, HTTP-Ports zu.
+# Braucht Compose ab 2.24.4. Einrichtung: docs/betrieb.md. In der .env:
+#   COMPOSE_FILE=docker-compose.yml:docker-compose.https.yml
+#   MES_HOST=mes.example.com
+#
+#   https://MES_HOST        Oberfläche und API (/api)
+#   https://MES_HOST:8443   Anmeldung (Keycloak). Eigener Port, also eigene Herkunft: Skripte und
+#                           Service Worker der Oberfläche kommen nicht an die Anmeldeseite.
+
+services:
+  proxy:
+    image: caddy:2.11.9-alpine
+    restart: unless-stopped
+    environment:
+      MES_HOST: ${MES_HOST:?MES_HOST fehlt in .env}
+      MES_TLS: ${MES_TLS:-/zertifikate/mes.crt /zertifikate/mes.key}
+      MES_KEYCLOAK_ADMIN_NETZE: ${MES_KEYCLOAK_ADMIN_NETZE:-private_ranges}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "8443:8443"
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ${MES_TLS_ORDNER:-./caddy/zertifikate}:/zertifikate:ro
+      # Eigene CA (MES_TLS=internal) und Zertifikate von Let's Encrypt.
+      - caddy-data:/data
+    healthcheck:
+      # Nur Port 80: Der Name im Zertifikat passt nicht zu localhost.
+      test: ["CMD-SHELL", "nc -z 127.0.0.1 80 && nc -z 127.0.0.1 443 && nc -z 127.0.0.1 8443"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    depends_on:
+      frontend:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+
+  keycloak:
+    command: ["start", "--import-realm"]
+    environment:
+      KC_HOSTNAME: https://${MES_HOST}:8443
+      # Verschlüsselt wird im Proxy; dahinter spricht Keycloak nur im Compose-Netz HTTP.
+      KC_HTTP_ENABLED: "true"
+      KC_PROXY_HEADERS: xforwarded
+      KC_CACHE: local
+      MES_PUBLIC_URL: https://${MES_HOST}
+      MES_API_URL: https://${MES_HOST}
+      MES_DEV_URL: https://${MES_HOST}
+    ports: !reset []
+    volumes:
+      - ./keycloak/adressen-setzen.sh:/adressen-setzen.sh:ro
+
+  backend:
+    environment:
+      MES_OIDC_ISSUER: https://${MES_HOST}:8443/realms/mes
+    # Nur für die Überwachung auf dem Server selbst (/health/ready).
+    ports: !override
+      - "127.0.0.1:${BACKEND_PORT:-8000}:8000"
+
+  frontend:
+    environment:
+      MES_OIDC_AUTHORITY: https://${MES_HOST}:8443/realms/mes
+    ports: !reset []
+
+  mqtt:
+    ports: !override
+      - "127.0.0.1:${MQTT_PORT:-1883}:1883"
+
+volumes:
+  caddy-data:

@@ -12,6 +12,8 @@ export default defineConfig({
   reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : "list",
   use: {
     baseURL: process.env.E2E_BASE_URL ?? "http://localhost:8080",
+    // CI prüft HTTPS mit eigener Test-CA; das Zertifikat selbst prüft dort curl.
+    ignoreHTTPSErrors: !!process.env.E2E_EIGENE_CA,
     locale: "de-DE",
     trace: "retain-on-failure",
   },

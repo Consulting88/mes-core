@@ -24,12 +24,12 @@ Alle Edge-Konnektoren teilen sich den Benutzer `edge`.
 
 ## Verschlüsselung
 
-Der mitgelieferte Broker hört nur unverschlüsselt auf Port 1883: Benutzer und Passwort gehen im
+Ohne Ergänzung hört der mitgelieferte Broker nur unverschlüsselt auf Port 1883: Benutzer und Passwort gehen im
 Klartext über das Netz. Auf dem Server selbst ist das unkritisch, weil Edge und Backend im
 internen Compose-Netz bleiben. Steht ein Edge-Konnektor auf einem anderen Rechner, gibt es zwei Wege:
 
 - Port 1883 per Firewall nur für die Adresse dieses Rechners öffnen, in einem getrennten Netz.
-- Einen Broker mit TLS verwenden. Backend und Edge-Konnektor können das als Client.
+- TLS auf Port 8883 einschalten (empfohlen, nächster Absatz).
 
 | Backend | Edge-Konnektor | Bedeutung |
 |---|---|---|
@@ -40,9 +40,14 @@ internen Compose-Netz bleiben. Steht ein Edge-Konnektor auf einem anderen Rechne
 Zertifikat und Hostname werden immer geprüft, abschalten lässt sich das nicht. Der Name in
 `…_MQTT_HOST` muss deshalb im Zertifikat des Brokers stehen (Subject Alternative Name).
 
-Ein TLS-Listener für den mitgelieferten Broker ist noch nicht eingebaut. `docker-compose.yml`
-setzt die Verbindungsdaten des Backends fest; ein anderer Broker braucht eine eigene
-Compose-Ergänzung für `backend` und `edge`.
+**TLS am mitgelieferten Broker:** `docker-compose.mqtt-tls.yml` als letzte Datei in `COMPOSE_FILE`
+ergänzen. Der Broker nutzt `mes.crt` und `mes.key` wie der HTTPS-Proxy (docs/betrieb.md) und hört
+zusätzlich auf Port 8883; 1883 ist dann nur noch auf dem Server selbst erreichbar. Let's Encrypt und
+`MES_TLS=internal` liefern dem Broker kein Zertifikat, er braucht die Dateien. Auf dem anderen Rechner
+bekommt der Edge-Konnektor `MES_EDGE_MQTT_HOST=<MES_HOST>`, Port 8883, TLS und die CA-Datei.
+
+`docker-compose.yml` setzt die Verbindungsdaten des Backends fest; ein fremder Broker braucht eine
+eigene Compose-Ergänzung für `backend` und `edge`.
 
 ## Fehlersuche
 

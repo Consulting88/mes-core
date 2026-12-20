@@ -60,6 +60,9 @@ test("Planer legt Material und Rezeptur an, Qualität gibt sie frei", async ({ b
   await expect(signatur.or(schreibgeschuetzt)).toBeVisible();
   if (await signatur.isVisible()) {
     await signatur.getByRole("textbox").fill("E2E: Rezeptur geprüft");
+    // auth_time zählt ganze Sekunden: Eine Anmeldung in derselben Sekunde wie die der Sitzung
+    // lehnt der Server ab. So schnell ist nur ein Test.
+    await qs.waitForTimeout(1500);
     const popupKommt = qs.waitForEvent("popup");
     await signatur.getByRole("button", { name: "Mit Anmeldung unterschreiben" }).click();
     const popup = await popupKommt;
