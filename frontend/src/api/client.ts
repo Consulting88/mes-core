@@ -3,6 +3,8 @@
 
 import { createContext, useContext, useMemo } from "react";
 
+import i18n from "../i18n";
+
 export interface FieldError {
   feld: string;
   meldung: string;
@@ -40,6 +42,9 @@ export class ApiError extends Error {
     super(message);
   }
 }
+
+/** Server nicht erreichbar oder keine Antwort: ob die Anfrage ankam, ist offen. */
+export class NetzwerkError extends Error {}
 
 export class SignaturErforderlichError extends ApiError {
   constructor(
@@ -98,6 +103,10 @@ export async function request<T>(
     method,
     headers,
     body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
+  }).catch(() => {
+    throw new NetzwerkError(
+      i18n.t(method === "GET" ? "errors.netzwerkLesen" : "errors.netzwerkSchreiben"),
+    );
   });
   if (!response.ok) {
     const problem = (await response.json().catch(() => ({}))) as ProblemDetails;

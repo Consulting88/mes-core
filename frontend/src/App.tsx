@@ -8,6 +8,7 @@ import { NavLink, Navigate, Route, Routes } from "react-router-dom";
 import { AuftraegePage } from "./auftraege/AuftraegePage";
 import { ChargenPage } from "./chargen/ChargenPage";
 import { MeContext, type Me, type Permission } from "./auth/me";
+import { OfflineHinweis } from "./components/OfflineHinweis";
 import { DashboardPage } from "./dashboard/DashboardPage";
 import { ErpFehlerBadge, ErpRueckmeldungenPage } from "./erp/ErpRueckmeldungenPage";
 import { PluginSeite } from "./plugins/PluginSeite";
@@ -169,6 +170,7 @@ export function App({ me, onLogout }: AppProps) {
             </button>
           </div>
         </header>
+        <OfflineHinweis />
         <main className="flex-1 p-6">
           <Routes>
             <Route path="/" element={home ? <Navigate to={home} replace /> : <Forbidden />} />

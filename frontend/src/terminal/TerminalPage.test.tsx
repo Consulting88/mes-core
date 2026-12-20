@@ -3,6 +3,7 @@
 
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
+import { onlineManager } from "@tanstack/react-query";
 import { afterEach, describe, expect, it } from "vitest";
 
 import type {
@@ -189,6 +190,80 @@ describe("TerminalPage", () => {
     expect(ids[0]).toBe(ids[1]);
     expect(bodies[1]).toMatchObject({ menge: "25.5", ausschuss: "0", kommentar: "" });
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  });
+
+  it("bucht nach einem Netzausfall nur einmal, auch wenn neu eingegeben wird", async () => {
+    let netz = false;
+    const gebucht: unknown[] = [];
+    linieMerken();
+    basis();
+    server.use(
+      http.post("*/api/v1/auftraege/:id/buchungen", async ({ request }) => {
+        if (!netz) return HttpResponse.error();
+        gebucht.push(await request.json());
+        return HttpResponse.json(ausfuehrung({ istmenge: "407" }));
+      }),
+    );
+    renderWith(<TerminalPage />, { role: "werker" });
+
+    const eingeben = async () => {
+      fireEvent.click(await screen.findByRole("button", { name: /Menge \/ Ausschuss buchen/ }));
+      const dialog = screen.getByRole("dialog");
+      fireEvent.click(within(dialog).getByRole("button", { name: "7" }));
+      fireEvent.click(within(dialog).getByRole("button", { name: "Buchen" }));
+      return dialog;
+    };
+    await screen.findByRole("button", { name: /Menge \/ Ausschuss buchen/ });
+    try {
+      onlineManager.setOnline(false);
+      const dialog = await eingeben();
+      // Die Buchung wartet nicht still im Hintergrund, der Werker sieht den Fehler.
+      expect(await within(dialog).findByText(/Keine Verbindung zum Server/)).toBeInTheDocument();
+      expect(within(dialog).getByText(/bucht nicht doppelt/)).toBeInTheDocument();
+      fireEvent.click(within(dialog).getByRole("button", { name: "Schließen" }));
+      netz = true;
+      onlineManager.setOnline(true);
+      await eingeben();
+      await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    } finally {
+      onlineManager.setOnline(true);
+    }
+    expect(gebucht).toHaveLength(1);
+  });
+
+  it("belegt Sollwerte ab 1000 so vor, dass sie unverändert quittiert werden", async () => {
+    let body: unknown = null;
+    const a = ausfuehrung();
+    const schritt = a.schritte[0];
+    if (!schritt) throw new Error("Testdaten ohne Schritt");
+    const schnell = {
+      ...a,
+      schritte: [
+        {
+          ...schritt,
+          sollparameter: [{ name: "Drehzahl", sollwert: "1500", einheit: "U/min" }],
+        },
+      ],
+    } as Ausfuehrung;
+    linieMerken();
+    basis([auftrag], schnell);
+    server.use(
+      http.post("*/api/v1/auftraege/:id/schritte/1/quittieren", async ({ request }) => {
+        body = await request.json();
+        return HttpResponse.json(schnell);
+      }),
+    );
+    renderWith(<TerminalPage />, { role: "werker" });
+
+    const eingabe = await screen.findByLabelText("Drehzahl");
+    expect(eingabe).toHaveValue("1500");
+    const quittieren = screen.getByRole("button", { name: /Quittieren/ });
+    fireEvent.change(eingabe, { target: { value: "1.500" } });
+    expect(quittieren).toBeDisabled(); // mehrdeutig: nicht als 1,5 übernehmen
+    fireEvent.change(eingabe, { target: { value: "1500" } });
+    fireEvent.click(quittieren);
+
+    await waitFor(() => expect(body).toMatchObject({ istwerte: { Drehzahl: "1500" } }));
   });
 
   it("unterbricht mit Grund und If-Match", async () => {
@@ -479,7 +554,7 @@ describe("Chargen am Terminal", () => {
     offene_chargenpositionen: ["200-1001"],
   });
 
-  function charge(status: string) {
+  function charge(status: string, menge = "250") {
     server.use(
       http.get("*/api/v1/chargen", () =>
         HttpResponse.json({
@@ -491,7 +566,7 @@ describe("Chargen am Terminal", () => {
               material_nummer: paprika.nummer,
               material_bezeichnung: paprika.bezeichnung,
               einheit: "kg",
-              menge: "250",
+              menge,
               status,
               verfall: "2099-01-01",
               erp_nr: null,
@@ -552,6 +627,32 @@ describe("Chargen am Terminal", () => {
       }),
     );
     expect(body).toHaveProperty("id");
+  });
+
+  it.each([
+    ["2000", "2000"],
+    ["2027.027", "2027.027"],
+  ])("bucht den Vorschlag %s in voller Höhe", async (soll, gebucht) => {
+    let body: unknown = null;
+    const gross = {
+      ...mitCharge,
+      chargen: { ...mitCharge.chargen, positionen: [{ ...paprika, soll }] },
+    };
+    linieMerken();
+    basis([auftrag], gross);
+    charge("frei", "5000");
+    server.use(
+      http.post("*/api/v1/auftraege/:id/verbrauch", async ({ request }) => {
+        body = await request.json();
+        return HttpResponse.json(gross);
+      }),
+    );
+    renderWith(<TerminalPage />, { role: "werker" });
+
+    const dialog = await scannen();
+    fireEvent.click(await within(dialog).findByRole("button", { name: "Verbrauch buchen" }));
+
+    await waitFor(() => expect(body).toMatchObject({ menge: gebucht }));
   });
 
   it("sperrt das Beenden, solange Chargen fehlen", async () => {

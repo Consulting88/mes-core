@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Tedex
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { fireEvent, screen, within } from "@testing-library/react";
+import { act, fireEvent, screen, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -46,6 +46,19 @@ describe("App", () => {
     renderAt("/", "werker");
 
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Werkerterminal");
+  });
+
+  it("zeigt an, wenn das Gerät kein Netz hat", () => {
+    renderAt("/", "werker");
+    expect(screen.queryByText(/Keine Netzwerkverbindung/)).not.toBeInTheDocument();
+
+    const onLine = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    act(() => void window.dispatchEvent(new Event("offline")));
+    expect(screen.getByText(/Keine Netzwerkverbindung/)).toBeInTheDocument();
+
+    onLine.mockRestore();
+    act(() => void window.dispatchEvent(new Event("online")));
+    expect(screen.queryByText(/Keine Netzwerkverbindung/)).not.toBeInTheDocument();
   });
 
   it("zeigt einem Werker keine Stammdaten", () => {

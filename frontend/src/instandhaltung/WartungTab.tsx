@@ -7,7 +7,7 @@ import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useApi } from "../api/client";
-import { normalizeDecimal } from "../api/forms";
+import { eingabeZahl, normalizeDecimal } from "../api/forms";
 import type { Durchfuehrung, IntervallArt, Page, Wartung, Wartungsplan } from "../api/types";
 import { useCan } from "../auth/me";
 import {
@@ -302,8 +302,8 @@ function PlanFormular({ plan, onClose }: { plan: Wartungsplan | null; onClose: (
   const [bezeichnung, setBezeichnung] = useState(plan?.bezeichnung ?? "");
   const [anweisung, setAnweisung] = useState(plan?.anweisung ?? "");
   const [art, setArt] = useState<IntervallArt>(plan?.intervall_art ?? "tage");
-  const [intervall, setIntervall] = useState(plan?.intervall ?? "");
-  const [vorwarnung, setVorwarnung] = useState(plan?.vorwarnung ?? "0");
+  const [intervall, setIntervall] = useState(eingabeZahl(plan?.intervall ?? ""));
+  const [vorwarnung, setVorwarnung] = useState(eingabeZahl(plan?.vorwarnung ?? "0"));
   const [letzte, setLetzte] = useState("");
   const [aktiv, setAktiv] = useState(plan?.aktiv ?? true);
   const speichern = useMutation({
