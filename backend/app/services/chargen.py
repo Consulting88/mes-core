@@ -138,6 +138,56 @@ async def wareneingang(
         return await _charge(session, lot.id)
 
 
+async def _offener_auftrag(session: AsyncSession, lot: MaterialLot) -> str | None:
+    """Nummer des erzeugenden Auftrags, solange er noch Menge oder Abweichungen bringen kann."""
+    if lot.auftrag_id is None:
+        return None
+    return await session.scalar(
+        select(JobOrder.erp_nr).where(
+            JobOrder.id == lot.auftrag_id,
+            JobOrder.status.not_in(
+                (JobOrderStatus.BEENDET.value, JobOrderStatus.ABGEBROCHEN.value)
+            ),
+        )
+    )
+
+
+async def _problematische_vorstufen(session: AsyncSession, lot_id: uuid.UUID) -> list[str]:
+    """Verarbeitete Chargen (alle Stufen), die gesperrt sind oder offene Abweichungen haben."""
+    # UNION statt UNION ALL: jede Charge einmal, endet auch bei Zyklen und ohne Tiefengrenze.
+    kanten = (
+        select(
+            LotGenealogy.child_lot_id.label("child_lot_id"),
+            LotGenealogy.parent_lot_id.label("parent_lot_id"),
+        )
+        .group_by(LotGenealogy.child_lot_id, LotGenealogy.parent_lot_id)
+        .having(func.sum(LotGenealogy.menge) != 0)
+        .cte("kanten")
+    )
+    vorstufen = (
+        select(kanten.c.parent_lot_id.label("lot_id"))
+        .where(kanten.c.child_lot_id == lot_id)
+        .cte("vorstufen", recursive=True)
+    )
+    vorstufen = vorstufen.union(
+        select(kanten.c.parent_lot_id).join(vorstufen, kanten.c.child_lot_id == vorstufen.c.lot_id)
+    )
+    return list(
+        await session.scalars(
+            select(MaterialLot.chargennr)
+            .where(
+                MaterialLot.id.in_(select(vorstufen.c.lot_id)),
+                MaterialLot.id != lot_id,
+                or_(
+                    MaterialLot.status == LotStatus.GESPERRT.value,
+                    abweichungen.offene_je_charge() > 0,
+                ),
+            )
+            .order_by(MaterialLot.chargennr)
+        )
+    )
+
+
 async def status_setzen(
     sm: Sessionmaker,
     principal: Principal,
@@ -148,18 +198,26 @@ async def status_setzen(
     *,
     sonderfreigabe: bool = False,
 ) -> Charge:
-    """Sperren oder Freigeben. Mit Prüfplan erst nach der Prüfung; n. i. O. nur als
-    Sonderfreigabe."""
+    """Sperren oder Freigeben. Eine Erzeugnis-Charge erst nach Auftragsende, mit Prüfplan erst
+    nach der Prüfung; n. i. O. oder mit gesperrter Vorstufe nur als Sonderfreigabe."""
     async with write(sm, principal) as session:
         lot = await session.get(MaterialLot, lot_id, with_for_update=True)
         if lot is None:
             raise NotFoundError("Charge", lot_id)
         check_version(lot, expected_version)
         ensure_statuswechsel(lot.status, status, kommentar)
+        vorstufen: list[str] = []
         if status == LotStatus.FREI:
             ensure_freigabe_ohne_offene(await abweichungen.offene_nummern(session, lot))
             stand = await qm.pruefstand_charge(session, lot)
-            ensure_freigabe(fehlend=stand.faellig, nio=stand.nio, sonderfreigabe=sonderfreigabe)
+            vorstufen = await _problematische_vorstufen(session, lot.id)
+            ensure_freigabe(
+                fehlend=stand.faellig,
+                nio=stand.nio,
+                sonderfreigabe=sonderfreigabe,
+                offener_auftrag=await _offener_auftrag(session, lot),
+                vorstufen=vorstufen,
+            )
         elif sonderfreigabe:
             raise StatuswechselError("Eine Sonderfreigabe gibt es nur beim Freigeben")
         alt, lot.status = lot.status, status
@@ -172,6 +230,8 @@ async def status_setzen(
         }
         if sonderfreigabe:
             payload["sonderfreigabe"] = True
+            if vorstufen:
+                payload["vorstufen"] = vorstufen
         await record_event(
             session,
             principal,
