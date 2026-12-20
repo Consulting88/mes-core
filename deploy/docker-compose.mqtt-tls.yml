@@ -1,0 +1,15 @@
+# SPDX-FileCopyrightText: 2026 Tedex
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# Ergänzung: MQTT über TLS auf Port 8883 für Edge-Konnektoren auf anderen Rechnern (docs/mqtt.md).
+# Nutzt mes.crt und mes.key aus MES_TLS_ORDNER. Im Compose-Netz bleibt Port 1883 unverschlüsselt.
+
+services:
+  mqtt:
+    environment:
+      MQTT_TLS: "true"
+    ports: !override
+      - "127.0.0.1:${MQTT_PORT:-1883}:1883"
+      - "8883:8883"
+    volumes:
+      - ${MES_TLS_ORDNER:-./caddy/zertifikate}:/zertifikate:ro

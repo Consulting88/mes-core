@@ -25,6 +25,10 @@ neu laden.
   (`--probe` ohne Eingriff in den Bestand).
 - MQTT über TLS für Backend (`MES_MQTT_TLS`, `MES_MQTT_CA_DATEI`) und Edge-Konnektor
   (`MES_EDGE_MQTT_TLS`, `MES_EDGE_MQTT_CA_FILE`).
+- HTTPS für den Betrieb im Netz: `docker-compose.https.yml` setzt Caddy vor Oberfläche, API und
+  Keycloak, startet Keycloak im Produktivmodus und schließt die HTTP-Ports.
+  `docker-compose.mqtt-tls.yml` ergänzt MQTT über TLS auf Port 8883. Bestehende Installationen
+  stellt `keycloak/adressen-setzen.sh` um.
 - Betriebsanleitung `docs/betrieb.md` und `docs/mqtt.md`.
 
 ### Geändert
