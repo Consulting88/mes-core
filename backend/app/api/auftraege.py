@@ -26,7 +26,8 @@ from app.config import Settings
 from app.domain.auftrag import AuftragsZeile, ZeilenErgebnis
 from app.domain.enums import ImportErgebnis, ImportQuelle, JobOrderStatus
 from app.domain.permissions import Permission, Principal
-from app.integrations.csv_auftraege import CsvDateiFehler, parse_csv
+from app.integrations.csv_auftraege import parse_csv
+from app.integrations.csv_datei import CsvDateiFehler
 from app.integrations.erp import AuftragsQuelle
 from app.services import auftraege as service
 
@@ -167,6 +168,17 @@ def _zu_gross(was: str) -> ProblemError:
     return ProblemError(status.HTTP_413_CONTENT_TOO_LARGE, "Zu groß", was)
 
 
+async def lies_upload(datei: UploadFile, settings: Settings) -> bytes:
+    data = await datei.read(settings.import_max_bytes + 1)
+    if len(data) > settings.import_max_bytes:
+        raise _zu_gross(f"Höchstens {settings.import_max_bytes // (1024 * 1024)} MB je Datei")
+    return data
+
+
+def nicht_lesbar(exc: CsvDateiFehler) -> ProblemError:
+    return ProblemError(status.HTTP_422_UNPROCESSABLE_CONTENT, "Datei nicht lesbar", str(exc))
+
+
 # ---------- Import ----------
 
 
@@ -219,9 +231,7 @@ async def import_csv(
     settings: SettingsDep,
     probelauf: Probelauf = False,
 ) -> ImportBerichtOut:
-    data = await datei.read(settings.import_max_bytes + 1)
-    if len(data) > settings.import_max_bytes:
-        raise _zu_gross(f"Höchstens {settings.import_max_bytes // (1024 * 1024)} MB je Datei")
+    data = await lies_upload(datei, settings)
     try:
         zeilen, fehler = parse_csv(
             data,
@@ -231,9 +241,7 @@ async def import_csv(
             max_zeilen=settings.import_max_zeilen,
         )
     except CsvDateiFehler as exc:
-        raise ProblemError(
-            status.HTTP_422_UNPROCESSABLE_CONTENT, "Datei nicht lesbar", str(exc)
-        ) from exc
+        raise nicht_lesbar(exc) from exc
     bericht = await service.import_zeilen(
         sessionmaker,
         principal,

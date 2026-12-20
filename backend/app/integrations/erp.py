@@ -34,10 +34,18 @@ class AuftragsQuelle(Protocol):
 class RueckmeldeZiel(Protocol):
     name: str
 
-    async def senden(self, zustellung: Zustellung) -> str:
-        """Bucht die Rückmeldung im ERP und liefert die Belegnummer.
+    async def suchen(self, zustellung: Zustellung) -> str | None:
+        """Belegnummer der Rückmeldung, falls sie im ERP schon gebucht (und nicht storniert) ist.
 
-        Muss idempotent über ``zustellung.schluessel`` sein; Ausnahmen führen zur Wiederholung.
+        Darf nichts verändern; jede Ausnahme gilt als „Suche gescheitert“.
+        """
+        ...
+
+    async def buchen(self, zustellung: Zustellung) -> str:
+        """Bucht die Rückmeldung ohne weitere Prüfung und liefert die Belegnummer.
+
+        ``ErpFehler`` nur, wenn die Buchung sicher nicht ausgeführt wurde (wird wiederholt).
+        Jede andere Ausnahme gilt als unklarer Ausgang und wird nie blind wiederholt.
         """
         ...
 
@@ -162,15 +170,23 @@ def map_sap_rueckmeldung(
     return "ProdnOrdConf2", satz
 
 
-class ErpNichtErreichbar(Exception):
-    """ERP vorübergehend nicht erreichbar; die Outbox versucht es später erneut."""
+class ErpFehler(Exception):
+    """Sicher nicht gebucht: Die Outbox darf es erneut versuchen."""
+
+
+class ErpNichtErreichbar(ErpFehler):
+    """ERP vorübergehend nicht erreichbar, die Anfrage wurde nicht ausgeführt."""
+
+
+class AusgangUnklar(Exception):
+    """Die Buchung ging ans ERP, ihr Ausgang ist unbekannt."""
 
 
 class SapMockZiel:
     """Simuliertes SAP: hängt Belege an eine JSONL-Datei an (optional) und vergibt Nummern.
 
-    Idempotent wie das echte Ziel sein muss: derselbe Schlüssel liefert denselben Beleg.
-    ``fehlerquote`` (0…1) simuliert Ausfälle für Demo und Tests.
+    ``fehlerquote`` (0…1) simuliert Ausfälle für Demo und Tests, ``unklarquote`` Buchungen ohne
+    Antwort: Etwa die Hälfte davon ist trotzdem gebucht und wird bei der Suche gefunden.
     """
 
     name = "SAP (Mock)"
@@ -179,10 +195,12 @@ class SapMockZiel:
         self,
         datei: Path | None = None,
         fehlerquote: float = 0.0,
+        unklarquote: float = 0.0,
         zufall: random.Random | None = None,
     ) -> None:
         self._datei = datei
         self.fehlerquote = fehlerquote
+        self.unklarquote = unklarquote
         self._zufall = zufall or random.Random()  # noqa: S311 – nur Simulation
         self.belege: dict[str, str] = {}
         if datei is not None and datei.exists():
@@ -191,11 +209,19 @@ class SapMockZiel:
                 self.belege[eintrag["schluessel"]] = eintrag["beleg"]
         self._nummern = itertools.count(len(self.belege) + 1)
 
-    async def senden(self, zustellung: Zustellung) -> str:
+    async def suchen(self, zustellung: Zustellung) -> str | None:
         if self._zufall.random() < self.fehlerquote:
             raise ErpNichtErreichbar("SAP-Mock: simulierter Ausfall (HTTP 503)")
-        if beleg := self.belege.get(zustellung.schluessel):
-            return beleg
+        return self.belege.get(zustellung.schluessel)
+
+    async def buchen(self, zustellung: Zustellung) -> str:
+        if self._zufall.random() >= self.unklarquote:
+            return self._anlegen(zustellung)
+        if self._zufall.random() < 0.5:
+            self._anlegen(zustellung)
+        raise AusgangUnklar("SAP-Mock: simulierte Zeitüberschreitung")
+
+    def _anlegen(self, zustellung: Zustellung) -> str:
         entitaet, satz = map_sap_rueckmeldung(zustellung)
         praefix = "49" if entitaet == "A_MaterialDocumentHeader" else "10"
         beleg = f"{praefix}{next(self._nummern):08d}"

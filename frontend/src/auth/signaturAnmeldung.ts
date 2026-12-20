@@ -3,6 +3,7 @@
 
 import { InMemoryWebStorage, UserManager, WebStorageStateStore } from "oidc-client-ts";
 
+import type { SignaturTokens } from "../api/client";
 import type { RuntimeConfig } from "../config";
 
 export const CALLBACK_PFAD = "/signatur-callback";
@@ -22,15 +23,22 @@ function signaturManager(config: RuntimeConfig): UserManager {
   });
 }
 
-/** Erneute Anmeldung im Popup (Keycloak fragt das Passwort ab); liefert das Access-Token. */
-export function popupAnmeldung(config: RuntimeConfig): () => Promise<string> {
-  return async () => {
+/**
+ * Erneute Anmeldung im Popup (Keycloak fragt das Passwort ab) für genau eine Anforderung:
+ * Ihre ID steht danach als ``nonce`` im ID-Token, der Server lässt sie nur einmal gelten.
+ */
+export function popupAnmeldung(
+  config: RuntimeConfig,
+): (anforderung: string) => Promise<SignaturTokens> {
+  return async (anforderung) => {
     const user = await signaturManager(config).signinPopup({
       prompt: "login",
       max_age: 0,
+      nonce: anforderung,
       popupAbortOnClose: true, // sonst wartet der Dialog ewig auf ein geschlossenes Fenster
     });
-    return user.access_token;
+    if (!user.id_token) throw new Error("Anmeldung ohne ID-Token");
+    return { token: user.access_token, nachweis: user.id_token };
   };
 }
 

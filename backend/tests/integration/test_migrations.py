@@ -108,6 +108,54 @@ def test_0019_closes_open_times_of_cancelled_orders() -> None:
         drop_test_database(db)
 
 
+def test_0020_marks_possibly_booked_confirmations_as_unknown() -> None:
+    db = create_test_database()
+    try:
+        cfg = alembic_config(db)
+        command.upgrade(cfg, "0019")
+        asyncio.run(
+            _ausfuehren(
+                db.owner_url,
+                *ABBRUCH_ALTDATEN[:4],
+                "INSERT INTO erp_rueckmeldung (schluessel, job_order_id, art, payload, status, "
+                "letzter_fehler) SELECT s, '00000000-0000-0000-0001-000000000001', 'menge', '{}', "
+                "st, f FROM (VALUES "
+                "('a', 'fehler', 'ErpNichtErreichbar: SAP nicht erreichbar: ReadTimeout('''')'), "
+                "('b', 'aufgegeben', 'ErpNichtErreichbar: SAP HTTP 504: Gateway Timeout'), "
+                "('c', 'fehler', 'ErpNichtErreichbar: SAP nicht erreichbar: ConnectError('''')'), "
+                "('d', 'aufgegeben', 'SapFehler: RU/372: Vorgang fehlt'), "
+                "('e', 'offen', NULL), ('f', 'gesendet', NULL)) v (s, st, f)",
+            )
+        )
+        command.upgrade(cfg, "0020")
+        abfrage = (
+            "SELECT schluessel, status, buchung_begonnen_am IS NOT NULL "
+            "FROM erp_rueckmeldung ORDER BY 1"
+        )
+        assert asyncio.run(_ausfuehren(db.owner_url, abfrage)) == [
+            ("a", "unklar", True),
+            ("b", "unklar", True),
+            ("c", "fehler", False),
+            ("d", "aufgegeben", False),
+            ("e", "offen", False),
+            ("f", "gesendet", False),
+        ]
+        command.downgrade(cfg, "0019")
+        zeilen = asyncio.run(
+            _ausfuehren(db.owner_url, "SELECT status FROM erp_rueckmeldung ORDER BY schluessel")
+        )
+        assert [z[0] for z in zeilen] == [
+            "aufgegeben",
+            "aufgegeben",
+            "fehler",
+            "aufgegeben",
+            "offen",
+            "gesendet",
+        ]
+    finally:
+        drop_test_database(db)
+
+
 def test_models_match_migrations(migrated_db: IntegrationDatabase) -> None:
     # Schlägt fehl, wenn jemand ein Modell ändert und die Migration vergisst.
     command.check(alembic_config(migrated_db))

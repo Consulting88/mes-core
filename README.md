@@ -33,6 +33,9 @@ Was sich wo vorführen lässt: [docs/demo.md](docs/demo.md).
 Produktiv werden Benutzer in Keycloak (Realm `mes`) angelegt und einer der Rollen
 `admin`, `planer`, `werker`, `qualitaet`, `instandhaltung` zugeordnet.
 
+Werke, Bereiche, Linien und Maschinen lassen sich per CSV anlegen:
+[docs/anlagen-import.md](docs/anlagen-import.md).
+
 | Dienst    | URL                              |
 |-----------|----------------------------------|
 | Frontend  | http://localhost:8080            |

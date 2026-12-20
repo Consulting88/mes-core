@@ -11,9 +11,12 @@ Dieselbe Abbildung wie der Mock (``app.integrations.erp``), echte Transportschic
   ``API_MATERIAL_DOCUMENT_SRV/A_MaterialDocumentHeader`` (Verbrauch).
 
 Schreiben braucht ein CSRF-Token (``x-csrf-token: fetch``) samt Session-Cookies; läuft es ab,
-holt der Client einmal ein neues. SAP kennt keine Idempotenzschlüssel: Vor dem Buchen sucht
-das Ziel deshalb einen Beleg mit dem Schlüssel im Belegtext (Rückmeldetext bzw.
-Kopftext des Materialbelegs) und liefert dessen Nummer, statt doppelt zu buchen.
+holt der Client einmal ein neues. Der Schlüssel der Rückmeldung steht im Belegtext (Rückmeldetext
+bzw. Kopftext des Materialbelegs), darüber findet ``suchen`` einen schon gebuchten Beleg.
+
+Das allein schützt nicht vor Doppelbuchungen: Nach einer Zeitüberschreitung kann SAP die Buchung
+noch ausführen, wenn die Suche längst nichts gefunden hat. ``buchen`` trennt deshalb sichere Fehler
+(``ErpFehler``: nie angekommen oder abgelehnt) von unklarem Ausgang (``AusgangUnklar``).
 """
 
 from collections.abc import Mapping
@@ -25,7 +28,13 @@ import httpx
 
 from app.domain.auftrag import AuftragsZeile
 from app.domain.erp_rueckmeldung import Zustellung
-from app.integrations.erp import ErpNichtErreichbar, map_sap_auftrag, map_sap_rueckmeldung
+from app.integrations.erp import (
+    AusgangUnklar,
+    ErpFehler,
+    ErpNichtErreichbar,
+    map_sap_auftrag,
+    map_sap_rueckmeldung,
+)
 
 AUFTRAG_FELDER = (
     "ManufacturingOrder",
@@ -41,7 +50,17 @@ MAX_SEITEN = 100
 """Schutz vor Endlosschleifen beim Blättern (bei 500 je Seite: 50 000 Aufträge)."""
 
 
-class SapFehler(Exception):
+NICHT_GESENDET = (
+    httpx.ConnectError,
+    httpx.ConnectTimeout,
+    httpx.PoolTimeout,
+    httpx.ProxyError,
+    httpx.UnsupportedProtocol,
+)
+"""Scheitert vor der Anfrage selbst: Es kam keine Verbindung zustande."""
+
+
+class SapFehler(ErpFehler):
     """SAP hat die Anfrage fachlich abgelehnt (4xx); die Meldung kommt aus SAP."""
 
 
@@ -116,12 +135,29 @@ class SapClient:
     @staticmethod
     def _pruefen(response: httpx.Response) -> httpx.Response:
         """Vorübergehende Fehler (Anmeldung, Last, Ausfall) → ``ErpNichtErreichbar``,
-        fachliche Ablehnung → ``SapFehler``; beides führt in der Outbox zur Wiederholung."""
+        fachliche Ablehnung → ``SapFehler``; beides führt in der Outbox zur Wiederholung.
+
+        Antworten auf eine Buchung prüft vorher ``_buchung_schicken``."""
         if response.status_code >= 500 or response.status_code in (401, 403, 408, 429):
             raise ErpNichtErreichbar(f"SAP {_sap_meldung(response)}")
         if response.status_code >= 400:
             raise SapFehler(_sap_meldung(response))
         return response
+
+    async def _buchung_schicken(self, request: httpx.Request) -> httpx.Response:
+        """Wie ``_schicken``; ab dem Senden ist jeder Fehler ein unklarer Ausgang."""
+        try:
+            response = await self._http.send(request)
+        except NICHT_GESENDET as exc:
+            raise ErpNichtErreichbar(f"SAP nicht erreichbar: {exc!r}") from exc
+        except httpx.RequestError as exc:
+            raise AusgangUnklar(f"Keine Antwort von SAP auf die Buchung: {exc!r}") from exc
+        # Auch ein Proxy dahinter kann 5xx oder 408 melden, während SAP weiterarbeitet.
+        if 200 <= response.status_code < 300:
+            return response
+        if 400 <= response.status_code < 500 and response.status_code != 408:
+            return response
+        raise AusgangUnklar(f"Antwort auf die Buchung: {_sap_meldung(response)}")
 
     async def lesen(self, pfad: str, params: Mapping[str, str] | None = None) -> dict[str, Any]:
         request = self._http.build_request(
@@ -143,7 +179,10 @@ class SapClient:
         return self._csrf[service]
 
     async def anlegen(self, service: str, entitaet: str, satz: Mapping[str, Any]) -> dict[str, Any]:
-        """POST mit CSRF-Token; ein abgelaufenes Token wird einmal erneuert."""
+        """POST mit CSRF-Token; ein abgelaufenes Token wird einmal erneuert.
+
+        ``ErpFehler``: sicher nicht angelegt. ``AusgangUnklar``: vielleicht doch.
+        """
         for versuch in range(2):
             request = self._http.build_request(
                 "POST",
@@ -151,14 +190,20 @@ class SapClient:
                 json=satz,
                 headers={"x-csrf-token": await self._token(service, neu=versuch > 0)},
             )
-            response = await self._schicken(request)
+            response = await self._buchung_schicken(request)
             abgelaufen = (
                 response.status_code == 403
                 and response.headers.get("x-csrf-token", "").lower() == "required"
             )
             if abgelaufen and versuch == 0:
                 continue
-            daten: dict[str, Any] = self._pruefen(response).json()["d"]
+            self._pruefen(response)
+            try:
+                daten: dict[str, Any] = response.json()["d"]
+            except (ValueError, KeyError, TypeError) as exc:
+                raise AusgangUnklar(
+                    f"Antwort auf die Buchung unlesbar: {_sap_meldung(response)}"
+                ) from exc
             return daten
         raise ErpNichtErreichbar("SAP lehnt das CSRF-Token ab")
 
@@ -230,7 +275,7 @@ def _arbeitsplatz(raw: Mapping[str, Any]) -> str:
 
 
 class SapODataZiel:
-    """Bucht Rückmeldungen in SAP S/4HANA; idempotent über den Schlüssel im Belegtext."""
+    """Bucht Rückmeldungen in SAP S/4HANA; der Schlüssel steht im Belegtext."""
 
     name = "SAP S/4HANA (OData)"
 
@@ -239,7 +284,9 @@ class SapODataZiel:
         self._vorgang = vorgang
         self._folge = folge
 
-    async def _vorhanden(self, entitaet: str, satz: Mapping[str, Any]) -> str | None:
+    async def suchen(self, zustellung: Zustellung) -> str | None:
+        """Stornierte Belege und Stornobelege zählen nicht: Dann ist nichts (mehr) gebucht."""
+        entitaet, satz = map_sap_rueckmeldung(zustellung, vorgang=self._vorgang, folge=self._folge)
         v = self._client.verbindung
         if entitaet == "ProdnOrdConf2":
             daten = await self._client.lesen(
@@ -247,36 +294,67 @@ class SapODataZiel:
                 {
                     "$filter": f"OrderID eq {_odata_text(satz['OrderID'])} and "
                     f"ConfirmationText eq {_odata_text(satz['ConfirmationText'])}",
-                    "$select": "ConfirmationGroup,ConfirmationCount",
-                    "$top": "1",
                 },
             )
-            treffer = daten.get("results", [])
-            return _rueckmeldenummer(treffer[0]) if treffer else None
+            for treffer in daten["results"]:
+                _text_pruefen(treffer, "ConfirmationText", satz)
+                if not _gesetzt(treffer.get("IsReversed")) and not _gesetzt(
+                    treffer.get("IsReversal")
+                ):
+                    return _rueckmeldenummer(treffer)
+            return None
         daten = await self._client.lesen(
             f"{v.materialbeleg_pfad}/A_MaterialDocumentHeader",
             {
                 "$filter": "MaterialDocumentHeaderText eq "
                 + _odata_text(satz["MaterialDocumentHeaderText"]),
-                "$select": "MaterialDocument,MaterialDocumentYear",
-                "$top": "1",
+                "$expand": "to_MaterialDocumentItem",
             },
         )
-        treffer = daten.get("results", [])
-        return str(treffer[0]["MaterialDocument"]) if treffer else None
+        for treffer in daten["results"]:
+            _text_pruefen(treffer, "MaterialDocumentHeaderText", satz)
+            positionen = (treffer.get("to_MaterialDocumentItem") or {}).get("results", [])
+            if not any(
+                _gesetzt(p.get("GoodsMovementIsCancelled")) or p.get("ReversedMaterialDocument")
+                for p in positionen
+            ):
+                return _materialbeleg(treffer)
+        return None
 
-    async def senden(self, zustellung: Zustellung) -> str:
+    async def buchen(self, zustellung: Zustellung) -> str:
         entitaet, satz = map_sap_rueckmeldung(zustellung, vorgang=self._vorgang, folge=self._folge)
-        if beleg := await self._vorhanden(entitaet, satz):
-            return beleg
         v = self._client.verbindung
-        service = v.rueckmeldung_pfad if entitaet == "ProdnOrdConf2" else v.materialbeleg_pfad
+        rueckmeldung = entitaet == "ProdnOrdConf2"
+        service = v.rueckmeldung_pfad if rueckmeldung else v.materialbeleg_pfad
         angelegt = await self._client.anlegen(service, entitaet, satz)
-        if entitaet == "ProdnOrdConf2":
-            return _rueckmeldenummer(angelegt)
-        return str(angelegt["MaterialDocument"])
+        try:
+            return _rueckmeldenummer(angelegt) if rueckmeldung else _materialbeleg(angelegt)
+        except (KeyError, TypeError) as exc:
+            raise AusgangUnklar(f"Antwort auf die Buchung ohne Belegnummer: {exc!r}") from exc
+
+
+def _text_pruefen(treffer: Mapping[str, Any], feld: str, satz: Mapping[str, Any]) -> None:
+    """Fremde Belege in der Antwort heißen: SAP filtert nicht nach dem Text. Dann nichts buchen."""
+    if str(treffer.get(feld, satz[feld])).strip().casefold() != str(satz[feld]).casefold():
+        raise SapFehler(f"Suche nach {feld} liefert fremde Belege, der Filter wirkt nicht")
+
+
+def _gesetzt(kennzeichen: Any) -> bool:
+    """Kennzeichen als Boolean oder im ABAP-Stil („X“/leer)."""
+    return kennzeichen in (True, "X", "true")
+
+
+def _pflicht(satz: Mapping[str, Any], feld: str) -> str:
+    wert = satz[feld]
+    if wert in (None, ""):
+        raise KeyError(feld)
+    return str(wert)
 
 
 def _rueckmeldenummer(satz: Mapping[str, Any]) -> str:
     """Rückmeldung in SAP: Rückmeldenummer/Zähler, z. B. ``0000012345/00000001``."""
-    return f"{satz['ConfirmationGroup']}/{satz['ConfirmationCount']}"
+    return f"{_pflicht(satz, 'ConfirmationGroup')}/{_pflicht(satz, 'ConfirmationCount')}"
+
+
+def _materialbeleg(satz: Mapping[str, Any]) -> str:
+    return _pflicht(satz, "MaterialDocument")

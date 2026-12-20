@@ -2,6 +2,8 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Einheitliche Fehlerantworten nach RFC 9457 (``application/problem+json``)."""
 
+import uuid
+
 from fastapi import FastAPI, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
@@ -35,6 +37,7 @@ from app.domain.qm import (
 )
 from app.domain.rezeptur import InvalidRecipeError, ReleaseNotPossibleError
 from app.domain.rules import DomainError, InvalidHierarchy, InvalidQuantity
+from app.domain.signatur import SignaturUngueltigError
 from app.domain.stoerung import StoerungStatusError, UngueltigeStoermeldungError
 from app.domain.wartung import UngueltigerWartungsplanError
 from app.services.errors import (
@@ -59,6 +62,9 @@ class SignaturAnforderung(BaseModel):
     bedeutung: str = Field(description="Wofür unterschrieben wird, z. B. „Freigabe“")
     hinweis: str
     plugin: str | None = None
+    anforderung: uuid.UUID | None = Field(
+        None, description="Einmalige ID dieser Anforderung, zugleich die nonce der Anmeldung"
+    )
 
 
 class ProblemDetails(BaseModel):
@@ -96,7 +102,7 @@ def problem_response(status: int, title: str) -> dict[int | str, dict[str, objec
 
 def _response(problem: ProblemDetails, headers: dict[str, str] | None = None) -> JSONResponse:
     return JSONResponse(
-        problem.model_dump(exclude_none=True),
+        problem.model_dump(mode="json", exclude_none=True),
         status_code=problem.status,
         media_type=PROBLEM_JSON,
         headers=headers,
@@ -155,9 +161,14 @@ def _to_problem(exc: Exception) -> ProblemError:
                 "Signatur erforderlich",
                 str(exc),
                 signatur=SignaturAnforderung(
-                    bedeutung=exc.bedeutung, hinweis=str(exc), plugin=exc.plugin
+                    bedeutung=exc.bedeutung,
+                    hinweis=str(exc),
+                    plugin=exc.plugin,
+                    anforderung=exc.anforderung_id,
                 ),
             )
+        case SignaturUngueltigError():
+            return ProblemError(status.HTTP_403_FORBIDDEN, "Signatur ungültig", str(exc))
         case PluginAbgelehnt():
             return ProblemError(
                 status.HTTP_422_UNPROCESSABLE_CONTENT,
