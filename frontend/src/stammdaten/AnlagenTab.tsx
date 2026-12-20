@@ -4,7 +4,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
 
@@ -194,7 +194,7 @@ function EquipmentForm({ editing, onClose }: { editing: Editing; onClose: () => 
       ? { kennung: existing.kennung, bezeichnung: existing.bezeichnung, aktiv: existing.aktiv }
       : { kennung: "", bezeichnung: "", aktiv: true },
   });
-  const kennung = form.watch("kennung");
+  const kennung = useWatch({ control: form.control, name: "kennung" });
   const pfad = existing?.uns_pfad ?? [parent?.uns_pfad, kennung || "…"].filter(Boolean).join("/");
 
   const save = useMutation({

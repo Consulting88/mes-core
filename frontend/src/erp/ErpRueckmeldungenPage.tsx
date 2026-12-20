@@ -132,7 +132,7 @@ export function ErpRueckmeldungenPage() {
               setStatus(status === s ? "" : s);
               setOffset(0);
             }}
-            className={`rounded-xl border bg-white p-4 text-left shadow-sm hover:bg-slate-50 ${
+            className={`rounded-xl border bg-white p-4 text-left shadow-xs hover:bg-slate-50 ${
               status === s ? "border-blue-500 ring-2 ring-blue-200" : "border-slate-200"
             }`}
           >

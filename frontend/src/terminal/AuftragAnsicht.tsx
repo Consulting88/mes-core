@@ -146,7 +146,7 @@ export function AuftragAnsicht({
               onClick={() => setSchrittNr(s.nr)}
               className={`flex items-center gap-3 rounded-lg p-3 text-left ${
                 gewaehlt?.nr === s.nr
-                  ? "bg-blue-50 outline outline-2 outline-blue-600"
+                  ? "bg-blue-50 outline-solid outline-2 outline-blue-600"
                   : "hover:bg-slate-50"
               }`}
             >
@@ -522,6 +522,22 @@ function SchrittPanel({
 /** Messwert ist zu alt, um ihn zu übernehmen (Backend prüft dasselbe mit 60 s). */
 const MAX_ALTER_MS = 60_000;
 
+/**
+ * Ist der Messwert jünger als MAX_ALTER_MS? Beim Abruf zählt das Alter zum Abrufzeitpunkt,
+ * danach kippt ein Zeitgeber die Anzeige genau beim Ablauf – auch ohne neue Daten.
+ */
+function useFrisch(zeitMs: number | null, abgerufenMs: number): boolean {
+  const [abgelaufen, setAbgelaufen] = useState<number | null>(null);
+  useEffect(() => {
+    if (zeitMs == null) return;
+    const rest = zeitMs + MAX_ALTER_MS - Date.now();
+    const timer = window.setTimeout(() => setAbgelaufen(zeitMs), Math.max(rest, 0));
+    return () => window.clearTimeout(timer);
+  }, [zeitMs]);
+  if (zeitMs == null || Number.isNaN(zeitMs)) return false;
+  return abgelaufen !== zeitMs && abgerufenMs - zeitMs < MAX_ALTER_MS;
+}
+
 function LiveQuelle({
   param,
   aktiv,
@@ -542,7 +558,7 @@ function LiveQuelle({
     retry: false,
   });
   const w = live.data;
-  const frisch = w ? Date.now() - new Date(w.zeit).getTime() < MAX_ALTER_MS : false;
+  const frisch = useFrisch(w ? new Date(w.zeit).getTime() : null, live.dataUpdatedAt);
   const stabil = w?.qualitaet === "good" && w.wert != null && frisch;
   const status = !w
     ? t("terminal.keinMesswert")
