@@ -6,7 +6,7 @@ import { http, HttpResponse } from "msw";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 
-import { AccessTokenContext, useApi } from "../api/client";
+import { AccessTokenContext, useApi, type SignaturTokens } from "../api/client";
 import { server } from "../test/server";
 import { SignaturProvider } from "./signatur";
 
@@ -32,7 +32,7 @@ function Anlegen() {
   );
 }
 
-function renderMit(anmelden: () => Promise<string>) {
+function renderMit(anmelden: (anforderung: string) => Promise<SignaturTokens>) {
   render(
     <AccessTokenContext.Provider value="sitzung">
       <SignaturProvider anmelden={anmelden}>
@@ -42,11 +42,17 @@ function renderMit(anmelden: () => Promise<string>) {
   );
 }
 
+const TOKENS: SignaturTokens = { token: "frisches-token", nachweis: "id-token" };
+
 const GEFORDERT = {
   title: "Signatur erforderlich",
   status: 428,
   detail: "Neue Materialien werden unterschrieben.",
-  signatur: { bedeutung: "Anlage", hinweis: "Neue Materialien werden unterschrieben." },
+  signatur: {
+    bedeutung: "Anlage",
+    hinweis: "Neue Materialien werden unterschrieben.",
+    anforderung: "anf-1",
+  },
 };
 
 describe("Signaturpflicht", () => {
@@ -61,7 +67,7 @@ describe("Signaturpflicht", () => {
         return HttpResponse.json({ nummer: "M-1" }, { status: 201 });
       }),
     );
-    const anmelden = vi.fn().mockResolvedValue("frisches-token");
+    const anmelden = vi.fn().mockResolvedValue(TOKENS);
     renderMit(anmelden);
 
     fireEvent.click(screen.getByRole("button", { name: "Anlegen" }));
@@ -71,11 +77,13 @@ describe("Signaturpflicht", () => {
     fireEvent.click(screen.getByRole("button", { name: /unterschreiben/ }));
 
     expect(await screen.findByText("angelegt M-1")).toBeInTheDocument();
-    expect(anmelden).toHaveBeenCalledOnce();
+    expect(anmelden.mock.calls).toEqual([["anf-1"]]);
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     const zweite = anfragen[1];
     expect(zweite?.get("Authorization")).toBe("Bearer sitzung");
     expect(zweite?.get("X-MES-Signatur")).toBe("frisches-token");
+    expect(zweite?.get("X-MES-Signatur-Nachweis")).toBe("id-token");
+    expect(zweite?.get("X-MES-Signatur-Anforderung")).toBe("anf-1");
     expect(decodeURIComponent(zweite?.get("X-MES-Signatur-Bedeutung") ?? "")).toBe("Anlage");
     expect(decodeURIComponent(zweite?.get("X-MES-Signatur-Kommentar") ?? "")).toBe("Geprüft – ok");
   });
@@ -106,7 +114,7 @@ describe("Signaturpflicht", () => {
     const anmelden = vi
       .fn()
       .mockRejectedValueOnce(new Error("Popup closed"))
-      .mockResolvedValueOnce("frisches-token");
+      .mockResolvedValueOnce(TOKENS);
     renderMit(anmelden);
 
     fireEvent.click(screen.getByRole("button", { name: "Anlegen" }));
@@ -116,6 +124,28 @@ describe("Signaturpflicht", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /unterschreiben/ }));
     await waitFor(() => expect(screen.getByText("angelegt M-1")).toBeInTheDocument());
+  });
+
+  it("meldet für eine neue Anforderung neu an, wenn die erste nicht mehr gilt", async () => {
+    server.use(
+      http.post("*/api/v1/materialien", ({ request }) => {
+        const anforderung = request.headers.get("X-MES-Signatur-Anforderung");
+        if (anforderung === "anf-2") return HttpResponse.json({ nummer: "M-1" }, { status: 201 });
+        const signatur = { ...GEFORDERT.signatur, anforderung: anforderung ? "anf-2" : "anf-1" };
+        return HttpResponse.json({ ...GEFORDERT, signatur }, { status: 428 });
+      }),
+    );
+    const anmelden = vi.fn().mockResolvedValue(TOKENS);
+    renderMit(anmelden);
+
+    fireEvent.click(screen.getByRole("button", { name: "Anlegen" }));
+    await screen.findByRole("dialog");
+    fireEvent.click(screen.getByRole("button", { name: /unterschreiben/ }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("nicht akzeptiert");
+    fireEvent.click(screen.getByRole("button", { name: /unterschreiben/ }));
+
+    expect(await screen.findByText("angelegt M-1")).toBeInTheDocument();
+    expect(anmelden.mock.calls).toEqual([["anf-1"], ["anf-2"]]);
   });
 
   it("wiederholt mit dem inzwischen erneuerten Sitzungstoken", async () => {
@@ -128,7 +158,7 @@ describe("Signaturpflicht", () => {
           : HttpResponse.json(GEFORDERT, { status: 428 });
       }),
     );
-    const anmelden = vi.fn().mockResolvedValue("frisches-token");
+    const anmelden = vi.fn().mockResolvedValue(TOKENS);
     const seite = (token: string) => (
       <AccessTokenContext.Provider value={token}>
         <SignaturProvider anmelden={anmelden}>

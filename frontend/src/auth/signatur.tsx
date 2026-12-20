@@ -8,6 +8,7 @@ import {
   SignaturContext,
   type SignaturAnforderung,
   type SignaturDaten,
+  type SignaturTokens,
   type Signieren,
 } from "../api/client";
 import { Button, inputClass } from "../components/ui";
@@ -23,7 +24,7 @@ export function SignaturProvider({
   anmelden,
   children,
 }: {
-  anmelden: () => Promise<string>;
+  anmelden: (anforderung: string) => Promise<SignaturTokens>;
   children: ReactNode;
 }) {
   const [offen, setOffen] = useState<Offen | null>(null);
@@ -57,7 +58,7 @@ function SignaturDialog({
   onFertig,
 }: {
   offen: Offen;
-  anmelden: () => Promise<string>;
+  anmelden: (anforderung: string) => Promise<SignaturTokens>;
   onFertig: (daten: SignaturDaten | null) => void;
 }) {
   const { t } = useTranslation();
@@ -67,15 +68,15 @@ function SignaturDialog({
     offen.wiederholt ? t("signatur.nichtAkzeptiert") : null,
   );
   const aktiv = useRef(true);
-  const { bedeutung, hinweis } = offen.anforderung;
+  const { bedeutung, hinweis, anforderung } = offen.anforderung;
   const titel = useMemo(() => t("signatur.titel", { bedeutung }), [t, bedeutung]);
 
   async function unterschreiben() {
     setLaeuft(true);
     setFehler(null);
     try {
-      const token = await anmelden();
-      onFertig({ token, bedeutung, kommentar: kommentar.trim() });
+      const tokens = await anmelden(anforderung);
+      onFertig({ ...tokens, anforderung, bedeutung, kommentar: kommentar.trim() });
     } catch {
       if (aktiv.current) setFehler(t("signatur.anmeldungFehlgeschlagen"));
     } finally {
