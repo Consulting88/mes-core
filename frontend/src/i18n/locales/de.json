@@ -197,6 +197,14 @@
         "bereich": "Bereich",
         "linie": "Linie",
         "maschine": "Maschine"
+      },
+      "import": {
+        "titel": "Anlagen aus CSV importieren",
+        "oeffnen": "CSV importieren",
+        "dateiHinweis": "Spalten: Ebene;Kennung;Bezeichnung;Übergeordnet – so, wie Excel speichert. Übergeordnet ist die Kennung oder der ganze Pfad, auch aus derselben Datei. Vorhandene Anlagen werden nicht geändert.",
+        "vorlage": "Vorlage mit Beispielzeilen herunterladen",
+        "keineZeilen": "Die Datei enthält keine Anlagen.",
+        "uebernehmen": "{{anzahl}} Anlagen übernehmen"
       }
     },
     "rezepturen": {
