@@ -135,10 +135,15 @@ class Settings(PluginSettings):
     """Wie oft die Outbox auf fällige Rückmeldungen geprüft wird."""
     erp_rueckmeldung_max_versuche: int = Field(10, ge=1)
     """Danach gilt eine Rückmeldung als aufgegeben (nur noch manuell erneut senden)."""
+    erp_unklar_wartezeit_s: float = Field(600.0, ge=0.0)
+    """Ausgang einer Buchung unklar: so lange nach ihrem Beginn darf niemand „nicht gebucht“
+    entscheiden, weil das ERP sie noch ausführen könnte."""
     erp_mock_rueckmeldung_datei: Path | None = None
     """SAP-Mock: gesendete Belege als JSONL; ``None`` = nur im Speicher."""
     erp_mock_fehlerquote: float = Field(0.0, ge=0.0, le=1.0)
     """SAP-Mock: Anteil simulierter Ausfälle."""
+    erp_mock_unklarquote: float = Field(0.0, ge=0.0, le=1.0)
+    """SAP-Mock: Anteil der Buchungen ohne Antwort; etwa die Hälfte davon ist trotzdem gebucht."""
 
     sap_url: str | None = None
     """SAP S/4HANA: Basis-URL, z. B. ``https://s4.example.com`` (Pflicht bei Adapter ``sap``)."""

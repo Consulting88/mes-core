@@ -93,6 +93,8 @@ class RueckmeldeStatus(StrEnum):
     """Letzter Versuch gescheitert, nächster Versuch ist geplant."""
     AUFGEGEBEN = "aufgegeben"
     """Maximale Versuchszahl erreicht; nur noch manuell erneut senden."""
+    UNKLAR = "unklar"
+    """Buchung begonnen, Ausgang unbekannt: nur noch im ERP suchen, sonst entscheidet ein Mensch."""
 
 
 class PruefAnlass(StrEnum):

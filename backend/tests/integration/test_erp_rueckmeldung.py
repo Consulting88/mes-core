@@ -13,6 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.db.models import ErpRueckmeldung, Event
 from app.domain.erp_rueckmeldung import Zustellung
 from app.domain.permissions import Principal
+from app.integrations.erp import ErpNichtErreichbar
 from app.services.erp_rueckmeldung import zustellen
 from tests.auth_helpers import TestIdp
 from tests.integration.api_helpers import create_linie, create_material, ok, problem
@@ -146,11 +147,14 @@ class FakeZiel:
         self.versuche: list[str] = []
         self._verzoegerung = verzoegerung
 
-    async def senden(self, zustellung: Zustellung) -> str:
+    async def suchen(self, zustellung: Zustellung) -> str | None:
+        return None
+
+    async def buchen(self, zustellung: Zustellung) -> str:
         self.versuche.append(zustellung.schluessel)
         await asyncio.sleep(self._verzoegerung)
         if zustellung.schluessel in self.stoerung:
-            raise ConnectionError("ERP nicht erreichbar")
+            raise ErpNichtErreichbar("keine Verbindung")
         return f"B-{zustellung.schluessel[:8]}"
 
 
@@ -191,7 +195,7 @@ async def test_worker_retries_with_backoff_keeps_order_and_gives_up(
     await _alles_zustellen(sm, ziel)
     erster, zweiter = await _outbox(sm, setup["auftrag"]["id"])
     assert (erster.status, erster.versuche, zweiter.status) == ("fehler", 1, "offen")
-    assert erster.letzter_fehler == "ConnectionError: ERP nicht erreichbar"
+    assert erster.letzter_fehler == "ErpNichtErreichbar: keine Verbindung"
     assert erster.naechster_versuch > erster.angelegt_am, "Backoff verschiebt den Versuch"
     assert b not in ziel.versuche, "die spätere Buchung überholt nicht"
 
@@ -278,7 +282,7 @@ async def test_api_lists_summarizes_and_resends(
 
     zaehler = ok(await api.get(f"{url}/zusammenfassung", headers=leser))
     assert zaehler["aufgegeben"] >= 1
-    assert set(zaehler) == {"ziel", "offen", "gesendet", "fehler", "aufgegeben"}
+    assert set(zaehler) == {"ziel", "offen", "gesendet", "fehler", "aufgegeben", "unklar"}
 
     problem(await api.post(f"{url}/{erster['id']}/erneut-senden", headers=leser), 403)
     planer = as_role(idp, "planer")

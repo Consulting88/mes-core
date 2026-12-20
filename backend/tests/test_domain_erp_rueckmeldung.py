@@ -10,6 +10,7 @@ from app.domain.erp_rueckmeldung import (
     abschluss_payload,
     fehlertext,
     menge_payload,
+    naechste_suche_in,
     naechster_versuch_in,
     schluessel_abschluss,
 )
@@ -22,6 +23,12 @@ def test_backoff_doubles_and_is_capped() -> None:
     assert [naechster_versuch_in(n).total_seconds() for n in (1, 2, 3)] == [10, 20, 40]
     assert naechster_versuch_in(10) == timedelta(hours=1)
     assert naechster_versuch_in(10_000) == timedelta(hours=1)
+
+
+def test_search_interval_grows_with_the_age_of_the_booking() -> None:
+    assert naechste_suche_in(timedelta(seconds=-1)) == timedelta(seconds=10)
+    assert naechste_suche_in(timedelta(minutes=5)) == timedelta(minutes=5)
+    assert naechste_suche_in(timedelta(days=2)) == timedelta(hours=1)
 
 
 def test_numbers_are_normalized_strings() -> None:

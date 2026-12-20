@@ -37,7 +37,14 @@ describe("App", () => {
       ),
       http.get("*/api/v1/oee/pareto", () => HttpResponse.json({ von: "", bis: "", eintraege: [] })),
       http.get("*/api/v1/erp-rueckmeldungen/zusammenfassung", () =>
-        HttpResponse.json({ ziel: null, offen: 0, gesendet: 0, fehler: 1, aufgegeben: 1 }),
+        HttpResponse.json({
+          ziel: null,
+          offen: 0,
+          gesendet: 0,
+          fehler: 1,
+          aufgegeben: 1,
+          unklar: 0,
+        }),
       ),
     );
   });

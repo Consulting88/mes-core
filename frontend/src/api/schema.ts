@@ -993,6 +993,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/erp-rueckmeldungen/{rueckmeldung_id}/gebucht": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Unklarer Ausgang: ist im ERP gebucht */
+        post: operations["als_gebucht_melden_api_v1_erp_rueckmeldungen__rueckmeldung_id__gebucht_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/erp-rueckmeldungen/{rueckmeldung_id}/nicht-gebucht": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Unklarer Ausgang: ist im ERP nicht gebucht, erneut senden */
+        post: operations["als_nicht_gebucht_melden_api_v1_erp_rueckmeldungen__rueckmeldung_id__nicht_gebucht_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/pruefplaene": {
         parameters: {
             query?: never;
@@ -1954,6 +1988,11 @@ export interface components {
             feld: string;
             /** Meldung */
             meldung: string;
+        };
+        /** Gebucht */
+        Gebucht: {
+            /** Beleg */
+            beleg: string;
         };
         /** GrundCreate */
         GrundCreate: {
@@ -3188,7 +3227,7 @@ export interface components {
          * RueckmeldeStatus
          * @enum {string}
          */
-        RueckmeldeStatus: "offen" | "gesendet" | "fehler" | "aufgegeben";
+        RueckmeldeStatus: "offen" | "gesendet" | "fehler" | "aufgegeben" | "unklar";
         /** RueckmeldungOut */
         RueckmeldungOut: {
             /**
@@ -3229,6 +3268,10 @@ export interface components {
             gesendet_am: string | null;
             /** Wartet */
             wartet: boolean;
+            /** Buchung Begonnen Am */
+            buchung_begonnen_am: string | null;
+            /** Nachbuchen Ab */
+            nachbuchen_ab: string | null;
             /** Payload */
             payload: {
                 [key: string]: unknown;
@@ -3894,6 +3937,8 @@ export interface components {
             fehler: number;
             /** Aufgegeben */
             aufgegeben: number;
+            /** Unklar */
+            unklar: number;
         };
     };
     responses: never;
@@ -8310,6 +8355,180 @@ export interface operations {
         };
     };
     erneut_senden_api_v1_erp_rueckmeldungen__rueckmeldung_id__erneut_senden_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rueckmeldung_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RueckmeldungOut"];
+                };
+            };
+            /** @description Nicht angemeldet */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Keine Berechtigung */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Nicht gefunden */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Konflikt */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Zwischenzeitlich geändert */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Ungültig */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description If-Match fehlt */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    als_gebucht_melden_api_v1_erp_rueckmeldungen__rueckmeldung_id__gebucht_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rueckmeldung_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Gebucht"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RueckmeldungOut"];
+                };
+            };
+            /** @description Nicht angemeldet */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Keine Berechtigung */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Nicht gefunden */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Konflikt */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Zwischenzeitlich geändert */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Ungültig */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description If-Match fehlt */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    als_nicht_gebucht_melden_api_v1_erp_rueckmeldungen__rueckmeldung_id__nicht_gebucht_post: {
         parameters: {
             query?: never;
             header?: never;
