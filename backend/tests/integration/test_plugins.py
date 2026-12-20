@@ -71,6 +71,7 @@ async def _anlegen(sm: async_sessionmaker[AsyncSession], nummer: str) -> Materia
 async def test_before_and_after_write_see_events_and_changes(app_engine: AsyncEngine) -> None:
     plugin = Beobachter()
     sm = _sessionmaker(app_engine, plugin)
+    assert plugin.sessionmaker is sm
 
     material = await _anlegen(sm, unique("PLG"))
 
