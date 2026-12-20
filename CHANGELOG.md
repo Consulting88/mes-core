@@ -75,6 +75,24 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
   die Zahl offener Abweichungen (`offene_abweichungen`).
 - SAP-Rückmeldungen (auch im Mock) enthalten Vorgang und Folge (`OrderOperation`, `Sequence`),
   wie es die Zeitrückmeldung in S/4HANA verlangt.
+- Eine Erzeugnis-Charge lässt sich erst freigeben, wenn ihr Auftrag beendet oder abgebrochen ist.
+  Vorher konnte sie ohne die noch ausstehenden Prüfungen frei werden und blieb es.
+- Ist eine verarbeitete Charge (über alle Stufen) gesperrt oder hat sie offene Abweichungen, geht
+  die Freigabe nur als Sonderfreigabe; die betroffenen Chargen stehen im Event (`vorstufen`).
+
+### Behoben
+
+- Werkerterminal: Vorbelegte Mengen und Sollwerte ab 1000 wurden um den Faktor 1000 zu klein
+  gebucht („2.000“ als 2). Eingabefelder zeigen jetzt keine Tausenderpunkte mehr; mehrdeutige
+  Eingaben wie „2.000“ werden überall abgelehnt statt umgedeutet. **Bestehende Buchungen ab 1000
+  bitte prüfen**, sie werden nicht automatisch korrigiert.
+- Werkerterminal: Ohne Netz wartete eine Buchung unsichtbar und ging nach der Wiederverbindung
+  zusätzlich zur neu eingegebenen durch. Sie schlägt jetzt sofort mit einer Meldung fehl; eine
+  Leiste zeigt die fehlende Verbindung.
+- Auftragsabbruch nach dem Start beendet den offenen Stillstand und die Laufzeit. Vorher zählte
+  die Linie in der OEE weiter als belegt, und der nächste Auftrag ließ sich nicht unterbrechen.
+  Migration 0019 schließt die Zeiten bereits abgebrochener Aufträge zum Zeitpunkt des Abbruchs.
+  Ans ERP geht beim Abbruch weiterhin keine Endrückmeldung.
 
 ## [0.2.0] – 2026-11-01
 

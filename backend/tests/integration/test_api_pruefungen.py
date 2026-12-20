@@ -14,7 +14,12 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 from tests.auth_helpers import TestIdp
 from tests.integration.api_helpers import abweichungen_abschliessen, create_material, ok, problem
 from tests.integration.conftest import as_role
-from tests.integration.test_api_chargen import gestarteter_auftrag, rezeptur, wareneingang
+from tests.integration.test_api_chargen import (
+    beenden,
+    gestarteter_auftrag,
+    rezeptur,
+    wareneingang,
+)
 
 CHARGEN = "/api/v1/chargen"
 AUFTRAEGE = "/api/v1/auftraege"
@@ -200,6 +205,7 @@ async def test_in_process_inspection_and_control_chart(api: AsyncClient, idp: Te
         ),
         409,
     )
+    await beenden(api, idp, a)
     lot = await charge(api, idp, erzeugnis["id"])
     assert ok(await api.get(f"{CHARGEN}/{lot['id']}/pruefungen", headers=werker))["nio"] is True
     offen = problem(await status(api, idp, lot, "frei"), 409)

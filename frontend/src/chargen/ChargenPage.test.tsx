@@ -141,6 +141,43 @@ describe("ChargenPage", () => {
     expect(screen.getByRole("button", { name: "Bestätigen" })).toBeDisabled();
   });
 
+  it("gibt bei gesperrter Vorstufe nur als Sonderfreigabe frei", async () => {
+    const erzeugnis = charge({ status: "gesperrt" });
+    const rohstoff = charge({ ...paprika, status: "gesperrt" });
+    let status: unknown = null;
+    server.use(
+      http.get("*/api/v1/chargen", () =>
+        HttpResponse.json({ items: [erzeugnis], total: 1, limit: 50, offset: 0 }),
+      ),
+      http.get(`*/api/v1/chargen/${erzeugnis.id}`, () => HttpResponse.json(erzeugnis)),
+      http.get(`*/api/v1/chargen/${erzeugnis.id}/rueckwaerts`, () =>
+        HttpResponse.json([
+          knoten(erzeugnis, null, 0, null),
+          knoten(rohstoff, erzeugnis.id, 1, "50"),
+        ]),
+      ),
+      http.post(`*/api/v1/chargen/${erzeugnis.id}/status`, async ({ request }) => {
+        status = await request.json();
+        return HttpResponse.json({ ...erzeugnis, status: "frei", version: 4 });
+      }),
+    );
+    renderWith(<ChargenPage />, { role: "qualitaet" });
+
+    fireEvent.click(await screen.findByRole("button", { name: erzeugnis.chargennr }));
+    fireEvent.click(await screen.findByRole("button", { name: "Freigeben" }));
+    expect(await screen.findByText(/Verarbeitete Chargen sind gesperrt/)).toHaveTextContent(
+      rohstoff.chargennr,
+    );
+    fireEvent.change(screen.getByLabelText("Begründung"), { target: { value: "bewertet" } });
+    const bestaetigen = screen.getByRole("button", { name: "Bestätigen" });
+    expect(bestaetigen).toBeDisabled();
+    fireEvent.click(screen.getByRole("checkbox", { name: /Sonderfreigabe/ }));
+    fireEvent.click(bestaetigen);
+    await waitFor(() =>
+      expect(status).toEqual({ status: "frei", kommentar: "bewertet", sonderfreigabe: true }),
+    );
+  });
+
   it("Planer legt Wareneingänge an, setzt aber keinen Status", async () => {
     basis();
     renderWith(<ChargenPage />, { role: "planer" });
