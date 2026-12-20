@@ -91,8 +91,11 @@ class TokenVerifier:
     async def verify(self, token: str) -> Principal:
         return principal_from_claims(await self.claims(token))
 
-    async def claims(self, token: str) -> dict[str, Any]:
-        """Geprüfte Claims (Signatur, Aussteller, Audience, Ablauf)."""
+    async def claims(self, token: str, audience: str | None = None) -> dict[str, Any]:
+        """Geprüfte Claims (Signatur, Aussteller, Audience, Ablauf).
+
+        ``audience``: abweichender Empfänger, beim ID-Token der anmeldende Client.
+        """
         try:
             header = jwt.get_unverified_header(token)
         except jwt.PyJWTError as exc:
@@ -107,7 +110,7 @@ class TokenVerifier:
                 token,
                 key=key,
                 algorithms=ALGORITHMS,
-                audience=self._audience,
+                audience=audience or self._audience,
                 issuer=self._issuer,
                 leeway=self._leeway_s,
                 options={"require": ["exp", "iat", "iss", "aud", "sub"]},

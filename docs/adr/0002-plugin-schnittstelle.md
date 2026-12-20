@@ -60,14 +60,50 @@ Plugin im Namen, Core-Tabellen ändern sie nicht.
 
 **Signaturpflicht.** Verlangt ein Plugin für einen Schreibvorgang eine elektronische Signatur,
 wirft es in `before_write` `SignaturErforderlich(bedeutung, hinweis)`; die API antwortet mit
-HTTP 428 und nennt die Bedeutung im Problem-JSON (`signatur`). Das Frontend zeigt dann einen
-Dialog, lässt den Benutzer sich im Keycloak-Popup erneut anmelden (`prompt=login`,
-`max_age=0`, eigener `UserManager` im Speicher) und wiederholt die Anfrage mit den Headern
-`X-MES-Signatur` (Access-Token der neuen Anmeldung), `X-MES-Signatur-Bedeutung` und
-`X-MES-Signatur-Kommentar`. Der Core prüft das Token und dass die Anmeldung höchstens
-`MES_SIGNATUR_MAX_ALTER_S` (Standard 120 s) zurückliegt, und reicht die Signatur als
-`ctx.signatur` an die Schreib-Hooks. Der Unterzeichner darf ein anderer Benutzer sein
-(Vier-Augen-Prinzip); was gilt und wie die Signatur gespeichert wird, entscheidet das Plugin.
+HTTP 428 und nennt im Problem-JSON (`signatur`) Bedeutung, Hinweis und die ID einer einmaligen
+**Signaturanforderung**. Das Frontend zeigt einen Dialog, lässt den Unterzeichner sich im
+Keycloak-Popup neu anmelden (`prompt=login`, `max_age=0`, `nonce` = ID der Anforderung, eigener
+`UserManager` im Speicher) und wiederholt dieselbe Anfrage mit diesen Headern:
+
+| Header | Inhalt |
+|---|---|
+| `X-MES-Signatur` | Access-Token der neuen Anmeldung (Unterzeichner, Rollen) |
+| `X-MES-Signatur-Nachweis` | ID-Token derselben Anmeldung (bestätigt die `nonce`) |
+| `X-MES-Signatur-Anforderung` | ID der Anforderung |
+| `X-MES-Signatur-Bedeutung`, `X-MES-Signatur-Kommentar` | URL-kodiert |
+
+Der Core nimmt die Signatur nur an, wenn der Unterzeichner für genau diese Unterschrift sein
+Passwort eingegeben hat, sonst antwortet er mit 403:
+
+- Die Anforderung (Tabelle `signatur_anforderung`, Migration 0021) gehört zum Ausführenden, zur
+  Bedeutung und zur Anfrage: Hash über Methode, Pfad, Parameter, `If-Match` und Inhalt, Formulare
+  feldweise.
+- Das ID-Token trägt ihre ID als `nonce`. Die Anmeldung hat also nach der Ausgabe und für diese
+  Anforderung begonnen; das gilt ohne Vergleich zweier Uhren.
+- `acr` ist `1`. Keycloak liefert `0`, wenn die Anmeldung ohne Eingabe über die laufende Sitzung
+  lief. Nur so fällt auf, wer sich vor einer Sekunde normal angemeldet hat. Fehlt `acr` oder ist
+  es unbekannt, wird abgelehnt; der Client braucht also den Scope `acr` (Keycloak-Standard).
+- **Nicht unterstützt** sind Signaturen über einen externen Identity Provider und Anmeldeflüsse mit
+  Stufen (Step-up, LoA-Bedingung): Dort meldet Keycloak `1` auch ohne neue Passworteingabe. Wer das
+  nutzt, darf die Signatur nicht einsetzen, bis es dafür einen eigenen Client mit festem
+  Passwortformular gibt.
+- `auth_time` liegt nach der Ausstellung des Sitzungstokens (gleiche Uhr) und nach der Ausgabe der
+  Anforderung, Letzteres mit `MES_OIDC_LEEWAY_S` (30 s) Toleranz zwischen den Uhren. Höchstalter: `MES_SIGNATUR_MAX_ALTER_S` (120 s).
+- Anforderung und Anmeldung (`sub`, `auth_time`) gelten je einmal. Ohne die zweite Bedingung ließe
+  sich ein still geholtes ID-Token an die Passworteingabe einer anderen Unterschrift hängen.
+
+Eingelöst wird **vor** der Änderung in einer eigenen Transaktion mit Zeilensperre und nicht
+zurückgenommen. Von gleichzeitigen Versuchen erreicht so nur einer die Änderung, auch in
+Plugin-Routen mit eigener Transaktion, die der Core nicht sieht. Scheitert die Änderung fachlich,
+ist die Unterschrift verbraucht; der nächste Versuch bekommt eine neue Anforderung. Eine
+Signatur ohne Änderung ist harmlos, zwei Änderungen mit einer Signatur wären es nicht.
+
+Eine Anforderung gilt `MES_SIGNATUR_ANFORDERUNG_GUELTIG_S` (Standard 900 s: Zeit für den Kommentar
+und eine zweite Person). Ist sie abgelaufen, zählt die Anfrage als nicht unterschrieben und das
+Plugin verlangt die Signatur erneut. Einen Tag nach der Ausgabe werden Anforderungen gelöscht.
+
+Das Plugin bekommt die Signatur als `ctx.signatur`. Der Unterzeichner darf ein anderer Benutzer
+sein (Vier-Augen-Prinzip); was gilt und wie die Signatur gespeichert wird, entscheidet das Plugin.
 Beispiel: `app.plugins.beispiele.signatur_freigabe` (Rezeptur-Freigabe, in der CI aktiv).
 
 **Seiten.** Ein Plugin kann eigene Seiten in die Oberfläche bringen: `oberflaeche` nennt ein

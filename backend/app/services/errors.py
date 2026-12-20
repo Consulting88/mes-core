@@ -2,6 +2,8 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Fehler der Anwendungsfälle; die API übersetzt sie in HTTP-Statuscodes."""
 
+import uuid
+
 
 class ServiceError(Exception):
     pass
@@ -43,10 +45,11 @@ class PluginAbgelehnt(ServiceError):
 class SignaturErforderlich(PluginAbgelehnt):
     """428 – ein Plugin verlangt für diesen Schreibvorgang eine elektronische Signatur.
 
-    Der Client wiederholt die Anfrage mit den Headern ``X-MES-Signatur`` (Token einer frischen
-    Anmeldung), ``X-MES-Signatur-Bedeutung`` und ``X-MES-Signatur-Kommentar`` (URL-kodiert).
+    Die API ergänzt die einmalige Signaturanforderung; den weiteren Ablauf beschreibt
+    ``app.api.signatur``.
     """
 
     def __init__(self, bedeutung: str, hinweis: str) -> None:
         super().__init__(hinweis)
         self.bedeutung = bedeutung
+        self.anforderung_id: uuid.UUID | None = None

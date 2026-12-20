@@ -14981,6 +14981,19 @@
               }
             ],
             "title": "Plugin"
+          },
+          "anforderung": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Anforderung",
+            "description": "Einmalige ID dieser Anforderung, zugleich die nonce der Anmeldung"
           }
         },
         "type": "object",
