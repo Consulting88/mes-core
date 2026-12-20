@@ -3,7 +3,7 @@
 
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import type { ErpRueckmeldung } from "../api/types";
 import { server } from "../test/server";
@@ -26,6 +26,8 @@ function eintrag(teil: Partial<ErpRueckmeldung>): ErpRueckmeldung {
     angelegt_am: "2026-10-30T08:00:00Z",
     gesendet_am: "2026-10-30T08:00:05Z",
     wartet: false,
+    buchung_begonnen_am: null,
+    nachbuchen_ab: null,
     payload: { erp_nr: "1000123", menge: "250", ausschuss: "2.5", einheit: "kg" },
     ...teil,
   };
@@ -69,7 +71,14 @@ function basis(verbrauch: ErpRueckmeldung = aufgegeben) {
       return HttpResponse.json({ items, total: items.length, limit: 50, offset: 0 });
     }),
     http.get("*/api/v1/erp-rueckmeldungen/zusammenfassung", () =>
-      HttpResponse.json({ ziel: "SAP (Mock)", offen: 1, gesendet: 1, fehler: 0, aufgegeben: 1 }),
+      HttpResponse.json({
+        ziel: "SAP (Mock)",
+        offen: 1,
+        gesendet: 1,
+        fehler: 0,
+        aufgegeben: 1,
+        unklar: 0,
+      }),
     ),
   );
 }
@@ -116,6 +125,78 @@ describe("ErpRueckmeldungenPage", () => {
     await waitFor(() => expect(gesendet).toBe(true));
     // Wieder offen → der Knopf verschwindet, der Worker übernimmt.
     await waitFor(() => expect(screen.queryByRole("button", { name: "Erneut senden" })).toBeNull());
+  });
+
+  const unklar: ErpRueckmeldung = {
+    ...aufgegeben,
+    status: "unklar",
+    versuche: 1,
+    letzter_fehler: "Im ERP bisher kein Beleg mit diesem Schlüssel gefunden",
+    buchung_begonnen_am: "2026-10-30T08:00:00Z",
+    nachbuchen_ab: "2026-10-30T08:10:00Z",
+  };
+
+  it("unklarer Ausgang: hält den Beleg aus SAP fest", async () => {
+    let gemeldet: unknown;
+    basis(unklar);
+    server.use(
+      http.post(`*/api/v1/erp-rueckmeldungen/${unklar.id}/gebucht`, async ({ request }) => {
+        gemeldet = await request.json();
+        const neu: ErpRueckmeldung = { ...unklar, status: "gesendet", erp_beleg: "4900001234" };
+        basis(neu);
+        return HttpResponse.json(neu);
+      }),
+    );
+    renderWith(<ErpRueckmeldungenPage />, { role: "planer" });
+
+    await verbrauchOeffnen();
+    expect(screen.getAllByText("Ausgang unklar, bitte in SAP prüfen")).toHaveLength(2);
+    // So kurz steht der Schlüssel im Kopftext des Materialbelegs.
+    expect(screen.getByText(unklar.schluessel.slice(0, 25))).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Erneut senden" })).toBeNull();
+    const knopf = screen.getByRole("button", { name: "Ist in SAP gebucht" });
+    expect(knopf).toBeDisabled();
+    fireEvent.change(screen.getByLabelText("Belegnummer in SAP"), {
+      target: { value: " 4900001234 " },
+    });
+    fireEvent.click(knopf);
+
+    await waitFor(() => expect(gemeldet).toEqual({ beleg: "4900001234" }));
+    await waitFor(() =>
+      expect(screen.queryByRole("button", { name: "Ist in SAP gebucht" })).toBeNull(),
+    );
+  });
+
+  it("unklarer Ausgang: sendet erst nach Rückfrage erneut", async () => {
+    let gemeldet = 0;
+    basis(unklar);
+    server.use(
+      http.post(`*/api/v1/erp-rueckmeldungen/${unklar.id}/nicht-gebucht`, () => {
+        gemeldet += 1;
+        const neu: ErpRueckmeldung = { ...unklar, status: "offen" };
+        basis(neu);
+        return HttpResponse.json(neu);
+      }),
+    );
+    const frage = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
+    renderWith(<ErpRueckmeldungenPage />, { role: "planer" });
+
+    await verbrauchOeffnen();
+    const knopf = screen.getByRole("button", { name: "Nicht gebucht, erneut senden" });
+    fireEvent.click(knopf);
+    expect(gemeldet).toBe(0);
+    fireEvent.click(knopf);
+    await waitFor(() => expect(gemeldet).toBe(1));
+    frage.mockRestore();
+  });
+
+  it("unklarer Ausgang: Lesende können nicht entscheiden", async () => {
+    basis(unklar);
+    renderWith(<ErpRueckmeldungenPage />, { role: "qualitaet" });
+
+    await verbrauchOeffnen();
+    expect(screen.getAllByText("Ausgang unklar, bitte in SAP prüfen")).toHaveLength(2);
+    expect(screen.queryByRole("button", { name: /gebucht/ })).toBeNull();
   });
 
   it("Lesende sehen keinen Knopf zum erneuten Senden", async () => {

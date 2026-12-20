@@ -405,7 +405,8 @@
       "offen": "Offen",
       "gesendet": "Gesendet",
       "fehler": "Fehler",
-      "aufgegeben": "Aufgegeben"
+      "aufgegeben": "Aufgegeben",
+      "unklar": "Unklar"
     },
     "arten": {
       "menge": "Menge",
@@ -430,7 +431,17 @@
     "gesendet": "Gesendet am",
     "letzterFehler": "Letzter Fehler",
     "payload": "Inhalt (an den Adapter)",
-    "erneutSenden": "Erneut senden"
+    "erneutSenden": "Erneut senden",
+    "naechsteSuche": "Nächste Suche",
+    "unklarTitel": "Ausgang unklar, bitte in SAP prüfen",
+    "unklarHinweis": "Es steht nicht fest, ob SAP diese Rückmeldung gebucht hat. Damit nichts doppelt gebucht wird, sendet MES Core sie nicht von selbst noch einmal. Es sucht den Beleg weiter und schließt die Rückmeldung ab, sobald er gefunden ist. Bis dahin warten auch spätere Rückmeldungen dieses Auftrags.",
+    "suchtextRueckmeldung": "So steht sie im Rückmeldetext in SAP:",
+    "suchtextVerbrauch": "So steht sie im Kopftext des Materialbelegs in SAP:",
+    "belegnummer": "Belegnummer in SAP",
+    "istGebucht": "Ist in SAP gebucht",
+    "nichtGebucht": "Nicht gebucht, erneut senden",
+    "nichtGebuchtFrage": "Haben Sie in SAP geprüft, dass es keinen Beleg gibt? Sonst wird doppelt gebucht.",
+    "nichtGebuchtAb": "Möglich ab {{zeit}}. Vorher könnte SAP die Buchung noch ausführen."
   },
   "plugins": {
     "title": "Plugins",

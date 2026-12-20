@@ -15,11 +15,19 @@ export interface SignaturAnforderung {
   bedeutung: string;
   hinweis: string;
   plugin?: string | null;
+  /** Einmalige ID; sie geht als ``nonce`` in die Anmeldung des Unterzeichners. */
+  anforderung: string;
 }
 
-/** Geleistete Signatur: Token einer frischen Anmeldung plus Bedeutung und Kommentar. */
-export interface SignaturDaten {
+/** Tokens einer neuen Anmeldung: Access-Token und ID-Token (bestätigt die ``nonce``). */
+export interface SignaturTokens {
   token: string;
+  nachweis: string;
+}
+
+/** Geleistete Signatur zu einer Anforderung. */
+export interface SignaturDaten extends SignaturTokens {
+  anforderung: string;
   bedeutung: string;
   kommentar: string;
 }
@@ -95,6 +103,8 @@ export async function request<T>(
   if (version !== undefined) headers["If-Match"] = `"${String(version)}"`;
   if (signatur) {
     headers["X-MES-Signatur"] = signatur.token;
+    headers["X-MES-Signatur-Nachweis"] = signatur.nachweis;
+    headers["X-MES-Signatur-Anforderung"] = signatur.anforderung;
     headers["X-MES-Signatur-Bedeutung"] = encodeURIComponent(signatur.bedeutung);
     headers["X-MES-Signatur-Kommentar"] = encodeURIComponent(signatur.kommentar);
   }

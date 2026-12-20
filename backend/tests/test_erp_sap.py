@@ -14,7 +14,7 @@ from pydantic import SecretStr, ValidationError
 
 from app.config import Settings
 from app.domain.erp_rueckmeldung import Zustellung
-from app.integrations.erp import ErpNichtErreichbar
+from app.integrations.erp import AusgangUnklar, ErpFehler, ErpNichtErreichbar
 from app.integrations.sap_odata import (
     SapClient,
     SapFehler,
@@ -131,6 +131,11 @@ def _zustellung(art: str, **payload: Any) -> Zustellung:
     )
 
 
+async def _senden(ziel: SapODataZiel, zustellung: Zustellung) -> str:
+    """Wie die Outbox: erst suchen, dann buchen."""
+    return await ziel.suchen(zustellung) or await ziel.buchen(zustellung)
+
+
 class SimuliertesSap:
     """Merkt sich Anfragen; Antworten je Fall über die Attribute."""
 
@@ -172,7 +177,7 @@ async def test_target_posts_quantity_confirmation_with_csrf_token() -> None:
     client = _client(sap)
     ziel = SapODataZiel(client, vorgang="0020", folge="0")
 
-    beleg = await ziel.senden(_zustellung("menge", menge="120", ausschuss="2"))
+    beleg = await _senden(ziel, _zustellung("menge", menge="120", ausschuss="2"))
 
     assert beleg == "0000012345/1"
     [post] = sap.posts()
@@ -191,7 +196,7 @@ async def test_target_posts_quantity_confirmation_with_csrf_token() -> None:
         "ConfirmationText eq '0b7c3c1e-2f7e-4a52-9d0e-6a1d1c2b3a4f'" in suche.url.params["$filter"]
     )
     # Ein zweites Senden nutzt das Token weiter.
-    await ziel.senden(_zustellung("menge", menge="5", ausschuss="0"))
+    await _senden(ziel, _zustellung("menge", menge="5", ausschuss="0"))
     assert sum(1 for a in sap.anfragen if a.headers.get("x-csrf-token") == "fetch") == 1
     await client.aclose()
 
@@ -201,7 +206,7 @@ async def test_target_is_idempotent_via_document_text() -> None:
     sap.vorhanden = [{"ConfirmationGroup": "0000099999", "ConfirmationCount": "3"}]
     client = _client(sap)
 
-    beleg = await SapODataZiel(client).senden(_zustellung("menge", menge="1", ausschuss="0"))
+    beleg = await _senden(SapODataZiel(client), _zustellung("menge", menge="1", ausschuss="0"))
     await client.aclose()
 
     assert beleg == "0000099999/3"
@@ -212,10 +217,10 @@ async def test_target_renews_expired_csrf_token_once() -> None:
     sap = SimuliertesSap()
     client = _client(sap)
     ziel = SapODataZiel(client)
-    await ziel.senden(_zustellung("menge", menge="1", ausschuss="0"))
+    await _senden(ziel, _zustellung("menge", menge="1", ausschuss="0"))
 
     sap.token_abgelaufen = True
-    assert await ziel.senden(_zustellung("menge", menge="2", ausschuss="0")) == "0000012345/1"
+    assert await _senden(ziel, _zustellung("menge", menge="2", ausschuss="0")) == "0000012345/1"
     await client.aclose()
 
     tokens = [a.headers["x-csrf-token"] for a in sap.posts()]
@@ -226,8 +231,9 @@ async def test_target_books_consumption_as_material_document() -> None:
     sap = SimuliertesSap()
     client = _client(sap)
 
-    beleg = await SapODataZiel(client).senden(
-        _zustellung("verbrauch", menge="-1.5", material_nummer="200-1001", chargennr="CH-1")
+    beleg = await _senden(
+        SapODataZiel(client),
+        _zustellung("verbrauch", menge="-1.5", material_nummer="200-1001", chargennr="CH-1"),
     )
     await client.aclose()
 
@@ -249,12 +255,8 @@ async def test_errors_are_classified_for_the_outbox() -> None:
     client = _client(sap)
     ziel = SapODataZiel(client)
     with pytest.raises(SapFehler, match="RU/372: Vorgang fehlt"):
-        await ziel.senden(_zustellung("menge", menge="1", ausschuss="0"))
+        await _senden(ziel, _zustellung("menge", menge="1", ausschuss="0"))
 
-    sap.post_status = 503
-    sap.post_fehler = {"code": "/IWFND/CM_BEC/026", "message": {"value": "Wartung"}}
-    with pytest.raises(ErpNichtErreichbar, match="Wartung"):
-        await ziel.senden(_zustellung("menge", menge="1", ausschuss="0"))
     await client.aclose()
 
     def netz_weg(request: httpx.Request) -> httpx.Response:
@@ -264,6 +266,106 @@ async def test_errors_are_classified_for_the_outbox() -> None:
     with pytest.raises(ErpNichtErreichbar, match="nicht erreichbar"):
         await SapODataQuelle(weg, {}).offene_auftraege()
     await weg.aclose()
+
+
+@pytest.mark.parametrize(
+    "antwort",
+    [
+        httpx.ReadTimeout("zu langsam"),
+        httpx.WriteTimeout("zu langsam"),
+        httpx.ReadError("Verbindung getrennt"),
+        httpx.RemoteProtocolError("Server disconnected without sending a response"),
+        httpx.Response(500, json={"error": {"code": "X", "message": {"value": "Dump"}}}),
+        httpx.Response(502, text="Bad Gateway"),
+        httpx.Response(504, text="Gateway Timeout"),
+        httpx.Response(408, text="Request Timeout"),
+        httpx.Response(302, headers={"location": "/login"}),
+        httpx.Response(201, text="<html>"),
+        httpx.Response(201, json={"d": {"ConfirmationGroup": "", "ConfirmationCount": "1"}}),
+        httpx.Response(201, json={"d": None}),
+        httpx.Response(204),
+    ],
+    ids=lambda a: type(a).__name__ if isinstance(a, Exception) else f"{a.status_code}",
+)
+async def test_unknown_outcome_after_sending(antwort: httpx.Response | Exception) -> None:
+    sap = SimuliertesSap()
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.method != "POST":
+            return sap(request)
+        if isinstance(antwort, Exception):
+            raise antwort
+        return antwort
+
+    client = _client(handler)
+    with pytest.raises(AusgangUnklar):
+        await SapODataZiel(client).buchen(_zustellung("menge", menge="1", ausschuss="0"))
+    await client.aclose()
+
+
+@pytest.mark.parametrize(
+    ("antwort", "methode"),
+    [
+        (httpx.ConnectError("keine Route"), "POST"),
+        (httpx.ConnectTimeout("keine Route"), "POST"),
+        (httpx.Response(401), "POST"),
+        (httpx.Response(403), "POST"),
+        (httpx.Response(422), "POST"),
+        (httpx.Response(429), "POST"),
+        # Ohne CSRF-Token geht die Buchung gar nicht erst los.
+        (httpx.ReadTimeout("zu langsam"), "GET"),
+        (httpx.Response(503), "GET"),
+        (httpx.Response(200), "GET"),
+    ],
+)
+async def test_certain_failure_may_be_retried(
+    antwort: httpx.Response | Exception, methode: str
+) -> None:
+    sap = SimuliertesSap()
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.method != methode:
+            return sap(request)
+        if isinstance(antwort, Exception):
+            raise antwort
+        return antwort
+
+    client = _client(handler)
+    with pytest.raises(ErpFehler):
+        await SapODataZiel(client).buchen(_zustellung("menge", menge="1", ausschuss="0"))
+    await client.aclose()
+
+
+async def test_search_ignores_cancelled_documents() -> None:
+    sap = SimuliertesSap()
+    client = _client(sap)
+    ziel = SapODataZiel(client)
+    menge = _zustellung("menge", menge="1", ausschuss="0")
+    sap.vorhanden = [
+        {"ConfirmationGroup": "1", "ConfirmationCount": "1", "IsReversed": True},
+        {"ConfirmationGroup": "1", "ConfirmationCount": "2", "IsReversal": "X"},
+    ]
+    assert await ziel.suchen(menge) is None
+    sap.vorhanden.append({"ConfirmationGroup": "1", "ConfirmationCount": "3", "IsReversed": False})
+    assert await ziel.suchen(menge) == "1/3"
+    sap.vorhanden = [{"ConfirmationText": "von Hand", "ConfirmationGroup": "9"}]
+    with pytest.raises(SapFehler, match="Filter wirkt nicht"):
+        await ziel.suchen(menge)
+
+    def beleg(nr: str, **position: Any) -> dict[str, Any]:
+        return {"MaterialDocument": nr, "to_MaterialDocumentItem": {"results": [position]}}
+
+    verbrauch = _zustellung("verbrauch", menge="1", material_nummer="M", chargennr="C")
+    sap.vorhanden = [
+        beleg("49001", GoodsMovementIsCancelled=True, ReversedMaterialDocument=""),
+        beleg("49002", GoodsMovementIsCancelled=False, ReversedMaterialDocument="49001"),
+    ]
+    assert await ziel.suchen(verbrauch) is None
+    sap.vorhanden.append(
+        beleg("49003", GoodsMovementIsCancelled=False, ReversedMaterialDocument="")
+    )
+    assert await ziel.suchen(verbrauch) == "49003"
+    await client.aclose()
 
 
 @pytest.fixture
