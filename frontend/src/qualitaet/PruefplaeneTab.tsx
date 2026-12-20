@@ -6,6 +6,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useApi } from "../api/client";
+import { eingabeZahl, normalizeDecimal } from "../api/forms";
 import type { MerkmalArt, MerkmalEingabe, PruefAnlass, Pruefplan } from "../api/types";
 import { useCan } from "../auth/me";
 import {
@@ -115,6 +116,15 @@ const LEERES_MERKMAL: MerkmalEingabe = {
   stichprobe: 1,
 };
 
+function zurEingabe(m: MerkmalEingabe): MerkmalEingabe {
+  return {
+    ...m,
+    sollwert: eingabeZahl(m.sollwert ?? ""),
+    toleranz_min: eingabeZahl(m.toleranz_min ?? ""),
+    toleranz_max: eingabeZahl(m.toleranz_max ?? ""),
+  };
+}
+
 function PlanForm({ editing, onClose }: { editing: Editing; onClose: () => void }) {
   const { t } = useTranslation();
   const api = useApi();
@@ -124,22 +134,29 @@ function PlanForm({ editing, onClose }: { editing: Editing; onClose: () => void 
   const [materialId, setMaterialId] = useState(plan?.material_id ?? "");
   const [anlass, setAnlass] = useState<PruefAnlass>(plan?.anlass ?? "wareneingang");
   const [bezeichnung, setBezeichnung] = useState(plan?.bezeichnung ?? "");
-  const [intervall, setIntervall] = useState(plan?.intervall_menge ?? "");
+  const [intervall, setIntervall] = useState(eingabeZahl(plan?.intervall_menge ?? ""));
   const [aktiv, setAktiv] = useState(plan?.aktiv ?? true);
   const [merkmale, setMerkmale] = useState<MerkmalEingabe[]>(
-    plan ? plan.merkmale.map((m) => ({ ...m })) : [{ ...LEERES_MERKMAL }],
+    plan ? plan.merkmale.map(zurEingabe) : [{ ...LEERES_MERKMAL }],
   );
 
   const aendern = (i: number, feld: Partial<MerkmalEingabe>) =>
     setMerkmale((alt) => alt.map((m, j) => (j === i ? { ...m, ...feld } : m)));
-  const zahl = (v: string) => (v.trim() === "" ? null : v.trim().replace(",", "."));
+  // Im Formular steht, was getippt wurde; umgerechnet wird erst beim Speichern.
+  const zahl = (v?: string | number | null) =>
+    typeof v === "number" ? String(v) : v?.trim() ? normalizeDecimal(v) : null;
 
   const save = useMutation({
     mutationFn: () => {
       const kopf = {
         bezeichnung,
         intervall_menge: anlass === "fertigung" ? zahl(intervall) : null,
-        merkmale,
+        merkmale: merkmale.map((m) => ({
+          ...m,
+          sollwert: zahl(m.sollwert),
+          toleranz_min: zahl(m.toleranz_min),
+          toleranz_max: zahl(m.toleranz_max),
+        })),
       };
       return plan
         ? api.patch<Pruefplan>(`${PLAENE_URL}/${plan.id}`, { ...kopf, aktiv }, plan.version)
@@ -251,7 +268,7 @@ function PlanForm({ editing, onClose }: { editing: Editing; onClose: () => void 
                     placeholder={t(label)}
                     aria-label={t(label)}
                     value={m[feld] ?? ""}
-                    onChange={(e) => aendern(i, { [feld]: zahl(e.target.value) })}
+                    onChange={(e) => aendern(i, { [feld]: e.target.value })}
                   />
                 ))}
               {m.art === "quantitativ" && (

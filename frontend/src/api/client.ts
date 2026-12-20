@@ -1,7 +1,9 @@
 // SPDX-FileCopyrightText: 2026 Tedex
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { createContext, useContext, useMemo } from "react";
+import { createContext, useContext, useLayoutEffect, useMemo, useRef } from "react";
+
+import i18n from "../i18n";
 
 export interface FieldError {
   feld: string;
@@ -40,6 +42,9 @@ export class ApiError extends Error {
     super(message);
   }
 }
+
+/** Server nicht erreichbar oder keine Antwort: ob die Anfrage ankam, ist offen. */
+export class NetzwerkError extends Error {}
 
 export class SignaturErforderlichError extends ApiError {
   constructor(
@@ -98,6 +103,10 @@ export async function request<T>(
     method,
     headers,
     body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
+  }).catch(() => {
+    throw new NetzwerkError(
+      i18n.t(method === "GET" ? "errors.netzwerkLesen" : "errors.netzwerkSchreiben"),
+    );
   });
   if (!response.ok) {
     const problem = (await response.json().catch(() => ({}))) as ProblemDetails;
@@ -164,14 +173,20 @@ export function useApi() {
   const token = useContext(AccessTokenContext);
   const signieren = useContext(SignaturContext);
   if (!token) throw new Error("useApi außerhalb von AccessTokenContext");
+  // Immer das neueste Token: Während eines Signaturdialogs läuft das alte ab. Und die API bleibt
+  // beim Erneuern dieselbe, sonst würden Plugin-Seiten neu eingehängt und Eingaben gingen verloren.
+  const aktuell = useRef(token);
+  useLayoutEffect(() => {
+    aktuell.current = token;
+  }, [token]);
   return useMemo(() => {
     const schreiben = <T>(method: Method, path: string, options: RequestOptions) =>
       mitSignatur(
-        (signatur) => request<T>(method, path, token, { ...options, signatur }),
+        (signatur) => request<T>(method, path, aktuell.current, { ...options, signatur }),
         signieren,
       );
     return {
-      get: <T>(path: string, query?: Query) => request<T>("GET", path, token, { query }),
+      get: <T>(path: string, query?: Query) => request<T>("GET", path, aktuell.current, { query }),
       post: <T>(path: string, body?: unknown, version?: number, query?: Query) =>
         schreiben<T>("POST", path, { body, version, query }),
       patch: <T>(path: string, body: unknown, version: number) =>
@@ -179,5 +194,5 @@ export function useApi() {
       put: <T>(path: string, body: unknown, version: number) =>
         schreiben<T>("PUT", path, { body, version }),
     };
-  }, [token, signieren]);
+  }, [signieren]);
 }

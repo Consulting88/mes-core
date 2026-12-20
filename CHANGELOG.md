@@ -10,6 +10,15 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ## [Unreleased]
 
+## [0.3.0] – 2026-12-20
+
+Qualitätsmanagement, Abweichungen, Instandhaltung, Leitstand und SAP-Adapter; dazu Korrekturen an
+Buchungen, Chargenfreigabe und Event-Zustellung.
+
+**Update von 0.2.0:** vorher die Datenbank sichern, dann im Ordner `deploy` nach `git pull`
+`docker compose up -d --build --wait`. Die Migrationen 0012 bis 0019 und die neue
+TimescaleDB-Version laufen dabei mit. Neue Einträge in `.env.example` sind optional.
+
 ### Neu
 
 - Instandhaltung: neue Rolle `instandhaltung` (Demo-Benutzer `demo-instandhaltung`) und Bereich
@@ -59,7 +68,12 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 - ERP-Adapter `sap`: SAP S/4HANA über OData v2 – freigegebene Fertigungsaufträge abrufen
   (je Werk, mit Blättern, Linie über den Arbeitsplatz des ersten Vorgangs), Mengen und Abschluss
   als Zeitrückmeldung, Chargenverbrauch als Materialbeleg; CSRF-Token, Basic Auth, Mandant,
-  Idempotenz über den Belegtext. Einrichtung: [docs/erp-sap.md](docs/erp-sap.md).
+  Idempotenz über den Belegtext. Einrichtung: [docs/erp-sap.md](docs/erp-sap.md). Gegen ein
+  echtes S/4HANA noch nicht erprobt.
+- Plugin-API: `ausfuehrung_lesen` (jetzt `format` 2) enthält auch die Qualitätsdaten eines
+  Auftrags: Prüfungen, fehlende Prüfungen, Abweichungen, Störmeldungen und alle verarbeiteten
+  Chargen mit Status und offenen Abweichungen. `betroffene_auftraege` nennt die Aufträge, deren
+  Daten ein Event ändern kann; `Plugin.sessionmaker` gibt `on_event` Datenbankzugriff.
 
 ### Geändert
 
@@ -75,6 +89,31 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
   die Zahl offener Abweichungen (`offene_abweichungen`).
 - SAP-Rückmeldungen (auch im Mock) enthalten Vorgang und Folge (`OrderOperation`, `Sequence`),
   wie es die Zeitrückmeldung in S/4HANA verlangt.
+- Eine Erzeugnis-Charge lässt sich erst freigeben, wenn ihr Auftrag beendet oder abgebrochen ist.
+  Vorher konnte sie ohne die noch ausstehenden Prüfungen frei werden und blieb es.
+- Ist eine verarbeitete Charge (über alle Stufen) gesperrt oder hat sie offene Abweichungen, geht
+  die Freigabe nur als Sonderfreigabe; die betroffenen Chargen stehen im Event (`vorstufen`).
+
+### Behoben
+
+- Werkerterminal: Vorbelegte Mengen und Sollwerte ab 1000 wurden um den Faktor 1000 zu klein
+  gebucht („2.000“ als 2). Eingabefelder zeigen jetzt keine Tausenderpunkte mehr; mehrdeutige
+  Eingaben wie „2.000“ werden überall abgelehnt statt umgedeutet. **Bestehende Buchungen ab 1000
+  bitte prüfen**, sie werden nicht automatisch korrigiert.
+- Werkerterminal: Ohne Netz wartete eine Buchung unsichtbar und ging nach der Wiederverbindung
+  zusätzlich zur neu eingegebenen durch. Sie schlägt jetzt sofort mit einer Meldung fehl; eine
+  Leiste zeigt die fehlende Verbindung.
+- Auftragsabbruch nach dem Start beendet den offenen Stillstand und die Laufzeit. Vorher zählte
+  die Linie in der OEE weiter als belegt, und der nächste Auftrag ließ sich nicht unterbrechen.
+  Migration 0019 schließt die Zeiten bereits abgebrochener Aufträge zum Zeitpunkt des Abbruchs.
+  Ans ERP geht beim Abbruch weiterhin keine Endrückmeldung.
+- Plugins (`on_event`) und MQTT verloren das Event einer Buchung, wenn eine später begonnene vor
+  ihr fertig war, etwa bei einem Rückruf über viele Chargen. Die Zustellung wartet jetzt auf noch
+  laufende Transaktionen; zurückgerollte Nummern halten sie nicht auf.
+- Eine Signatur ging ohne Meldung verloren, wenn die Sitzung während des Dialogs erneuert wurde
+  oder ablief. Plugin-Seiten werden beim Erneuern der Sitzung nicht mehr neu geladen, Eingaben
+  bleiben stehen. Ein von Hand geschlossenes Anmeldefenster beendet das Warten im Dialog.
+- Freigabe und Plugin-Daten lesen nur noch die verwandten Chargen statt der ganzen Genealogie.
 
 ## [0.2.0] – 2026-11-01
 
@@ -135,6 +174,7 @@ Erste Version: der MVP-Scope v1 komplett, lauffähig per Docker Compose.
 - Oberfläche auf Deutsch, Englisch vorbereitet; CI mit Lint, Typprüfung, Tests, REUSE und
   Ende-zu-Ende-Tests gegen den kompletten Stack.
 
-[Unreleased]: https://github.com/Consulting88/mes-core/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/Consulting88/mes-core/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/Consulting88/mes-core/releases/tag/v0.3.0
 [0.2.0]: https://github.com/Consulting88/mes-core/releases/tag/v0.2.0
 [0.1.0]: https://github.com/Consulting88/mes-core/releases/tag/v0.1.0

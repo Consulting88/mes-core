@@ -326,7 +326,28 @@ function ChargeDetail({
       ? `/api/v1/auftraege/${stand.auftrag_id}/pruefungen`
       : `${URL}/${chargeId}/pruefungen`;
   const fehlend = aktion === "frei" ? (stand?.faellig ?? 0) : 0;
+  const herkunft = useQuery({
+    queryKey: ["charge", chargeId, "rueckwaerts"],
+    queryFn: () => api.get<ChargenKnoten[]>(`${URL}/${chargeId}/rueckwaerts`),
+    enabled: aktion === "frei",
+  });
+  // Das Backend prüft dasselbe; hier nur, damit die Sonderfreigabe angeboten wird.
+  const vorstufen =
+    aktion === "frei"
+      ? [
+          ...new Set(
+            (herkunft.data ?? [])
+              .filter(
+                (k) =>
+                  k.ebene > 0 &&
+                  (k.charge.status === "gesperrt" || k.charge.offene_abweichungen > 0),
+              )
+              .map((k) => k.charge.chargennr),
+          ),
+        ]
+      : [];
   const nioFreigabe = aktion === "frei" && Boolean(stand?.nio);
+  const nurSonderfreigabe = nioFreigabe || vorstufen.length > 0;
 
   return (
     <SidePanel title={c ? t("chargen.detailTitel", { nr: c.chargennr }) : "…"} onClose={onClose}>
@@ -470,7 +491,12 @@ function ChargeDetail({
                   {t("chargen.pruefungFehlt", { count: fehlend })}
                 </p>
               )}
-              {nioFreigabe && (
+              {vorstufen.length > 0 && (
+                <p role="alert" className="text-sm font-medium text-red-800">
+                  {t("chargen.vorstufenGesperrt", { chargen: vorstufen.join(", ") })}
+                </p>
+              )}
+              {nurSonderfreigabe && (
                 <label className="flex items-start gap-2 rounded-lg bg-red-50 p-2 text-sm text-red-900">
                   <input
                     type="checkbox"
@@ -480,7 +506,9 @@ function ChargeDetail({
                   />
                   <span>
                     <span className="block font-semibold">{t("chargen.sonderfreigabe")}</span>
-                    {t("chargen.sonderfreigabeHinweis")}
+                    {nioFreigabe
+                      ? t("chargen.sonderfreigabeHinweis")
+                      : t("chargen.sonderfreigabeVorstufe")}
                   </span>
                 </label>
               )}
@@ -509,7 +537,8 @@ function ChargeDetail({
                     !kommentar.trim() ||
                     fehlend > 0 ||
                     (aktion === "frei" && offeneAbweichungen) ||
-                    (nioFreigabe && !sonderfreigabe) ||
+                    (nurSonderfreigabe && !sonderfreigabe) ||
+                    (aktion === "frei" && herkunft.isPending) ||
                     ausfuehren.isPending
                   }
                 >

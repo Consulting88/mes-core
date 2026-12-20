@@ -71,7 +71,7 @@ describe("RezepturEditor", () => {
 
     expect(await screen.findByDisplayValue("Mischen")).toBeInTheDocument();
     expect(screen.getByDisplayValue("Dauer")).toBeInTheDocument();
-    expect(screen.getByDisplayValue("59.2")).toBeInTheDocument();
+    expect(screen.getByDisplayValue("59,2")).toBeInTheDocument();
   });
 
   it("Planer bearbeitet, darf aber nicht freigeben", async () => {

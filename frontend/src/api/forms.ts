@@ -3,6 +3,7 @@
 
 import type { FieldValues, Path, UseFormSetError } from "react-hook-form";
 
+import i18n from "../i18n";
 import { ApiError } from "./client";
 
 /**
@@ -25,9 +26,26 @@ export function applyFieldErrors<T extends FieldValues>(
   return applied;
 }
 
-/** Deutsches Komma erlauben: "12,5" → "12.5". */
+/** "2.000" ist im Deutschen zweitausend, für die API aber 2 – solche Eingaben nie raten. */
+const TAUSENDERPUNKT = /^-?[1-9]\d{0,2}(\.\d{3})+(,\d+)?$/;
+
+/** Deutsches Komma erlauben: "12,5" → "12.5". Mehrdeutiges ("2.000") ist ein Fehler. */
 export function normalizeDecimal(value: string): string {
-  return value.trim().replace(",", ".");
+  const wert = value.trim();
+  if (TAUSENDERPUNKT.test(wert)) throw new Error(i18n.t("errors.tausenderpunkt", { wert }));
+  return wert.replace(",", ".");
 }
 
-export const DECIMAL = /^\d+([.,]\d+)?$/;
+/**
+ * Zahl (der API) als Vorbelegung eines Eingabefelds: Dezimalkomma, nie Tausenderpunkte.
+ * Formatierte Anzeigewerte („2.000“) gehören nicht in Eingabefelder.
+ */
+export function eingabeZahl(wert: string | number): string {
+  const text = String(wert).trim();
+  if (text === "" || /^-?\d+([.,]\d+)?$/.test(text)) return text.replace(".", ",");
+  return new Intl.NumberFormat("de-DE", { useGrouping: false, maximumFractionDigits: 6 }).format(
+    Number(text),
+  );
+}
+
+export const DECIMAL = /^(?![1-9]\d{0,2}\.\d{3}$)\d+([.,]\d+)?$/;

@@ -20,7 +20,7 @@ from tests.integration.api_helpers import (
     problem,
 )
 from tests.integration.conftest import as_role, unique
-from tests.integration.test_api_chargen import wareneingang
+from tests.integration.test_api_chargen import beenden, wareneingang
 
 ABW = "/api/v1/abweichungen"
 AUFTRAEGE = "/api/v1/auftraege"
@@ -211,6 +211,7 @@ async def test_out_of_tolerance_step_blocks_product_lot(api: AsyncClient, idp: T
     assert a["titel"] == "Schritt 1 außerhalb der Toleranz: Temperatur"
     assert a["beschreibung"] == "Heizung überschwingt\n\nTemperatur: 85 (Toleranz 70 – 80 °C)"
 
+    await beenden(api, idp, state)
     lot = ok(await api.get(f"{CHARGEN}/{erzeugnis['id']}", headers=werker))
     assert lot["offene_abweichungen"] == 1
     qs = {**as_role(idp, "qualitaet"), "If-Match": f'"{lot["version"]}"'}

@@ -160,3 +160,15 @@ def test_release_rules(fehlend: int, nio: bool, sonderfreigabe: bool, meldung: s
     else:
         with pytest.raises(FreigabeNachPruefungError, match=meldung):
             ensure_freigabe(fehlend=fehlend, nio=nio, sonderfreigabe=sonderfreigabe)
+
+
+@pytest.mark.parametrize("sonderfreigabe", [False, True])
+def test_release_waits_for_the_producing_order(sonderfreigabe: bool) -> None:
+    with pytest.raises(FreigabeNachPruefungError, match="A-1 ist noch nicht beendet"):
+        ensure_freigabe(fehlend=0, nio=True, sonderfreigabe=sonderfreigabe, offener_auftrag="A-1")
+
+
+def test_blocked_input_lots_need_a_concession() -> None:
+    with pytest.raises(FreigabeNachPruefungError, match=r"CH-1, CH-2 .*Sonderfreigabe"):
+        ensure_freigabe(fehlend=0, nio=False, sonderfreigabe=False, vorstufen=["CH-1", "CH-2"])
+    ensure_freigabe(fehlend=0, nio=False, sonderfreigabe=True, vorstufen=["CH-1"])

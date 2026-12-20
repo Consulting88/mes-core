@@ -9,7 +9,16 @@ from dataclasses import dataclass
 from sqlalchemy import Select, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.models import Equipment, Event, ImportLauf, JobOrder, Material, OperationsDefinition
+from app.db.models import (
+    Equipment,
+    Event,
+    ImportLauf,
+    JobOrder,
+    JobResponse,
+    Material,
+    OperationsDefinition,
+    Stillstand,
+)
 from app.domain.auftrag import AuftragsZeile, ZeilenErgebnis, zaehle
 from app.domain.enums import (
     EquipmentType,
@@ -333,6 +342,28 @@ async def get_auftrag(sessionmaker: Sessionmaker, auftrag_id: uuid.UUID) -> Auft
         return await _uebersicht(session, auftrag_id)
 
 
+async def _ausfuehrung_schliessen(session: AsyncSession, auftrag_id: uuid.UUID) -> None:
+    """Abbruch nach dem Start: offenen Stillstand und Laufzeit beenden, damit die Linie frei ist.
+
+    Ohne Endrückmeldung ans ERP: die gebuchten Mengen sind gemeldet, ob der Auftrag dort
+    abgeschlossen wird, entscheidet die Planung.
+    """
+    for eintrag in (
+        *await session.scalars(
+            select(Stillstand).where(
+                Stillstand.job_order_id == auftrag_id, Stillstand.ende.is_(None)
+            )
+        ),
+        *await session.scalars(
+            select(JobResponse).where(
+                JobResponse.job_order_id == auftrag_id, JobResponse.ende.is_(None)
+            )
+        ),
+    ):
+        eintrag.ende = func.now()
+    await session.flush()
+
+
 async def statuswechsel(
     sessionmaker: Sessionmaker,
     principal: Principal,
@@ -346,6 +377,8 @@ async def statuswechsel(
             raise NotFoundError("Auftrag", auftrag_id)
         check_version(auftrag, expected_version)
         ensure_job_order_transition(JobOrderStatus(auftrag.status), ziel)
+        if ziel is JobOrderStatus.ABGEBROCHEN:
+            await _ausfuehrung_schliessen(session, auftrag.id)
         auftrag.status = ziel.value
         await session.flush()
         await session.refresh(auftrag)

@@ -6,6 +6,8 @@ import uuid
 from typing import Any
 
 from httpx import AsyncClient, Response
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncEngine
 
 from tests.auth_helpers import TestIdp
 from tests.integration.api_helpers import create_linie, create_material, if_match, ok, problem
@@ -268,3 +270,96 @@ async def test_lot_search_and_scanner_lookup(api: AsyncClient, idp: TestIdp) -> 
         ),
         409,
     )
+
+
+async def status_setzen(
+    api: AsyncClient, idp: TestIdp, lot_id: str, status: str, **felder: Any
+) -> Response:
+    qs = as_role(idp, "qualitaet")
+    lot = ok(await api.get(f"{CHARGEN}/{lot_id}", headers=qs))
+    return await api.post(
+        f"{CHARGEN}/{lot_id}/status",
+        json={"status": status, "kommentar": "QS-Entscheid", **felder},
+        headers={**qs, "If-Match": f'"{lot["version"]}"'},
+    )
+
+
+async def produzieren(
+    api: AsyncClient, idp: TestIdp, erzeugnis: dict[str, Any], lot_id: str
+) -> dict[str, Any]:
+    """Auftrag starten, aus ``lot_id`` verbrauchen, 100 kg buchen; noch nicht beendet."""
+    werker = as_role(idp, "werker")
+    a = await gestarteter_auftrag(api, idp, erzeugnis, "100")
+    url = f"{AUFTRAEGE}/{a['auftrag']['id']}"
+    ok(await api.post(f"{url}/verbrauch", json=verbrauch(lot_id, "20"), headers=werker))
+    buchung = {"id": str(uuid.uuid4()), "menge": "100", "ausschuss": "0"}
+    return ok(await api.post(f"{url}/buchungen", json=buchung, headers=werker))
+
+
+async def beenden(api: AsyncClient, idp: TestIdp, stand: dict[str, Any]) -> None:
+    ok(
+        await api.post(
+            f"{AUFTRAEGE}/{stand['auftrag']['id']}/beenden",
+            headers={
+                **as_role(idp, "werker"),
+                "If-Match": f'"{stand["auftrag"]["version"]}"',
+            },
+        )
+    )
+
+
+async def test_product_lot_is_released_only_after_the_order(api: AsyncClient, idp: TestIdp) -> None:
+    roh = await create_material(api, idp, chargenpflichtig=True)
+    mischung = await create_material(api, idp, chargenpflichtig=True)
+    await rezeptur(api, idp, mischung, roh)
+    lot = await freigeben(api, idp, await wareneingang(api, idp, roh, "100"))
+    stand = await produzieren(api, idp, mischung, lot["id"])
+    erzeugnis = stand["chargen"]["erzeugnis"]["id"]
+
+    for felder in ({}, {"sonderfreigabe": True}):
+        abgelehnt = problem(await status_setzen(api, idp, erzeugnis, "frei", **felder), 409)
+        assert f"{stand['auftrag']['erp_nr']} ist noch nicht beendet" in abgelehnt["detail"]
+
+    await beenden(api, idp, stand)
+    assert ok(await status_setzen(api, idp, erzeugnis, "frei"))["status"] == "frei"
+
+
+async def test_blocked_raw_lot_blocks_products_over_all_stages(
+    api: AsyncClient, idp: TestIdp, owner_engine: AsyncEngine
+) -> None:
+    roh = await create_material(api, idp, chargenpflichtig=True)
+    mischung = await create_material(api, idp, chargenpflichtig=True)
+    fertig = await create_material(api, idp, chargenpflichtig=True)
+    await rezeptur(api, idp, mischung, roh)
+    await rezeptur(api, idp, fertig, mischung)
+    lot = await freigeben(api, idp, await wareneingang(api, idp, roh, "100"))
+    eins = await produzieren(api, idp, mischung, lot["id"])
+    await beenden(api, idp, eins)
+    misch_lot = eins["chargen"]["erzeugnis"]["id"]
+    ok(await status_setzen(api, idp, misch_lot, "frei"))
+    zwei = await produzieren(api, idp, fertig, misch_lot)
+    await beenden(api, idp, zwei)
+    fertig_lot = zwei["chargen"]["erzeugnis"]["id"]
+
+    # Nachträglich gesperrter Rohstoff: steckt über zwei Stufen im Fertigprodukt.
+    ok(await status_setzen(api, idp, lot["id"], "gesperrt"))
+    abgelehnt = problem(await status_setzen(api, idp, fertig_lot, "frei"), 409)
+    assert lot["chargennr"] in abgelehnt["detail"]
+    assert "Sonderfreigabe" in abgelehnt["detail"]
+
+    ok(await status_setzen(api, idp, fertig_lot, "frei", sonderfreigabe=True))
+    async with owner_engine.connect() as conn:
+        payload = await conn.scalar(
+            text(
+                "SELECT payload FROM event WHERE typ = 'charge.freigegeben' "
+                "AND payload->>'id' = :id"
+            ),
+            {"id": fertig_lot},
+        )
+    assert (payload["sonderfreigabe"], payload["vorstufen"]) == (True, [lot["chargennr"]])
+
+    # Rohstoff wieder frei: normale Freigabe, und eine Sonderfreigabe hat keinen Anlass mehr.
+    ok(await status_setzen(api, idp, lot["id"], "frei"))
+    ok(await status_setzen(api, idp, fertig_lot, "gesperrt"))
+    problem(await status_setzen(api, idp, fertig_lot, "frei", sonderfreigabe=True), 409)
+    ok(await status_setzen(api, idp, fertig_lot, "frei"))

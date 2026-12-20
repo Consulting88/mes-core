@@ -116,6 +116,8 @@ class PluginRegistry:
 
     def binden(self, sessionmaker: async_sessionmaker[AsyncSession]) -> None:
         """Schreibvorgänge über ``write()`` mit diesem Sessionmaker durchlaufen die Hooks."""
+        for p in self.plugins:
+            p.sessionmaker = sessionmaker
         if self._vorher or self._nachher:
             sessionmaker.configure(info={INFO_SCHLUESSEL: self})
 

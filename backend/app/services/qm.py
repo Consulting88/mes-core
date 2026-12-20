@@ -531,6 +531,8 @@ async def _speichern(
                 "chargennr": lot.chargennr,
                 "alt": LotStatus.FREI.value,
                 "kommentar": f"Prüfung n. i. O. ({', '.join(nio)}): {kommentar.strip()}",
+                # Kennzeichnet die automatische Sperre; Plugins unterscheiden sie daran von einer
+                # Sperre von Hand (die z. B. eine Signatur verlangt).
                 "pruefung": pruefung_id,
             },
         )
