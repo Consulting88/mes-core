@@ -164,6 +164,8 @@ class Settings(PluginSettings):
     sap_ca_datei: Path | None = None
     """Eigene CA für das TLS-Zertifikat des SAP-Systems."""
 
+    anfrage_max_bytes: int = Field(10 * 1024 * 1024, ge=1024)
+    """Größter Inhalt einer Anfrage; was darüber liegt, wird mit 413 abgebrochen."""
     signatur_max_alter_s: int = Field(120, ge=10)
     """Elektronische Signatur: so alt darf die Anmeldung dahinter höchstens sein."""
     signatur_anforderung_gueltig_s: int = Field(900, ge=60)

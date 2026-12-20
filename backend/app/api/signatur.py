@@ -151,6 +151,9 @@ async def signaturpflicht(
     Ist die Anforderung abgelaufen, läuft die Anfrage ohne Signatur: Das Plugin verlangt sie
     dann erneut, und der Client bekommt eine neue Anforderung.
     """
+    if request.method in ("GET", "HEAD", "OPTIONS") and not request.headers.get(HEADER):
+        yield  # schreibt nichts
+        return
     # Vor der Route: danach sind hochgeladene Dateien geschlossen.
     anfrage_hash = await _anfrage_hash(request)
     marke = None

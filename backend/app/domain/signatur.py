@@ -12,7 +12,7 @@ from dataclasses import dataclass
 
 from app.domain.rules import DomainError
 
-ACR_OHNE_ANMELDUNG = "0"
+ACR_MIT_PASSWORT = "1"
 """OpenID Connect Core, ``acr``: nur über die laufende Sitzung, ohne Eingabe des Benutzers."""
 
 
@@ -71,9 +71,11 @@ def pruefe_einloesung(
         raise SignaturUngueltigError("Die Signaturanforderung gilt für eine andere Anfrage")
     if anmeldung.nonce != str(anforderung.id):
         raise SignaturUngueltigError("Die Anmeldung gehört nicht zu dieser Signaturanforderung")
-    if anmeldung.acr == ACR_OHNE_ANMELDUNG:
+    if anmeldung.acr != ACR_MIT_PASSWORT:
         raise SignaturUngueltigError(
             "Für die Signatur wurde kein Passwort eingegeben (laufende Sitzung verwendet)"
+            if anmeldung.acr == "0"
+            else "Die Anmeldung bestätigt keine Passworteingabe (acr fehlt oder ist unbekannt)"
         )
     if anmeldung.auth_time <= anforderung.anmeldung_nach:
         raise SignaturUngueltigError(

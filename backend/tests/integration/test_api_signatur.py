@@ -201,7 +201,7 @@ async def test_login_of_the_running_session_is_no_signature(
         (still(nonce=None), "gehört nicht"),
         (still(nonce="normale-anmeldung"), "gehört nicht"),
         (still(acr="0"), "kein Passwort"),
-        (still(acr=None), "liegt vor"),  # auch wenn der Identity Provider kein acr liefert
+        (still(acr=None), "bestätigt keine"),  # Client ohne Scope „acr“
     ):
         body = problem(
             await client.post(MATERIALIEN, json=material, headers={**planer, **kopf}), 403

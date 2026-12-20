@@ -38,7 +38,6 @@ def _pruefe(anforderung: Anforderung = ANFORDERUNG, anmeldung: Anmeldung = ANMEL
 
 def test_fresh_login_for_this_request_is_accepted() -> None:
     _pruefe()
-    _pruefe(anmeldung=replace(ANMELDUNG, acr=None))  # andere Identity Provider
 
 
 @pytest.mark.parametrize(
@@ -51,6 +50,8 @@ def test_fresh_login_for_this_request_is_accepted() -> None:
         (ANFORDERUNG, replace(ANMELDUNG, nonce=None), "gehört nicht"),
         (ANFORDERUNG, replace(ANMELDUNG, nonce=str(uuid.uuid4())), "gehört nicht"),
         (ANFORDERUNG, replace(ANMELDUNG, acr="0"), "kein Passwort"),
+        (ANFORDERUNG, replace(ANMELDUNG, acr=None), "bestätigt keine"),
+        (ANFORDERUNG, replace(ANMELDUNG, acr="2"), "bestätigt keine"),
         (ANFORDERUNG, replace(ANMELDUNG, auth_time=1000), "liegt vor"),
     ],
 )

@@ -40,6 +40,7 @@ from app.api import (
     plugins as plugins_api,
 )
 from app.api.errors import register_error_handlers
+from app.api.groessengrenze import Groessengrenze
 from app.api.security import configure_oauth2_urls
 from app.api.signatur import signaturpflicht
 from app.auth.oidc import JwksCache, TokenVerifier
@@ -236,6 +237,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.erp_ziel = erp_ziel
     app.state.plugins = plugins
     register_error_handlers(app)
+    app.add_middleware(Groessengrenze, max_bytes=settings.anfrage_max_bytes)
     app.include_router(health.router)
     app.include_router(me.router)
     for modul in (

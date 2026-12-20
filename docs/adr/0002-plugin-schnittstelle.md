@@ -80,11 +80,15 @@ Passwort eingegeben hat, sonst antwortet er mit 403:
   feldweise.
 - Das ID-Token trägt ihre ID als `nonce`. Die Anmeldung hat also nach der Ausgabe und für diese
   Anforderung begonnen; das gilt ohne Vergleich zweier Uhren.
-- `acr` ist nicht `0`. Mit `0` kennzeichnet Keycloak eine Anmeldung, die ohne Eingabe über die
-  laufende Sitzung lief. Nur so fällt auf, wer sich vor einer Sekunde normal angemeldet hat.
+- `acr` ist `1`. Keycloak liefert `0`, wenn die Anmeldung ohne Eingabe über die laufende Sitzung
+  lief. Nur so fällt auf, wer sich vor einer Sekunde normal angemeldet hat. Fehlt `acr` oder ist
+  es unbekannt, wird abgelehnt; der Client braucht also den Scope `acr` (Keycloak-Standard).
+- **Nicht unterstützt** sind Signaturen über einen externen Identity Provider und Anmeldeflüsse mit
+  Stufen (Step-up, LoA-Bedingung): Dort meldet Keycloak `1` auch ohne neue Passworteingabe. Wer das
+  nutzt, darf die Signatur nicht einsetzen, bis es dafür einen eigenen Client mit festem
+  Passwortformular gibt.
 - `auth_time` liegt nach der Ausstellung des Sitzungstokens (gleiche Uhr) und nach der Ausgabe der
-  Anforderung, Letzteres mit `MES_OIDC_LEEWAY_S` (30 s) Toleranz zwischen den Uhren. Das sichert
-  auch Identity Provider ab, die kein `acr` liefern. Höchstalter: `MES_SIGNATUR_MAX_ALTER_S` (120 s).
+  Anforderung, Letzteres mit `MES_OIDC_LEEWAY_S` (30 s) Toleranz zwischen den Uhren. Höchstalter: `MES_SIGNATUR_MAX_ALTER_S` (120 s).
 - Anforderung und Anmeldung (`sub`, `auth_time`) gelten je einmal. Ohne die zweite Bedingung ließe
   sich ein still geholtes ID-Token an die Passworteingabe einer anderen Unterschrift hängen.
 

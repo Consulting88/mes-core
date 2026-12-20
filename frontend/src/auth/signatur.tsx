@@ -35,7 +35,8 @@ export function SignaturProvider({
   );
   const schliessen = (daten: SignaturDaten | null) => {
     offen?.fertig(daten);
-    setOffen(null);
+    // Ein abgebrochenes Popup kann sich spät melden: nur den eigenen Dialog schließen.
+    setOffen((aktuell) => (aktuell === offen ? null : aktuell));
   };
   return (
     <SignaturContext.Provider value={signieren}>
