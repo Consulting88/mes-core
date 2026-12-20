@@ -429,21 +429,24 @@ describe("Waagenübernahme", () => {
     ],
   });
 
-  function waage(qualitaet: string) {
+  /** alterMs: Alter des Messwerts beim ersten Abruf; spätere Abrufe liefern denselben Wert. */
+  function waage(qualitaet: string, alterMs?: number) {
+    let zeit: Date | null = null;
     server.use(
-      http.get("*/api/v1/tags/aktuell", () =>
-        HttpResponse.json({
+      http.get("*/api/v1/tags/aktuell", () => {
+        zeit ??= new Date(Date.now() - (alterMs ?? 0));
+        return HttpResponse.json({
           equipment_id: "55555555-5555-5555-5555-555555555555",
           uns_pfad: "werk1/mischerei/linie1/waage1",
           equipment_bezeichnung: "Waage 1",
           tag: "gewicht",
           einheit: "kg",
-          zeit: new Date().toISOString(),
+          zeit: alterMs === undefined ? new Date().toISOString() : zeit.toISOString(),
           wert: 50.02,
           wert_text: null,
           qualitaet,
-        }),
-      ),
+        });
+      }),
     );
   }
 
@@ -502,6 +505,32 @@ describe("Waagenübernahme", () => {
 
     expect(await screen.findByText(/weicht vom Messwert/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Von Waage übernehmen" })).toBeEnabled();
+  });
+
+  it("zeigt einen veralteten Messwert nie als frisch", async () => {
+    linieMerken();
+    basis([auftrag], mitWaage);
+    waage("good", 61_000);
+    renderWith(<TerminalPage />, { role: "werker" });
+
+    const live = await screen.findByTestId("live-Gewicht");
+    await waitFor(() => expect(live).toHaveTextContent("50,02 kg"));
+    expect(screen.getByText("veraltet")).toBeInTheDocument();
+    expect(screen.queryByText("stabil")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Von Waage übernehmen" })).toBeDisabled();
+  });
+
+  it("kippt auf veraltet, sobald der Messwert zu alt wird, auch ohne neue Daten", async () => {
+    linieMerken();
+    basis([auftrag], mitWaage);
+    // Läuft 1 s nach dem ersten Abruf ab, vor dem nächsten Abruf (2 s).
+    waage("good", 59_000);
+    renderWith(<TerminalPage />, { role: "werker" });
+
+    expect(await screen.findByText("stabil")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Von Waage übernehmen" })).toBeEnabled();
+    expect(await screen.findByText("veraltet", {}, { timeout: 1_500 })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Von Waage übernehmen" })).toBeDisabled();
   });
 
   it("sperrt die Übernahme, solange die Waage in Bewegung ist", async () => {

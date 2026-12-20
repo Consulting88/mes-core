@@ -45,13 +45,12 @@ export function TerminalPage() {
   const linie = linien.data?.find((l) => l.id === linieId);
   const maschinen = linien.data?.filter((e) => e.parent_id === linieId) ?? [];
 
-  // Gespeicherte Linie existiert nicht mehr (gelöscht/deaktiviert) → erneut wählen.
+  // Gespeicherte Linie existiert nicht mehr (gelöscht/deaktiviert) → erneut wählen. Ohne
+  // `linie` zeigt die Seite ohnehin die Auswahl; hier wird nur der Speicher bereinigt.
+  const verwaist = Boolean(linien.data && linieId && !linie);
   useEffect(() => {
-    if (linien.data && linieId && !linie) {
-      speichereLinie(null);
-      setLinieId(null);
-    }
-  }, [linien.data, linieId, linie]);
+    if (verwaist) speichereLinie(null);
+  }, [verwaist]);
 
   const waehle = (id: string | null) => {
     speichereLinie(id);
