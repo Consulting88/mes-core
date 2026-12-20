@@ -109,7 +109,11 @@ ERP_RUECKMELDUNG = Principal(
 
 def build_erp_ziel(settings: Settings, sap: SapClient | None = None) -> RueckmeldeZiel | None:
     if settings.erp_adapter == "mock":
-        return SapMockZiel(settings.erp_mock_rueckmeldung_datei, settings.erp_mock_fehlerquote)
+        return SapMockZiel(
+            settings.erp_mock_rueckmeldung_datei,
+            settings.erp_mock_fehlerquote,
+            settings.erp_mock_unklarquote,
+        )
     if sap is not None:
         return SapODataZiel(sap, vorgang=settings.sap_vorgang, folge=settings.sap_folge)
     return None

@@ -721,6 +721,8 @@ class ErpRueckmeldung(Base):
     erp_beleg: Mapped[str | None] = mapped_column(String(64))
     angelegt_am: Mapped[datetime] = mapped_column(server_default=func.now())
     gesendet_am: Mapped[datetime | None]
+    buchung_begonnen_am: Mapped[datetime | None]
+    """Gesetzt und committet, bevor die Buchung ans ERP geht; leer, sobald ihr Ausgang feststeht."""
 
 
 class ChangeLog(Base):

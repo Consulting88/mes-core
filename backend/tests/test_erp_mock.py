@@ -1,6 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Tedex
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
+import random
 from datetime import UTC, datetime
 from decimal import Decimal
 from pathlib import Path
@@ -12,6 +13,7 @@ from app.domain.erp_rueckmeldung import Zustellung
 from app.integrations.erp import (
     BEISPIEL_DATEI,
     AuftragsQuelle,
+    AusgangUnklar,
     ErpNichtErreichbar,
     RueckmeldeZiel,
     SapMockQuelle,
@@ -109,18 +111,25 @@ def test_goods_issue_and_return_mapping() -> None:
     assert position["ManufacturingOrder"] == "A-7", "nicht-numerische Nummern bleiben"
 
 
-async def test_mock_target_is_idempotent_and_persists(tmp_path: Path) -> None:
+async def test_mock_target_finds_its_documents_and_persists(tmp_path: Path) -> None:
     datei = tmp_path / "belege.jsonl"
     ziel: RueckmeldeZiel = SapMockZiel(datei)
-    beleg = await ziel.senden(_zustellung("menge", MENGE))
-    assert await ziel.senden(_zustellung("menge", MENGE)) == beleg
-    assert await ziel.senden(_zustellung("menge", MENGE, "k2")) != beleg
+    assert await ziel.suchen(_zustellung("menge", MENGE)) is None
+    beleg = await ziel.buchen(_zustellung("menge", MENGE))
+    assert await ziel.suchen(_zustellung("menge", MENGE)) == beleg
+    assert await ziel.buchen(_zustellung("menge", MENGE, "k2")) != beleg
 
     neu = SapMockZiel(datei)
-    assert await neu.senden(_zustellung("menge", MENGE)) == beleg
+    assert await neu.suchen(_zustellung("menge", MENGE)) == beleg
     assert len(datei.read_text(encoding="utf-8").splitlines()) == 2
 
 
-async def test_mock_target_simulates_outage() -> None:
+async def test_mock_target_simulates_outage_and_unknown_outcome() -> None:
     with pytest.raises(ErpNichtErreichbar):
-        await SapMockZiel(fehlerquote=1.0).senden(_zustellung("menge", MENGE))
+        await SapMockZiel(fehlerquote=1.0).suchen(_zustellung("menge", MENGE))
+
+    ziel = SapMockZiel(unklarquote=1.0, zufall=random.Random(1))  # noqa: S311
+    for n in range(20):
+        with pytest.raises(AusgangUnklar):
+            await ziel.buchen(_zustellung("menge", MENGE, f"k{n}"))
+    assert 0 < len(ziel.belege) < 20, "ein Teil ist trotzdem gebucht"
