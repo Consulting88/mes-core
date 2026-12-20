@@ -8,7 +8,7 @@ import { useTranslation } from "react-i18next";
 import { z } from "zod";
 
 import { useApi } from "../api/client";
-import { DECIMAL, normalizeDecimal } from "../api/forms";
+import { DECIMAL, eingabeZahl, normalizeDecimal } from "../api/forms";
 import type { Rezeptur, RezepturInhalt } from "../api/types";
 import { useCan } from "../auth/me";
 import { Badge, Button, Card, ErrorBanner, inputClass } from "../components/ui";
@@ -63,17 +63,17 @@ function toForm(inhalt: RezepturInhalt): FormValues {
       quittierpflicht: s.quittierpflicht,
       sollparameter: (s.sollparameter ?? []).map((p) => ({
         name: p.name,
-        sollwert: p.sollwert,
+        sollwert: eingabeZahl(p.sollwert),
         einheit: p.einheit,
-        toleranz_min: p.toleranz_min ?? "",
-        toleranz_max: p.toleranz_max ?? "",
+        toleranz_min: eingabeZahl(p.toleranz_min ?? ""),
+        toleranz_max: eingabeZahl(p.toleranz_max ?? ""),
         quelle: p.quelle ?? "",
       })),
     })),
     stueckliste: (inhalt.stueckliste ?? []).map((p) => ({
       material_id: p.material_id,
       rolle: p.rolle,
-      menge: p.menge,
+      menge: eingabeZahl(p.menge),
       schritt: p.schritt == null ? "" : String(p.schritt),
     })),
   };

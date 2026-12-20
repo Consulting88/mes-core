@@ -84,7 +84,8 @@
     "chargeScannenKurz": "Scan lot",
     "buchungKommentar": "Comment (e.g. reason for scrap)",
     "pruefungFaellig_one": "Inspection due",
-    "pruefungFaellig_other": "{{count}} inspections due"
+    "pruefungFaellig_other": "{{count}} inspections due",
+    "erneutBuchen": "Keep this dialog open and book again unchanged: it will not be booked twice."
   },
   "admin": {
     "title": "Master data"
@@ -255,7 +256,10 @@
   "errors": {
     "generic": "Error",
     "conflictTitle": "Changed in the meantime",
-    "reload": "Reload"
+    "reload": "Reload",
+    "tausenderpunkt": "“{{wert}}” is ambiguous. Please enter it without a thousands separator, e.g. 2000 or 2,5.",
+    "netzwerkLesen": "No connection to the server.",
+    "netzwerkSchreiben": "No connection to the server. Your entry has not been confirmed."
   },
   "common": {
     "comingSoon": "This area is under construction.",
@@ -268,7 +272,8 @@
     "close": "Close",
     "bitteWaehlen": "Please select …",
     "ja": "Yes",
-    "nein": "No"
+    "nein": "No",
+    "offline": "No network connection – bookings are not possible right now."
   },
   "auftraege": {
     "title": "Orders",
@@ -379,8 +384,10 @@
     "leer_vorwaerts": "Not used in any product yet.",
     "pruefungFehlt_one": "One inspection is still missing – inspect first, then release.",
     "pruefungFehlt_other": "{{count}} inspections are still missing – inspect first, then release.",
-    "sonderfreigabe": "Concession despite failed inspection",
-    "sonderfreigabeHinweis": "The inspection failed. Release only once the deviation has been closed; the reason is recorded."
+    "sonderfreigabe": "Concession",
+    "sonderfreigabeHinweis": "The inspection failed. Release only once the deviation has been closed; the reason is recorded.",
+    "vorstufenGesperrt": "Lots used in this one are blocked or have open deviations: {{chargen}}",
+    "sonderfreigabeVorstufe": "Release anyway; the reason and the lots concerned are recorded."
   },
   "erp": {
     "title": "ERP confirmations",

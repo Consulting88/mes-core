@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Tedex
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { useContext, useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router-dom";
 
@@ -17,6 +17,11 @@ export function PluginSeite({ laden = importieren }: { laden?: ModulLader }) {
   const plugins = usePluginSeiten();
   const api = useApi();
   const token = useContext(AccessTokenContext);
+  // Nicht als Abhängigkeit des Effekts: Ein erneuertes Token darf die Seite nicht neu einhängen.
+  const aktuellesToken = useRef(token);
+  useLayoutEffect(() => {
+    aktuellesToken.current = token;
+  }, [token]);
   const me = useContext(MeContext);
   const element = useRef<HTMLDivElement>(null);
   const [fehler, setFehler] = useState<unknown>(null);
@@ -41,7 +46,7 @@ export function PluginSeite({ laden = importieren }: { laden?: ModulLader }) {
           benutzer: me ? { username: me.username, name: me.name, roles: me.roles } : null,
           api,
           herunterladen: (path, dateiname, query) =>
-            herunterladen(path, token ?? "", dateiname, query),
+            herunterladen(path, aktuellesToken.current ?? "", dateiname, query),
         });
         aufraeumen = typeof ergebnis === "function" ? ergebnis : undefined;
       })
@@ -52,7 +57,7 @@ export function PluginSeite({ laden = importieren }: { laden?: ModulLader }) {
       aktiv = false;
       aufraeumen?.();
     };
-  }, [skript, seite, plugin, laden, api, token, me, i18n.language]);
+  }, [skript, seite, plugin, laden, api, me, i18n.language]);
 
   if (plugins.isPending) return <p>{t("common.loading")}</p>;
   if (plugins.error) return <ErrorBanner error={plugins.error} />;

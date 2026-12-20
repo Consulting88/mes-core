@@ -1,12 +1,13 @@
 // SPDX-FileCopyrightText: 2026 Tedex
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { AuthProvider } from "react-oidc-context";
 import { BrowserRouter } from "react-router-dom";
 
+import { createQueryClient } from "./api/queryClient";
 import { AuthenticatedApp } from "./AuthenticatedApp";
 import { AuthGate } from "./auth/AuthGate";
 import { oidcSettings } from "./auth/oidc";
@@ -16,7 +17,7 @@ import { RuntimeConfigContext, keycloakUsersUrl, loadConfig } from "./config";
 import i18n from "./i18n";
 import "./index.css";
 
-const queryClient = new QueryClient();
+const queryClient = createQueryClient();
 
 const rootElement = document.getElementById("root");
 if (!rootElement) throw new Error("#root fehlt in index.html");

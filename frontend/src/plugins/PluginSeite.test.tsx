@@ -1,13 +1,17 @@
 // SPDX-FileCopyrightText: 2026 Tedex
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { screen, waitFor } from "@testing-library/react";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { render, screen, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
-import { Route, Routes } from "react-router-dom";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 
 import { App } from "../App";
+import { AccessTokenContext } from "../api/client";
+import { createQueryClient } from "../api/queryClient";
 import type { PluginInfo } from "../api/types";
+import { MeContext } from "../auth/me";
 import { me, renderWith } from "../test/render";
 import { server } from "../test/server";
 import { PluginSeite } from "./PluginSeite";
@@ -94,5 +98,44 @@ describe("Plugin-Seiten", () => {
     renderSeite(laden, "/erweiterung/pflichtkommentar/ausschuss");
     expect(await screen.findByText(/nicht freigegeben/)).toBeInTheDocument();
     await waitFor(() => expect(laden).not.toHaveBeenCalled());
+  });
+
+  it("bleibt bei einem erneuerten Token eingehängt und nutzt es", async () => {
+    mitPlugins(PLUGIN);
+    const tokens: (string | null)[] = [];
+    server.use(
+      http.get("*/api/v1/x", ({ request }) => {
+        tokens.push(request.headers.get("Authorization"));
+        return HttpResponse.json({});
+      }),
+    );
+    let kontext: PluginKontext | undefined;
+    const mount = vi.fn((_: HTMLElement, k: PluginKontext) => {
+      kontext = k;
+      return undefined;
+    });
+    const laden = () => Promise.resolve<PluginModul>({ mount });
+    const benutzer = me("werker");
+    const queryClient = createQueryClient();
+    const seite = (token: string) => (
+      <QueryClientProvider client={queryClient}>
+        <AccessTokenContext.Provider value={token}>
+          <MeContext.Provider value={benutzer}>
+            <MemoryRouter initialEntries={["/erweiterung/pflichtkommentar/ausschuss"]}>
+              <Routes>
+                <Route path="/erweiterung/:plugin/:seite" element={<PluginSeite laden={laden} />} />
+              </Routes>
+            </MemoryRouter>
+          </MeContext.Provider>
+        </AccessTokenContext.Provider>
+      </QueryClientProvider>
+    );
+    const { rerender } = render(seite("alt"));
+    await waitFor(() => expect(mount).toHaveBeenCalledTimes(1));
+
+    rerender(seite("neu"));
+    await kontext?.api.get("/api/v1/x");
+    expect(mount).toHaveBeenCalledTimes(1);
+    expect(tokens).toEqual(["Bearer neu"]);
   });
 });

@@ -6,7 +6,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useApi } from "../api/client";
-import { DECIMAL, normalizeDecimal } from "../api/forms";
+import { DECIMAL, eingabeZahl, normalizeDecimal } from "../api/forms";
 import type { Rezeptur, RezepturUpdate } from "../api/types";
 import { formatMenge } from "../auftraege/format";
 import { Button, ErrorBanner, Field, inputClass } from "../components/ui";
@@ -24,7 +24,7 @@ export function IdealLeistung({
   const { t, i18n } = useTranslation();
   const api = useApi();
   const gespeichert = rezeptur.ideal_leistung_je_h ?? "";
-  const [wert, setWert] = useState(gespeichert);
+  const [wert, setWert] = useState(eingabeZahl(gespeichert));
   const gueltig =
     wert.trim() === "" || (DECIMAL.test(wert.trim()) && Number(normalizeDecimal(wert)) > 0);
 
@@ -67,7 +67,7 @@ export function IdealLeistung({
       </Field>
       <Button
         aria-label={t("stammdaten.rezepturen.idealLeistungSpeichern")}
-        disabled={!gueltig || wert.trim() === gespeichert || save.isPending}
+        disabled={!gueltig || wert.trim() === eingabeZahl(gespeichert) || save.isPending}
         onClick={() => save.mutate()}
       >
         {t("common.speichern")}

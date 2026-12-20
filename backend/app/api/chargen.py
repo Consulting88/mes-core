@@ -61,7 +61,8 @@ class StatusAnfrage(BaseModel):
     kommentar: Kommentar = Field(description="Begründung – Pflicht")
     sonderfreigabe: bool = Field(
         False,
-        description="Freigabe trotz n. i. O.-Prüfung; nur beim Freigeben und nur nach n. i. O.",
+        description="Freigabe trotz n. i. O.-Prüfung oder gesperrter Vorstufe; nur beim "
+        "Freigeben und nur in diesen Fällen",
     )
 
 
@@ -162,8 +163,10 @@ async def wareneingang(
 @router.post(
     "/{charge_id}/status",
     summary="Charge sperren oder freigeben",
-    description="Freigabe nur ohne offene Abweichung; mit aktivem Prüfplan erst nach der "
-    "Prüfung, nach n. i. O. nur als Sonderfreigabe (409 sonst).",
+    description="Freigabe nur ohne offene Abweichung und erst nach Ende des erzeugenden "
+    "Auftrags; mit aktivem Prüfplan erst nach der Prüfung. Nach n. i. O. oder wenn eine "
+    "verarbeitete Charge gesperrt ist bzw. offene Abweichungen hat, nur als Sonderfreigabe "
+    "(409 sonst).",
     responses=WRITE_RESPONSES,
 )
 async def status_setzen(

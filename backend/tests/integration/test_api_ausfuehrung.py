@@ -9,7 +9,8 @@ from typing import Any
 import pytest
 from httpx import AsyncClient
 from pydantic import SecretStr
-from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from app.config import Settings
 from app.events.mqtt import Bridge
@@ -412,3 +413,46 @@ async def test_value_taken_from_scale_is_verified_and_recorded(
         await api.get("/api/v1/tags/aktuell", params={"pfad": f"{quelle}x"}, headers=_werker(idp)),
         404,
     )
+
+
+async def test_cancelling_an_interrupted_order_frees_the_line(
+    api: AsyncClient, idp: TestIdp, setup: dict[str, Any], owner_engine: AsyncEngine
+) -> None:
+    state = await _starten(api, idp, setup["auftrag"])
+    auftrag_id = state["auftrag"]["id"]
+    grund = {"grund_id": (await _grund(api, idp, "STOERUNG"))["id"]}
+    state = ok(
+        await api.post(
+            f"{AUFTRAEGE}/{auftrag_id}/unterbrechen",
+            json=grund,
+            headers={**_werker(idp), **_v(state)},
+        )
+    )
+    ok(
+        await api.post(
+            f"{AUFTRAEGE}/{auftrag_id}/abbrechen",
+            headers={**as_role(idp, "planer"), **_v(state)},
+        )
+    )
+
+    state = ok(await api.get(f"{AUFTRAEGE}/{auftrag_id}/ausfuehrung", headers=_werker(idp)))
+    assert state["auftrag"]["status"] == "abgebrochen"
+    assert state["ende"] is not None
+    assert [s["ende"] for s in state["stillstaende"]] == [state["ende"]]
+    async with owner_engine.connect() as conn:
+        arten = await conn.scalars(
+            text("SELECT art FROM erp_rueckmeldung WHERE job_order_id = :id"), {"id": auftrag_id}
+        )
+        assert "abschluss" not in list(arten)  # kein Endabschluss im ERP
+
+    # Die Linie ist frei: der nächste Auftrag läuft und lässt sich unterbrechen.
+    naechster = await _freigegebener_auftrag(api, idp, setup["material"], setup["linie"])
+    state = await _starten(api, idp, naechster)
+    state = ok(
+        await api.post(
+            f"{AUFTRAEGE}/{naechster['id']}/unterbrechen",
+            json=grund,
+            headers={**_werker(idp), **_v(state)},
+        )
+    )
+    assert state["auftrag"]["status"] == "unterbrochen"
