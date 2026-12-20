@@ -308,7 +308,7 @@ function SortierbareKarte({ karte, children }: { karte: LeitstandKarte; children
         griff={
           <button
             type="button"
-            className="cursor-grab touch-none rounded px-1 text-lg leading-none text-slate-400 hover:text-slate-700"
+            className="cursor-grab touch-none rounded-sm px-1 text-lg leading-none text-slate-400 hover:text-slate-700"
             aria-label={t("leitstand.ziehen", { nr: karte.auftrag.erp_nr })}
             {...attributes}
             {...listeners}
@@ -355,7 +355,7 @@ function KarteInhalt({
   return (
     <div
       className={`flex flex-col gap-1 rounded-lg border-2 bg-white p-3 text-sm ${rahmen} ${
-        angehoben ? "shadow-xl" : "shadow-sm"
+        angehoben ? "shadow-xl" : "shadow-xs"
       }`}
     >
       <div className="flex items-center gap-2">

@@ -146,7 +146,7 @@ export function AuftragAnsicht({
               onClick={() => setSchrittNr(s.nr)}
               className={`flex items-center gap-3 rounded-lg p-3 text-left ${
                 gewaehlt?.nr === s.nr
-                  ? "bg-blue-50 outline outline-2 outline-blue-600"
+                  ? "bg-blue-50 outline-solid outline-2 outline-blue-600"
                   : "hover:bg-slate-50"
               }`}
             >

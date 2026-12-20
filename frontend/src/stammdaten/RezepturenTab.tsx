@@ -54,7 +54,7 @@ export function RezepturenTab() {
                   onClick={() => setSelected(r.id)}
                   className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm ${
                     selected === r.id
-                      ? "bg-blue-50 outline outline-2 outline-blue-600"
+                      ? "bg-blue-50 outline-solid outline-2 outline-blue-600"
                       : "hover:bg-slate-50"
                   }`}
                 >

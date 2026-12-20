@@ -135,7 +135,7 @@ export function App({ me, onLogout }: AppProps) {
                 key={path}
                 to={path}
                 className={({ isActive }) =>
-                  `rounded px-3 py-2 text-base ${isActive ? "bg-slate-700" : "hover:bg-slate-800"}`
+                  `rounded-sm px-3 py-2 text-base ${isActive ? "bg-slate-700" : "hover:bg-slate-800"}`
                 }
               >
                 {t(labelKey)}
@@ -147,7 +147,7 @@ export function App({ me, onLogout }: AppProps) {
                 key={pfad}
                 to={pfad}
                 className={({ isActive }) =>
-                  `rounded px-3 py-2 text-base ${isActive ? "bg-slate-700" : "hover:bg-slate-800"}`
+                  `rounded-sm px-3 py-2 text-base ${isActive ? "bg-slate-700" : "hover:bg-slate-800"}`
                 }
               >
                 {titel}
@@ -164,7 +164,7 @@ export function App({ me, onLogout }: AppProps) {
             <button
               type="button"
               onClick={onLogout}
-              className="rounded border border-slate-500 px-3 py-2 text-base hover:bg-slate-800"
+              className="rounded-sm border border-slate-500 px-3 py-2 text-base hover:bg-slate-800"
             >
               {t("auth.logout")}
             </button>
