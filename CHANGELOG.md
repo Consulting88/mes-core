@@ -10,6 +10,41 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ## [Unreleased]
 
+**Update von 0.3.0:** Datenbank sichern, dann das Backend anhalten (`docker compose stop backend`),
+erst danach `docker compose up -d --build --wait`: Ein noch laufendes altes Backend könnte sonst
+während der Migration buchen. Migration 0020 setzt gescheiterte ERP-Rückmeldungen, die schon
+gebucht sein könnten, auf „Unklar“; bitte unter „ERP-Rückmeldungen“ prüfen. Offene Browserfenster
+neu laden.
+
+### Neu
+
+- Werke, Bereiche, Linien und Maschinen per CSV anlegen, mit Vorlage und Vorschau je Zeile
+  (`docs/anlagen-import.md`).
+- Sicherung und Rücksicherung: `deploy/sicherung.sh` sichert die Datenbanken von MES und Keycloak
+  samt Rollen im Betrieb und prüft sie, `deploy/ruecksicherung.sh` spielt sie zurück
+  (`--probe` ohne Eingriff in den Bestand).
+- MQTT über TLS für Backend (`MES_MQTT_TLS`, `MES_MQTT_CA_DATEI`) und Edge-Konnektor
+  (`MES_EDGE_MQTT_TLS`, `MES_EDGE_MQTT_CA_FILE`).
+- Betriebsanleitung `docs/betrieb.md` und `docs/mqtt.md`.
+
+### Geändert
+
+- Anfragen über 10 MB lehnt das Backend mit 413 ab (`MES_ANFRAGE_MAX_BYTES`).
+- Plugins: Eigene ERP-Adapter setzen statt `senden` jetzt `suchen` und `buchen` um. Eigene
+  API-Clients, die signieren, senden zusätzlich `X-MES-Signatur-Nachweis` und
+  `X-MES-Signatur-Anforderung` (ADR 0002).
+
+### Behoben
+
+- ERP-Rückmeldungen werden nach Zeitüberschreitung, Gateway-Fehler, unlesbarer Antwort oder Absturz
+  nicht mehr doppelt in SAP gebucht. Ist der Ausgang unklar, sucht MES Core nur noch den Beleg;
+  bleibt er aus, entscheidet die Planung (`MES_ERP_UNKLAR_WARTEZEIT_S`, Migration 0020).
+- Elektronische Signatur: Jede Unterschrift braucht eine eigene Passworteingabe und gilt einmal, für
+  genau diese Anfrage. Bisher genügte jede Anmeldung der letzten 120 Sekunden, auch mehrfach
+  (Migration 0021). Externe Identity Provider und Step-up sind dafür nicht unterstützt.
+- CSV-Importe über 1 MB scheiterten am Webserver der Oberfläche. Excel-Arbeitsmappen und beschädigte
+  CSV-Dateien meldet der Auftragsimport verständlich statt mit einem Serverfehler.
+
 ## [0.3.0] – 2026-12-20
 
 Qualitätsmanagement, Abweichungen, Instandhaltung, Leitstand und SAP-Adapter; dazu Korrekturen an

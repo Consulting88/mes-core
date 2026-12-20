@@ -5,6 +5,7 @@
 .env
 *.env
 !.env.example
+deploy/sicherungen/
 
 # Python
 __pycache__/

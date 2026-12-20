@@ -43,6 +43,9 @@ Werke, Bereiche, Linien und Maschinen lassen sich per CSV anlegen:
 | Keycloak  | http://localhost:8081            |
 | MQTT      | `localhost:1883`                 |
 
+Installation, Sicherung, Update und Überwachung: [docs/betrieb.md](docs/betrieb.md). Der Stack
+läuft bisher nur über HTTP und ist so nicht für den Produktivbetrieb im Werksnetz gedacht.
+
 ## Aufbau
 
 | Ordner      | Inhalt                                                     |
