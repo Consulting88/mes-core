@@ -115,6 +115,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/equipment/import/csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Equipment aus CSV importieren
+         * @description Spalten: Ebene;Kennung;Bezeichnung;Übergeordnet (Kennung oder Pfad, auch aus derselben Datei). Semikolon oder Komma, UTF-8 oder Windows-1252. Fehlerfreie Zeilen werden angelegt, Vorhandenes wird nicht geändert.
+         */
+        post: operations["import_csv_api_v1_equipment_import_csv_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/equipment/import/vorlage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** CSV-Vorlage für den Import */
+        get: operations["import_vorlage_api_v1_equipment_import_vorlage_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/equipment/{equipment_id}": {
         parameters: {
             query?: never;
@@ -1534,6 +1571,35 @@ export interface components {
              */
             ende: string;
         };
+        /** AnlagenImportBericht */
+        AnlagenImportBericht: {
+            /** Probelauf */
+            probelauf: boolean;
+            /** Zaehler */
+            zaehler: {
+                [key: string]: number;
+            };
+            /** Zeilen */
+            zeilen: components["schemas"]["AnlagenImportZeile"][];
+        };
+        /** AnlagenImportZeile */
+        AnlagenImportZeile: {
+            /**
+             * Zeile
+             * @description Zeilennummer der Datei, die Kopfzeile ist Zeile 1
+             */
+            zeile: number;
+            /** Kennung */
+            kennung: string;
+            /**
+             * Uns Pfad
+             * @description Leer bei fehlerhaften Zeilen
+             */
+            uns_pfad: string | null;
+            ergebnis: components["schemas"]["ImportErgebnis"];
+            /** Meldung */
+            meldung: string;
+        };
         /** AuftragOut */
         AuftragOut: {
             /**
@@ -1655,6 +1721,11 @@ export interface components {
              * Datei
              * Format: binary
              */
+            datei: string;
+        };
+        /** Body_import_csv_api_v1_equipment_import_csv_post */
+        Body_import_csv_api_v1_equipment_import_csv_post: {
+            /** Datei */
             datei: string;
         };
         /** BuchungAnfrage */
@@ -4469,6 +4540,150 @@ export interface operations {
             };
             /** @description If-Match fehlt */
             428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    import_csv_api_v1_equipment_import_csv_post: {
+        parameters: {
+            query?: {
+                /** @description Nur prüfen und Ergebnis je Zeile zeigen, nichts speichern */
+                probelauf?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_import_csv_api_v1_equipment_import_csv_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnlagenImportBericht"];
+                };
+            };
+            /** @description Nicht angemeldet */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Keine Berechtigung */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Nicht gefunden */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Konflikt */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Zwischenzeitlich geändert */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Datei bzw. Liste zu groß */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Ungültig */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description If-Match fehlt */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    import_vorlage_api_v1_equipment_import_vorlage_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description CSV mit Beispielzeilen */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": unknown;
+                };
+            };
+            /** @description Nicht angemeldet */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Keine Berechtigung */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Nicht gefunden */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -733,6 +733,182 @@
         }
       }
     },
+    "/api/v1/equipment/import/csv": {
+      "post": {
+        "tags": [
+          "stammdaten: equipment"
+        ],
+        "summary": "Equipment aus CSV importieren",
+        "description": "Spalten: Ebene;Kennung;Bezeichnung;Übergeordnet (Kennung oder Pfad, auch aus derselben Datei). Semikolon oder Komma, UTF-8 oder Windows-1252. Fehlerfreie Zeilen werden angelegt, Vorhandenes wird nicht geändert.",
+        "operationId": "import_csv_api_v1_equipment_import_csv_post",
+        "security": [
+          {
+            "keycloak": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "probelauf",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Nur prüfen und Ergebnis je Zeile zeigen, nichts speichern",
+              "default": false,
+              "title": "Probelauf"
+            },
+            "description": "Nur prüfen und Ergebnis je Zeile zeigen, nichts speichern"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_import_csv_api_v1_equipment_import_csv_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnlagenImportBericht"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Konflikt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Zwischenzeitlich geändert",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ungültig",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "If-Match fehlt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Datei bzw. Liste zu groß"
+          }
+        }
+      }
+    },
+    "/api/v1/equipment/import/vorlage": {
+      "get": {
+        "tags": [
+          "stammdaten: equipment"
+        ],
+        "summary": "CSV-Vorlage für den Import",
+        "operationId": "import_vorlage_api_v1_equipment_import_vorlage_get",
+        "responses": {
+          "200": {
+            "description": "CSV mit Beispielzeilen",
+            "content": {
+              "text/csv": {}
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "keycloak": []
+          }
+        ]
+      }
+    },
     "/api/v1/equipment/{equipment_id}": {
       "get": {
         "tags": [
@@ -10323,6 +10499,76 @@
         ],
         "title": "AktuelleSchichtOut"
       },
+      "AnlagenImportBericht": {
+        "properties": {
+          "probelauf": {
+            "type": "boolean",
+            "title": "Probelauf"
+          },
+          "zaehler": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Zaehler"
+          },
+          "zeilen": {
+            "items": {
+              "$ref": "#/components/schemas/AnlagenImportZeile"
+            },
+            "type": "array",
+            "title": "Zeilen"
+          }
+        },
+        "type": "object",
+        "required": [
+          "probelauf",
+          "zaehler",
+          "zeilen"
+        ],
+        "title": "AnlagenImportBericht"
+      },
+      "AnlagenImportZeile": {
+        "properties": {
+          "zeile": {
+            "type": "integer",
+            "title": "Zeile",
+            "description": "Zeilennummer der Datei, die Kopfzeile ist Zeile 1"
+          },
+          "kennung": {
+            "type": "string",
+            "title": "Kennung"
+          },
+          "uns_pfad": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uns Pfad",
+            "description": "Leer bei fehlerhaften Zeilen"
+          },
+          "ergebnis": {
+            "$ref": "#/components/schemas/ImportErgebnis"
+          },
+          "meldung": {
+            "type": "string",
+            "title": "Meldung"
+          }
+        },
+        "type": "object",
+        "required": [
+          "zeile",
+          "kennung",
+          "uns_pfad",
+          "ergebnis",
+          "meldung"
+        ],
+        "title": "AnlagenImportZeile"
+      },
       "AuftragOut": {
         "properties": {
           "id": {
@@ -10605,6 +10851,20 @@
           "datei"
         ],
         "title": "Body_import_csv_api_v1_auftraege_import_csv_post"
+      },
+      "Body_import_csv_api_v1_equipment_import_csv_post": {
+        "properties": {
+          "datei": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "Datei"
+          }
+        },
+        "type": "object",
+        "required": [
+          "datei"
+        ],
+        "title": "Body_import_csv_api_v1_equipment_import_csv_post"
       },
       "BuchungAnfrage": {
         "properties": {
