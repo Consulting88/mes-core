@@ -18,7 +18,7 @@ from app.api.deps import Sessionmaker
 from app.api.security import require
 from app.domain.permissions import Permission, Principal
 from app.plugins.aenderungslog import AUDIT_TABELLEN, LogEintrag, LogFilter, aenderungslog_lesen
-from app.plugins.ausfuehrungsdaten import ausfuehrung_lesen
+from app.plugins.ausfuehrungsdaten import ausfuehrung_lesen, betroffene_auftraege
 from app.plugins.migrationen import aenderungslog, app_rolle, rechte_vergeben
 from app.plugins.typen import (
     Aenderung,
@@ -55,6 +55,7 @@ __all__ = [
     "app_rolle",
     "ausfuehrung_lesen",
     "berechtigung",
+    "betroffene_auftraege",
     "rechte_vergeben",
 ]
 

@@ -4,7 +4,8 @@
 
 Die Cursor-Zeile wird mit SKIP LOCKED gesperrt – laufen mehrere Backend-Instanzen, stellt
 immer nur eine zu. Scheitert ein Event, bleibt der Cursor davor stehen und das Plugin
-wartet mit Backoff; andere Plugins und der Core laufen weiter.
+wartet mit Backoff; andere Plugins und der Core laufen weiter. Er überholt auch keine noch
+laufende Transaktion (:class:`~app.events.reihenfolge.EventLeser`).
 """
 
 import asyncio
@@ -18,6 +19,7 @@ from sqlalchemy.dialects.postgresql import insert
 
 from app.db.models import Event, PluginCursor
 from app.domain.erp_rueckmeldung import fehlertext, naechster_versuch_in
+from app.events.reihenfolge import EventLeser
 from app.plugins.typen import EventDaten, Plugin
 from app.services.common import Sessionmaker
 
@@ -27,9 +29,17 @@ EVENT_BATCH = 100
 
 
 async def events_zustellen(
-    sessionmaker: Sessionmaker, plugin: Plugin, *, batch: int = EVENT_BATCH
+    sessionmaker: Sessionmaker,
+    plugin: Plugin,
+    *,
+    batch: int = EVENT_BATCH,
+    leser: EventLeser | None = None,
 ) -> int:
-    """Ein Durchgang; liefert die Zahl der verarbeiteten Events (0 = nichts zu tun)."""
+    """Ein Durchgang; liefert die Zahl der verarbeiteten Events (0 = nichts zu tun).
+
+    Derselbe ``leser`` über alle Durchgänge, damit er zurückgerollte Nummern auch dann
+    übergehen kann, wenn ständig andere Transaktionen laufen.
+    """
     async with sessionmaker.begin() as session:
         cursor = await session.get(PluginCursor, plugin.name, with_for_update={"skip_locked": True})
         if cursor is None:
@@ -46,11 +56,7 @@ async def events_zustellen(
         jetzt = datetime.now(UTC)
         if cursor.naechster_versuch > jetzt:
             return 0
-        events = (
-            await session.scalars(
-                select(Event).where(Event.nr > cursor.nr).order_by(Event.nr).limit(batch)
-            )
-        ).all()
+        events = await (leser or EventLeser()).naechste(session, cursor.nr, batch)
         verarbeitet = 0
         for e in events:
             if plugin.event_typen is None or e.typ in plugin.event_typen:
@@ -81,9 +87,10 @@ async def events_zustellen(
 async def plugin_event_schleife(
     sessionmaker: Sessionmaker, plugin: Plugin, intervall_s: float
 ) -> None:
+    leser = EventLeser()
     while True:
         try:
-            verarbeitet = await events_zustellen(sessionmaker, plugin)
+            verarbeitet = await events_zustellen(sessionmaker, plugin, leser=leser)
         except Exception:
             logger.exception("Plugin %s: Event-Zustellung gestört", plugin.name)
             verarbeitet = 0

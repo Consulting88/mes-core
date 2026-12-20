@@ -153,15 +153,28 @@ def pruefung_bewerten(
 
 
 class FreigabeNachPruefungError(DomainError):
-    """Charge kann wegen fehlender oder n. i. O. bewerteter Prüfung nicht frei werden (409)."""
+    """Charge kann (noch) nicht oder nur als Sonderfreigabe frei werden (409)."""
 
 
-def ensure_freigabe(*, fehlend: int, nio: bool, sonderfreigabe: bool) -> None:
-    """Regeln für die Freigabe einer Charge mit Prüfplan.
+def ensure_freigabe(
+    *,
+    fehlend: int,
+    nio: bool,
+    sonderfreigabe: bool,
+    offener_auftrag: str | None = None,
+    vorstufen: Sequence[str] = (),
+) -> None:
+    """Regeln für die Freigabe einer Charge.
 
-    Fehlende Prüfungen verhindern die Freigabe immer. Nach einem n. i. O.-Ergebnis geht sie
-    nur als ausdrückliche Sonderfreigabe; ohne n. i. O. gibt es keine Sonderfreigabe.
+    Solange der erzeugende Auftrag läuft (``offener_auftrag``) oder Prüfungen fehlen, geht sie
+    nie. Nach einem n. i. O.-Ergebnis oder mit gesperrten bzw. abweichenden ``vorstufen``
+    (verarbeitete Chargen) geht sie nur als ausdrückliche Sonderfreigabe; ohne einen dieser
+    Gründe gibt es keine Sonderfreigabe.
     """
+    if offener_auftrag:
+        raise FreigabeNachPruefungError(
+            f"Auftrag {offener_auftrag} ist noch nicht beendet – Freigabe erst nach Auftragsende"
+        )
     if fehlend:
         raise FreigabeNachPruefungError(
             f"Es fehlen noch {fehlend} Prüfung(en) – Freigabe erst nach der Prüfung"
@@ -170,8 +183,15 @@ def ensure_freigabe(*, fehlend: int, nio: bool, sonderfreigabe: bool) -> None:
         raise FreigabeNachPruefungError(
             "Die Prüfung ist n. i. O. – Freigabe nur als Sonderfreigabe mit Begründung"
         )
-    if sonderfreigabe and not nio:
-        raise FreigabeNachPruefungError("Sonderfreigabe nur nach einem n. i. O.-Ergebnis")
+    if vorstufen and not sonderfreigabe:
+        raise FreigabeNachPruefungError(
+            f"Verarbeitete Charge(n) {', '.join(vorstufen)} gesperrt oder mit offener Abweichung "
+            "– Freigabe nur als Sonderfreigabe mit Begründung"
+        )
+    if sonderfreigabe and not nio and not vorstufen:
+        raise FreigabeNachPruefungError(
+            "Sonderfreigabe nur nach einem n. i. O.-Ergebnis oder bei gesperrter Vorstufe"
+        )
 
 
 def faellige_pruefungen(

@@ -5,8 +5,8 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
-import { useApi } from "../api/client";
-import { normalizeDecimal } from "../api/forms";
+import { NetzwerkError, useApi } from "../api/client";
+import { eingabeZahl, normalizeDecimal } from "../api/forms";
 import type { Ausfuehrung, Charge, ChargenPosition, Page, Stillstandsgrund } from "../api/types";
 import { Badge, Button, ErrorBanner, inputClass } from "../components/ui";
 import { formatZahl, istZahl } from "./toleranz";
@@ -37,6 +37,19 @@ export function TerminalDialog({
         {children}
       </div>
     </div>
+  );
+}
+
+/** Fehler einer Buchung; ohne Antwort des Servers mit dem Hinweis, gefahrlos zu wiederholen. */
+function BuchungsFehler({ error }: { error: unknown }) {
+  const { t } = useTranslation();
+  return (
+    <>
+      <ErrorBanner error={error} />
+      {error instanceof NetzwerkError && (
+        <p className="text-lg font-semibold text-amber-900">{t("terminal.erneutBuchen")}</p>
+      )}
+    </>
   );
 }
 
@@ -155,7 +168,7 @@ export function MengeDialog({
           onChange={(e) => setKommentar(e.target.value)}
         />
       </label>
-      <ErrorBanner error={buchen.error} />
+      <BuchungsFehler error={buchen.error} />
       <Button
         variant="primary"
         className="py-4 text-xl"
@@ -337,7 +350,7 @@ export function ChargeDialog({
       setNichtGefunden(!treffer);
       if (treffer) {
         const vorschlag = Math.min(rest, Number(treffer.menge));
-        setMenge(vorschlag > 0 ? zahl(Number(vorschlag.toFixed(3))) : "");
+        setMenge(vorschlag > 0 ? eingabeZahl(Number(vorschlag.toFixed(3))) : "");
       }
     },
   });
@@ -439,7 +452,7 @@ export function ChargeDialog({
             </span>
           </div>
           <Ziffernblock onTaste={(taste) => setMenge((alt) => tippe(alt, taste))} />
-          <ErrorBanner error={buchen.error} />
+          <BuchungsFehler error={buchen.error} />
           <Button
             variant="primary"
             className="py-4 text-xl"

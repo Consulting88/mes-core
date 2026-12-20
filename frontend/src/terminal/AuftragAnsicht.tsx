@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { ApiError, useApi } from "../api/client";
-import { normalizeDecimal } from "../api/forms";
+import { eingabeZahl, normalizeDecimal } from "../api/forms";
 import type {
   Ausfuehrung,
   AuftragStatus,
@@ -371,7 +371,7 @@ function SchrittPanel({
     Object.fromEntries(
       schritt.sollparameter.map((p) => [
         p.name,
-        schritt.quittung?.istwerte[p.name] ?? formatZahl(p.sollwert, i18n.language),
+        eingabeZahl(schritt.quittung?.istwerte[p.name] ?? p.sollwert),
       ]),
     ),
   );
@@ -455,7 +455,10 @@ function SchrittPanel({
                     aktiv={aktiv}
                     uebernommen={uebernommen.has(p.name)}
                     onUebernehmen={(wert) => {
-                      setWerte((alt) => ({ ...alt, [p.name]: formatZahl(wert, i18n.language) }));
+                      setWerte((alt) => ({
+                        ...alt,
+                        [p.name]: eingabeZahl(Number(Number(wert).toFixed(6))),
+                      }));
                       setUebernommen((alt) => new Set(alt).add(p.name));
                     }}
                   />

@@ -24,6 +24,7 @@ from sqlalchemy.dialects.postgresql import insert
 
 from app.config import Settings
 from app.db.models import EdgeStatus, Equipment, Event, MqttCursor, TagAktuell, TagValue
+from app.events.reihenfolge import EventLeser
 from app.services.common import Sessionmaker
 
 logger = logging.getLogger(__name__)
@@ -283,18 +284,19 @@ def event_payload(e: Event) -> bytes:
     return json.dumps(data, ensure_ascii=False, default=str).encode()
 
 
-async def events_senden(sessionmaker: Sessionmaker, client: aiomqtt.Client, root: str) -> int:
+async def events_senden(
+    sessionmaker: Sessionmaker,
+    client: aiomqtt.Client,
+    root: str,
+    leser: EventLeser | None = None,
+) -> int:
     """Sendet neue Events (at least once). Die Cursor-Zeile wird gesperrt: Laufen mehrere
     Backend-Instanzen, sendet immer nur eine."""
     async with sessionmaker.begin() as session:
         cursor = await session.get(MqttCursor, "events", with_for_update={"skip_locked": True})
         if cursor is None:
             return 0
-        events = (
-            await session.scalars(
-                select(Event).where(Event.nr > cursor.nr).order_by(Event.nr).limit(EVENT_BATCH)
-            )
-        ).all()
+        events = await (leser or EventLeser()).naechste(session, cursor.nr, EVENT_BATCH)
         for e in events:
             await client.publish(event_topic(root, e.typ), event_payload(e), qos=1)
         if events:
@@ -303,11 +305,12 @@ async def events_senden(sessionmaker: Sessionmaker, client: aiomqtt.Client, root
 
 
 async def event_schleife(sessionmaker: Sessionmaker, settings: Settings) -> None:
+    leser = EventLeser()
     while True:
         try:
             async with _client(settings, "mes-backend-events") as client:
                 while True:
-                    if await events_senden(sessionmaker, client, settings.mqtt_uns_root) == 0:
+                    if not await events_senden(sessionmaker, client, settings.mqtt_uns_root, leser):
                         await asyncio.sleep(1.0)
         except aiomqtt.MqttError as exc:
             logger.warning("Event-Weiterleitung getrennt (%s), neuer Versuch in 5 s", exc)
