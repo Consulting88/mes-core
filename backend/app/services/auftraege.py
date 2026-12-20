@@ -244,7 +244,7 @@ async def import_zeilen(
                 )
 
         ergebnisse.sort(key=lambda e: e.zeile)
-        zaehler = zaehle(ergebnisse)
+        zaehler = zaehle(e.ergebnis for e in ergebnisse)
         lauf_id = None
         if not probelauf:
             # Ohne ORM-Beziehung kennt SQLAlchemy die Abhängigkeit Event → Auftrag nicht:
