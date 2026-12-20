@@ -10369,6 +10369,7 @@
         "properties": {
           "datei": {
             "type": "string",
+            "format": "binary",
             "contentMediaType": "application/octet-stream",
             "title": "Datei"
           }
