@@ -51,6 +51,7 @@ MES_ERP_ABRUF_INTERVALL_S=300
 | `MES_SAP_WERK` | nur Aufträge dieses Werks (`ProductionPlant`) |
 | `MES_SAP_VORGANG`, `MES_SAP_FOLGE` | Vorgang und Folge der Rückmeldung (`0010`, `0`) |
 | `MES_SAP_TIMEOUT_S` | Zeitlimit je Anfrage (30 s) |
+| `MES_ERP_UNKLAR_WARTEZEIT_S` | unklarer Ausgang: so lange nach Beginn der Buchung ist „nicht gebucht“ gesperrt (600 s) |
 | `MES_SAP_CA_DATEI` | eigene CA für das TLS-Zertifikat |
 | `MES_ERP_ARBEITSPLATZ_LINIE` | Arbeitsplatz des ersten Vorgangs → Linie (UNS-Pfad) |
 
@@ -61,16 +62,54 @@ MES_ERP_ABRUF_INTERVALL_S=300
   wie bei CSV und REST (Vorschau, Importlog, keine Änderung laufender Aufträge).
 - **Rückmeldung:** über die Outbox mit Wiederholung, Backoff und Reihenfolge je Auftrag.
   Schreibzugriffe holen ein CSRF-Token; läuft es ab, wird es einmal erneuert.
-- **Idempotenz:** SAP kennt keine Idempotenzschlüssel. Der Schlüssel der Rückmeldung steht
-  deshalb im Rückmeldetext (`ConfirmationText`) bzw. im Kopftext des Materialbelegs, und vor
-  dem Buchen sucht MES Core nach einem Beleg mit diesem Text. Wiederholungen nach einem
-  Zeitüberschreitungsfehler buchen so nicht doppelt.
-- **Fehler:** Netz, Anmeldung, Last und Wartung (5xx, 401, 403, 429) gelten als vorübergehend,
-  fachliche Ablehnungen (4xx) zeigen die SAP-Meldung in der Oberfläche „ERP-Rückmeldungen“.
+- **Schlüssel im Belegtext:** Der Schlüssel der Rückmeldung steht im Rückmeldetext
+  (`ConfirmationText`) bzw., auf 25 Zeichen gekürzt, im Kopftext des Materialbelegs. Vor jeder
+  Buchung sucht MES Core einen Beleg mit diesem Text; Stornobelege und stornierte Belege zählen
+  nicht. Liefert SAP Belege mit anderem Text, wirkt der Filter nicht, und es wird nichts gebucht.
+- **Sicher nicht gebucht, wird wiederholt:** Die Verbindung kam nicht zustande, die Suche oder das
+  Holen des CSRF-Tokens ist gescheitert, oder SAP hat die Buchung mit 4xx abgelehnt (außer 408).
+  Fachliche Ablehnungen zeigen die SAP-Meldung in der Oberfläche „ERP-Rückmeldungen“.
+- **Ausgang unklar, wird nie blind wiederholt:** siehe nächster Abschnitt.
+
+## Ausgang unklar
+
+Geht eine Buchung an SAP und kommt keine verwertbare Antwort zurück, weiß MES Core nicht, ob
+gebucht wurde: Zeitüberschreitung, abgebrochene Verbindung, 5xx (auch von einem Proxy davor), 408,
+unlesbare Antwort oder Absturz bzw. Neustart von MES Core während der Buchung. SAP könnte die
+Anfrage auch später noch ausführen. Eine erneute Buchung würde die Menge dann verdoppeln.
+
+Deshalb wird der Beginn jeder Buchung dauerhaft gespeichert, **bevor** sie losgeht. Steht ihr
+Ausgang nicht fest, gilt:
+
+1. Die Rückmeldung wird „Unklar“ (Ereignis `erp_rueckmeldung.unklar`); spätere Rückmeldungen
+   desselben Auftrags warten.
+2. MES Core sucht den Beleg weiter, erst nach 10 Sekunden, dann seltener, höchstens stündlich.
+   Findet es ihn, gilt die Rückmeldung als gesendet.
+3. Bleibt die Suche erfolglos, entscheidet ein Mensch mit dem Recht `erp_rueckmeldung.senden`
+   (Planer) unter „ERP-Rückmeldungen“, nachdem er in SAP nachgesehen hat. Den Suchtext zeigt die
+   Oberfläche:
+   - **Ist in SAP gebucht** mit der Belegnummer (Ereignis `erp_rueckmeldung.als_gebucht_gemeldet`)
+   - **Nicht gebucht, erneut senden** (Ereignis `erp_rueckmeldung.als_nicht_gebucht_gemeldet`);
+     erst nach der Wartezeit `MES_ERP_UNKLAR_WARTEZEIT_S`. Vor dem erneuten Buchen sucht MES Core
+     noch einmal.
+
+Automatisch nachgebucht wird auch nach langer Zeit nicht: Wie lange SAP eine Anfrage noch ausführen
+kann, hängt von der Anlage ab, und eine falsche Menge ist schlimmer als eine wartende Rückmeldung.
+Die Wartezeit sollte länger sein als die längste Laufzeit, die SAP und die Proxys davor einer Anfrage
+erlauben; bitte mit der SAP-Basis abstimmen. Die 600 Sekunden sind eine Annahme, kein Wert aus SAP.
+
+Die ersten 25 Zeichen des Schlüssels sind bei zufälligen IDs (wie vom Terminal) praktisch eindeutig.
+Vergibt ein anderes System über die REST-API fortlaufende IDs, können sich zwei Verbrauchsbuchungen
+darin gleichen. Dann wird die zweite „Unklar“ und muss von Hand in SAP gebucht werden.
+
+Ausprobieren ohne SAP: `MES_ERP_ADAPTER=mock` mit `MES_ERP_MOCK_UNKLARQUOTE=0.5`.
 
 ## Stand
 
 Gebaut nach der Dokumentation der SAP-APIs und getestet gegen ein simuliertes SAP
-(`backend/tests/test_erp_sap.py`). Gegen ein echtes S/4HANA noch nicht erprobt – vor dem
-Produktivbetrieb mit einem Testmandanten prüfen, vor allem die Pflichtfelder der Zeitrückmeldung
-und die Filterbarkeit von `ConfirmationText` und `MaterialDocumentHeaderText`.
+(`backend/tests/test_erp_sap.py`, unklarer Ausgang und Absturz:
+`backend/tests/integration/test_erp_doppelbuchung.py`). Gegen ein echtes S/4HANA noch nicht
+erprobt – vor dem Produktivbetrieb mit einem Testmandanten prüfen, vor allem die Pflichtfelder der
+Zeitrückmeldung, die Filterbarkeit von `ConfirmationText` und `MaterialDocumentHeaderText` und die
+Kennzeichen für stornierte Belege (`IsReversed`, `IsReversal`, `GoodsMovementIsCancelled`,
+`ReversedMaterialDocument`).

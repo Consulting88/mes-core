@@ -183,6 +183,9 @@ services:
       MES_SAP_VORGANG: ${MES_SAP_VORGANG:-}
       # Rückmeldungen: SAP-Mock mit simulierten Ausfällen (0 … 1) zum Vorführen der Wiederholung.
       MES_ERP_MOCK_FEHLERQUOTE: ${MES_ERP_MOCK_FEHLERQUOTE:-0}
+      # … und Buchungen ohne Antwort (Ausgang unklar).
+      MES_ERP_MOCK_UNKLARQUOTE: ${MES_ERP_MOCK_UNKLARQUOTE:-0}
+      MES_ERP_UNKLAR_WARTEZEIT_S: ${MES_ERP_UNKLAR_WARTEZEIT_S:-}
       # Werkszeitzone und Schichtmodell für die OEE (leer = Europe/Berlin, Früh/Spät/Nacht).
       MES_ZEITZONE: ${MES_ZEITZONE:-}
       MES_SCHICHTEN: ${MES_SCHICHTEN:-}
