@@ -33,7 +33,11 @@ SICHER_NICHT_GEBUCHT = (
     "ErpNichtErreichbar: SAP HTTP 403",
     "ErpNichtErreichbar: SAP HTTP 429",
 )
-"""Anfänge der Fehlertexte aus Core 0.3, bei denen keine Buchung entstanden sein kann."""
+"""Anfänge der Fehlertexte aus Core 0.3, bei denen der letzte Versuch nichts gebucht hat.
+
+Frühere Versuche desselben Eintrags sind nicht gespeichert; vor jedem Buchen sucht der Worker
+deshalb weiterhin zuerst den Beleg. Das Backend von 0.3 muss während der Migration stehen.
+"""
 
 
 def upgrade() -> None:
@@ -52,7 +56,8 @@ def upgrade() -> None:
             """
             UPDATE erp_rueckmeldung
             SET status = 'unklar', buchung_begonnen_am = now(), naechster_versuch = now()
-            WHERE status IN ('fehler', 'aufgegeben')
+            WHERE (status IN ('fehler', 'aufgegeben')
+                   OR (status = 'offen' AND letzter_fehler IS NOT NULL))
               AND NOT (coalesce(letzter_fehler, '') ^@ ANY (:sicher))
             """
         ).bindparams(sa.bindparam("sicher", list(SICHER_NICHT_GEBUCHT), sa.ARRAY(sa.Text())))

@@ -352,6 +352,8 @@ function Entscheidung({
       await queryClient.invalidateQueries({ queryKey: ["erp-rueckmeldungen"] });
     },
   });
+  // Vor Ablauf der Wartezeit lehnt der Server ab; die Seite fragt regelmäßig neu ab.
+  const zuFrueh = r.nachbuchen_ab !== null && new Date(r.nachbuchen_ab) > new Date();
   return (
     <div className="flex flex-col gap-4 border-t border-slate-200 pt-4">
       <ErrorBanner error={melden.error} />
@@ -377,7 +379,7 @@ function Entscheidung({
       <div className="flex flex-col gap-1">
         <Button
           variant="danger"
-          disabled={melden.isPending}
+          disabled={melden.isPending || zuFrueh}
           onClick={() => {
             if (window.confirm(t("erp.nichtGebuchtFrage"))) melden.mutate(null);
           }}

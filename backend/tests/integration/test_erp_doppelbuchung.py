@@ -320,6 +320,7 @@ async def test_human_confirms_the_booking(
     problem(await api.post(f"{url}/gebucht", json={"beleg": "77/1"}, headers=werker), 403)
     problem(await api.post(f"{url}/nicht-gebucht", headers=werker), 403)
     problem(await api.post(f"{url}/gebucht", json={"beleg": "  "}, headers=planer), 422)
+    problem(await api.post(f"{url}/gebucht", json={"beleg": "7\x007"}, headers=planer), 422)
     problem(await api.post(f"{URL}/{zweiter.id}/gebucht", json={"beleg": "1"}, headers=planer), 409)
     fertig = ok(await api.post(f"{url}/gebucht", json={"beleg": " 77/1 "}, headers=planer))
     assert (fertig["status"], fertig["erp_beleg"]) == ("gesendet", "77/1")
@@ -407,3 +408,36 @@ async def test_same_shortened_key_does_not_swallow_a_consumption(
     erster, zweiter = await _outbox(sessionmaker, auftrag_id)
     assert (erster.status, zweiter.status) == ("gesendet", "unklar")
     assert zweiter.letzter_fehler is not None and erster.schluessel in zweiter.letzter_fehler
+
+    # Auch von Hand gehört ein Beleg nur zu einer Rückmeldung.
+    planer = as_role(idp, "planer")
+    url = f"{URL}/{zweiter.id}/gebucht"
+    body = problem(await api.post(url, json={"beleg": erster.erp_beleg}, headers=planer), 409)
+    assert erster.schluessel in body["detail"]
+    ok(await api.post(url, json={"beleg": f"{erster.erp_beleg}/2"}, headers=planer))
+
+
+async def test_lost_response_with_same_shortened_key_stays_open_for_both(
+    api: AsyncClient, idp: TestIdp, sessionmaker: Sm, sap: SapAnlage
+) -> None:
+    """Geht die Antwort zur ersten Buchung verloren, darf die zweite deren Beleg nicht erben."""
+    rohstoff = await create_material(api, idp, chargenpflichtig=True)
+    erzeugnis = await create_material(api, idp, chargenpflichtig=True)
+    await rezeptur(api, idp, erzeugnis, rohstoff)
+    roh = await freigeben(api, idp, await wareneingang(api, idp, rohstoff, "100"))
+    anfang = str(uuid.uuid4())[:25]
+    auftraege: list[str] = []
+    sap.stoerungen = ["Zeitüberschreitung"]
+    for ende in ("00000000001", "00000000002"):
+        auftrag = await gestarteter_auftrag(api, idp, erzeugnis, "50")
+        auftraege.append(auftrag["auftrag"]["id"])
+        buchung = {**verbrauch(roh["id"], "3"), "id": anfang + ende}
+        url = f"{AUFTRAEGE}/{auftraege[-1]}/verbrauch"
+        ok(await api.post(url, json=buchung, headers=as_role(idp, "werker")))
+        while await _durchgang(sessionmaker, sap):
+            pass
+        sap.nachholen()
+
+    stand = [(await _outbox(sessionmaker, a))[0].status for a in auftraege]
+    assert stand == ["unklar", "unklar"]
+    assert len(sap.belege) == 1, "nichts blind nachgebucht"

@@ -56,7 +56,12 @@ class Zusammenfassung(BaseModel):
 
 
 class Gebucht(BaseModel):
-    beleg: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=64)]
+    beleg: Annotated[
+        str,
+        StringConstraints(
+            strip_whitespace=True, min_length=1, max_length=64, pattern=r"^[^\x00-\x1f\x7f]+$"
+        ),
+    ]
     """Belegnummer aus dem ERP."""
 
 
