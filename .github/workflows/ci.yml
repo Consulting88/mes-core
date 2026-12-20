@@ -203,6 +203,55 @@ jobs:
           name: playwright-stack-report
           path: frontend/playwright-report
           retention-days: 7
+      - name: Sicherung und Rücksicherung (im Betrieb und auf leerem Server)
+        run: |
+          shellcheck sicherung.sh ruecksicherung.sh
+          sql() { docker compose exec -T db sh -c "psql -X -v ON_ERROR_STOP=1 -U \$POSTGRES_USER -d \$POSTGRES_DB -tAc \"$1\""; }
+          stand() { sql "SELECT (SELECT count(*) FROM tag_value), (SELECT count(*) FROM event), (SELECT count(*) FROM job_order), (SELECT count(*) FROM change_log)"; }
+          secret="$(grep '^MES_ERP_CLIENT_SECRET=' .env | cut -d= -f2-)"
+          echo "::add-mask::${secret}"
+          pruefen() {  # nach dem Start: Dienste bereit, Anmeldung und Messwerte funktionieren
+            curl -fsS http://localhost:8000/health/ready
+            curl -fsS http://localhost:8081/realms/mes/protocol/openid-connect/token \
+              -d grant_type=client_credentials -d client_id=mes-erp -d "client_secret=${secret}" \
+              | jq -e '.access_token | length > 100'
+            test "$(sql "SELECT count(*) FROM timescaledb_information.jobs WHERE proc_name = 'policy_retention'")" = 1
+            vorher="$(sql 'SELECT count(*) FROM tag_value')"
+            for i in $(seq 1 30); do
+              [ "$(sql 'SELECT count(*) FROM tag_value')" -gt "$vorher" ] && return 0
+              sleep 2
+            done
+            echo "::error::Nach der Rücksicherung kommen keine Messwerte an"
+            return 1
+          }
+          # Ruhender Stand: ohne Edge und Backend schreibt niemand mehr. Ein komprimierter Chunk
+          # gehört dazu, denn im Betrieb sind ältere Messwerte komprimiert.
+          docker compose stop edge backend
+          sql "SELECT count(compress_chunk(c, if_not_compressed => true)) FROM show_chunks('tag_value') c"
+          gesichert="$(stand)"
+          echo "Stand der Sicherung: ${gesichert}"
+          sh sicherung.sh
+          ordner="$(ls -d "$PWD"/sicherungen/mes-*)"
+
+          sql "CREATE TABLE nach_der_sicherung ()"
+          sh ruecksicherung.sh --probe "$ordner"
+          test "$(sql "SELECT to_regclass('nach_der_sicherung') IS NOT NULL")" = t
+          echo nein | sh ruecksicherung.sh "$ordner" && exit 1
+          test "$(sql "SELECT to_regclass('nach_der_sicherung') IS NOT NULL")" = t
+
+          sh ruecksicherung.sh --ja-ersetzen "$ordner"
+          test "$(sql "SELECT to_regclass('nach_der_sicherung') IS NULL")" = t
+          test "$(stand)" = "$gesichert"
+          docker compose up -d --wait --wait-timeout 300
+          pruefen
+
+          # Ernstfall: alles weg, nur Repository, .env und Sicherung sind da.
+          docker compose --profile demo down -v
+          docker compose up -d --wait db
+          sh ruecksicherung.sh --ja-ersetzen "$ordner"
+          test "$(stand)" = "$gesichert"
+          docker compose up -d --wait --wait-timeout 300
+          pruefen
       - name: Logs bei Fehler
         if: failure()
         run: docker compose --profile demo logs --no-color
