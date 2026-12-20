@@ -20,7 +20,7 @@ from typing import Any, ClassVar
 
 from fastapi import APIRouter
 from sqlalchemy import func, select
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.db.models import ChangeLog, Event
 from app.domain.permissions import Permission, Principal
@@ -170,6 +170,8 @@ class Plugin:
     """Pfad zum ES-Modul für die Seiten (ausgeliefert unter ``…/<name>/oberflaeche.js``)."""
     seiten: ClassVar[tuple[PluginSeite, ...]] = ()
     """Eigene Seiten in der Oberfläche; brauchen ``oberflaeche``."""
+    sessionmaker: async_sessionmaker[AsyncSession] | None = None
+    """Datenbankzugriff für ``on_event`` und ``after_write``; der Core setzt ihn beim Start."""
 
     async def before_write(self, ctx: SchreibKontext) -> None:
         """Vor dem Commit. :class:`PluginAbgelehnt` (oder jede andere Exception) rollt zurück."""

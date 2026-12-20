@@ -61,6 +61,11 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
   als Zeitrückmeldung, Chargenverbrauch als Materialbeleg; CSRF-Token, Basic Auth, Mandant,
   Idempotenz über den Belegtext. Einrichtung: [docs/erp-sap.md](docs/erp-sap.md).
 
+- Plugin-API: `ausfuehrung_lesen` (jetzt `format` 2) enthält auch die Qualitätsdaten eines
+  Auftrags: Prüfungen, fehlende Prüfungen, Abweichungen, Störmeldungen und alle verarbeiteten
+  Chargen mit Status und offenen Abweichungen. `betroffene_auftraege` nennt die Aufträge, deren
+  Daten ein Event ändern kann; `Plugin.sessionmaker` gibt `on_event` Datenbankzugriff.
+
 ### Geändert
 
 - Abhängigkeiten aktualisiert: TimescaleDB 2.32.2 (vorher 2.17.2), Keycloak 26.8.2, Mosquitto

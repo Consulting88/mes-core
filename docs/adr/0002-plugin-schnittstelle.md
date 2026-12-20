@@ -94,6 +94,13 @@ elektronischen Chargenbericht. In `before_write` mit `ctx.session` aufgerufen, s
 Stand der laufenden Transaktion. Eigene Routen verlangen eine Signatur mit
 `aktuelle_signatur()` und `SignaturErforderlich` wie die Schreib-Hooks.
 
+Ab `format` 2 gehören die Qualitätsdaten dazu: Fertigungsprüfungen mit Merkmalen und Grenzen,
+fehlende Prüfungen, Abweichungen zum Auftrag und seiner Erzeugnis-Charge, Störmeldungen sowie alle
+verarbeiteten Chargen über alle Stufen mit Status, Verfall und offenen Abweichungen. Sie ändern
+sich auch nach dem Auftragsende. `betroffene_auftraege(session, event)` nennt die Aufträge, deren
+Daten ein Event ändern kann – bei einem Rückruf auch alle Folgeaufträge. In `on_event` liest und
+schreibt ein Plugin über `self.sessionmaker`, den der Core beim Start setzt.
+
 **Rechte.** Plugin-Routen prüfen vorhandene Permissions über `berechtigung(...)`; eigene Rollen oder
 Permissions definieren Plugins nicht.
 
