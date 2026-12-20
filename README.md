@@ -33,12 +33,18 @@ Was sich wo vorführen lässt: [docs/demo.md](docs/demo.md).
 Produktiv werden Benutzer in Keycloak (Realm `mes`) angelegt und einer der Rollen
 `admin`, `planer`, `werker`, `qualitaet`, `instandhaltung` zugeordnet.
 
+Werke, Bereiche, Linien und Maschinen lassen sich per CSV anlegen:
+[docs/anlagen-import.md](docs/anlagen-import.md).
+
 | Dienst    | URL                              |
 |-----------|----------------------------------|
 | Frontend  | http://localhost:8080            |
 | Backend   | http://localhost:8000/docs       |
 | Keycloak  | http://localhost:8081            |
 | MQTT      | `localhost:1883`                 |
+
+Installation, Sicherung, Update und Überwachung: [docs/betrieb.md](docs/betrieb.md). Der
+Schnellstart läuft über HTTP; im Netz gehört die HTTPS-Ergänzung dazu.
 
 ## Aufbau
 

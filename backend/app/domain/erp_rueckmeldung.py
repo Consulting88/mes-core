@@ -3,9 +3,10 @@
 """ERP-Rückmeldung (Outbox): Inhalte, Schlüssel und Wiederholungsstrategie.
 
 Rückmeldungen entstehen in derselben Transaktion wie die Buchung und werden danach
-asynchron zugestellt („mindestens einmal“). Der Idempotenzschlüssel verhindert Doppel-
-buchungen im ERP. Inhalte sind MES-neutral (Zahlen als Strings); die Abbildung auf das
-ERP-Format übernimmt der Adapter.
+asynchron zugestellt. Wiederholt wird nur, was sicher nicht gebucht ist; ist der Ausgang einer
+Buchung unklar, wird der Beleg über den Schlüssel im ERP gesucht und sonst von Hand entschieden.
+Inhalte sind MES-neutral (Zahlen als Strings); die Abbildung auf das ERP-Format übernimmt der
+Adapter.
 """
 
 import uuid
@@ -26,6 +27,12 @@ def naechster_versuch_in(versuche: int) -> timedelta:
         return timedelta(0)
     faktor: int = 2 ** min(versuche - 1, 20)
     return min(BACKOFF_START * faktor, BACKOFF_MAX)
+
+
+def naechste_suche_in(seit_buchung: timedelta) -> timedelta:
+    """Unklarer Ausgang: Abstand bis zur nächsten Suche. So lang wie die Zeit seit der Buchung,
+    also sich verdoppelnd: mindestens 10 s, höchstens 1 h."""
+    return min(max(seit_buchung, BACKOFF_START), BACKOFF_MAX)
 
 
 def schluessel_buchung(buchung_id: uuid.UUID) -> str:

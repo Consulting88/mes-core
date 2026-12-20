@@ -17,6 +17,7 @@ export type Equipment = Schemas["EquipmentOut"];
 export type EquipmentCreate = Schemas["EquipmentCreate"];
 export type EquipmentUpdate = Schemas["EquipmentUpdate"];
 export type EquipmentType = Equipment["typ"];
+export type AnlagenImportBericht = Schemas["AnlagenImportBericht"];
 
 export type RezepturSummary = Schemas["RezepturSummary"];
 export type Rezeptur = Schemas["RezepturOut"];

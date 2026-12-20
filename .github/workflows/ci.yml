@@ -203,6 +203,123 @@ jobs:
           name: playwright-stack-report
           path: frontend/playwright-report
           retention-days: 7
+      - name: Sicherung und Rücksicherung (im Betrieb und auf leerem Server)
+        run: |
+          shellcheck sicherung.sh ruecksicherung.sh
+          sql() { docker compose exec -T db sh -c "psql -X -v ON_ERROR_STOP=1 -U \$POSTGRES_USER -d \$POSTGRES_DB -tAc \"$1\""; }
+          stand() { sql "SELECT (SELECT count(*) FROM tag_value), (SELECT count(*) FROM event), (SELECT count(*) FROM job_order), (SELECT count(*) FROM change_log)"; }
+          secret="$(grep '^MES_ERP_CLIENT_SECRET=' .env | cut -d= -f2-)"
+          echo "::add-mask::${secret}"
+          pruefen() {  # nach dem Start: Dienste bereit, Anmeldung und Messwerte funktionieren
+            curl -fsS http://localhost:8000/health/ready
+            curl -fsS http://localhost:8081/realms/mes/protocol/openid-connect/token \
+              -d grant_type=client_credentials -d client_id=mes-erp -d "client_secret=${secret}" \
+              | jq -e '.access_token | length > 100'
+            test "$(sql "SELECT count(*) FROM timescaledb_information.jobs WHERE proc_name = 'policy_retention'")" = 1
+            vorher="$(sql 'SELECT count(*) FROM tag_value')"
+            for i in $(seq 1 30); do
+              [ "$(sql 'SELECT count(*) FROM tag_value')" -gt "$vorher" ] && return 0
+              sleep 2
+            done
+            echo "::error::Nach der Rücksicherung kommen keine Messwerte an"
+            return 1
+          }
+          # Ruhender Stand: ohne Edge und Backend schreibt niemand mehr. Ein komprimierter Chunk
+          # gehört dazu, denn im Betrieb sind ältere Messwerte komprimiert.
+          docker compose stop edge backend
+          sql "SELECT count(compress_chunk(c, if_not_compressed => true)) FROM show_chunks('tag_value') c"
+          gesichert="$(stand)"
+          echo "Stand der Sicherung: ${gesichert}"
+          sh sicherung.sh
+          ordner="$(ls -d "$PWD"/sicherungen/mes-*)"
+
+          sql "CREATE TABLE nach_der_sicherung ()"
+          sh ruecksicherung.sh --probe "$ordner"
+          test "$(sql "SELECT to_regclass('nach_der_sicherung') IS NOT NULL")" = t
+          echo nein | sh ruecksicherung.sh "$ordner" && exit 1
+          test "$(sql "SELECT to_regclass('nach_der_sicherung') IS NOT NULL")" = t
+
+          sh ruecksicherung.sh --ja-ersetzen "$ordner"
+          test "$(sql "SELECT to_regclass('nach_der_sicherung') IS NULL")" = t
+          test "$(stand)" = "$gesichert"
+          docker compose up -d --wait --wait-timeout 300
+          pruefen
+
+          # Ernstfall: alles weg, nur Repository, .env und Sicherung sind da.
+          docker compose --profile demo down -v
+          docker compose up -d --wait db
+          sh ruecksicherung.sh --ja-ersetzen "$ordner"
+          test "$(stand)" = "$gesichert"
+          docker compose up -d --wait --wait-timeout 300
+          pruefen
+      - name: Umstellung auf HTTPS (Test-CA, MQTT über TLS)
+        run: |
+          shellcheck keycloak/adressen-setzen.sh mosquitto/start.sh
+          echo "127.0.0.1 mes.test" | sudo tee -a /etc/hosts
+          tls="$RUNNER_TEMP/tls"; mkdir -p "$tls"
+          openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj /CN=Test-CA \
+            -keyout "$tls/ca.key" -out "$tls/ca.crt"
+          openssl req -newkey rsa:2048 -nodes -subj /CN=mes.test \
+            -keyout caddy/zertifikate/mes.key -out "$tls/mes.csr"
+          echo "subjectAltName=DNS:mes.test" > "$tls/san"
+          openssl x509 -req -in "$tls/mes.csr" -CA "$tls/ca.crt" -CAkey "$tls/ca.key" -CAcreateserial \
+            -days 2 -extfile "$tls/san" -out caddy/zertifikate/mes.crt
+          chmod 600 caddy/zertifikate/mes.key
+          {
+            echo COMPOSE_FILE=docker-compose.yml:docker-compose.https.yml:docker-compose.mqtt-tls.yml
+            echo MES_HOST=mes.test
+          } >> .env
+          docker compose up -d --build --wait --wait-timeout 300
+          docker compose exec -T keycloak bash /adressen-setzen.sh
+      - name: HTTPS prüfen
+        run: |
+          ca="$RUNNER_TEMP/tls/ca.crt"
+          c() { curl -sS --cacert "$ca" "$@"; }
+          code() { c -o /dev/null -w '%{http_code}' "$@"; }
+          c -f https://mes.test/ | grep -q '<title>MES</title>'
+          c -f https://mes.test/config.json | grep -q '"oidcAuthority":"https://mes.test:8443/realms/mes"'
+          c -fD- -o /dev/null https://mes.test/ | grep -qi '^strict-transport-security'
+          test "$(c -o /dev/null -w '%{redirect_url}' http://mes.test/)" = https://mes.test/
+          test "$(c -f https://mes.test:8443/realms/mes/.well-known/openid-configuration | jq -r .issuer)" \
+            = https://mes.test:8443/realms/mes
+          # Das Backend nimmt Tokens dieser Adresse an: 403 = angemeldet, aber ohne Recht.
+          secret="$(grep '^MES_ERP_CLIENT_SECRET=' .env | cut -d= -f2-)"
+          echo "::add-mask::${secret}"
+          token="$(c -f https://mes.test:8443/realms/mes/protocol/openid-connect/token \
+            -d grant_type=client_credentials -d client_id=mes-erp -d "client_secret=${secret}" \
+            | jq -r .access_token)"
+          echo "::add-mask::${token}"
+          test "$(code -H "Authorization: Bearer ${token}" https://mes.test/api/v1/materialien)" = 403
+          # Unverschlüsselt ist von außen nichts mehr erreichbar.
+          ip="$(hostname -I | cut -d' ' -f1)"
+          for port in 8000 8080 8081 1883 5432; do
+            if nc -z -w 3 "$ip" "$port"; then echo "::error::Port $port ist offen"; exit 1; fi
+          done
+          curl -fsS http://localhost:8000/health/ready
+          # Verwaltung von Keycloak nur aus den erlaubten Netzen.
+          test "$(code https://mes.test:8443/realms/master)" = 200
+          echo MES_KEYCLOAK_ADMIN_NETZE=192.0.2.0/24 >> .env
+          docker compose up -d --wait proxy
+          for pfad in admin/ realms/master '%61dmin/' realms/mes/../master; do
+            test "$(code --path-as-is "https://mes.test:8443/$pfad")" = 403
+          done
+          test "$(code https://mes.test:8443/realms/mes)" = 200
+      - name: MQTT über TLS prüfen
+        run: |
+          passwort="$(grep '^MQTT_BACKEND_PASSWORD=' .env | cut -d= -f2-)"
+          echo "::add-mask::${passwort}"
+          sub() { docker run --rm --add-host mes.test:host-gateway -v "$RUNNER_TEMP/tls/ca.crt:/ca.crt:ro" \
+            eclipse-mosquitto:2.0.23 mosquitto_sub -h mes.test -p 8883 "$@"; }
+          sub --cafile /ca.crt -u backend -P "$passwort" -t werk1/mischerei/linie1/waage1/gewicht -C 1 -W 20 \
+            | jq -e '.einheit == "kg"'
+          if sub --cafile /ca.crt -t '#' -C 1 -W 3; then echo "::error::anonymer Zugriff"; exit 1; fi
+      - name: E2E über HTTPS (Anmeldung, Unterschrift im Popup)
+        working-directory: frontend
+        env:
+          DEMO_PASSWORD: ${{ env.E2E_DEMO_PASSWORD }}
+          E2E_BASE_URL: https://mes.test
+          E2E_EIGENE_CA: "1"
+        run: pnpm e2e:stack auth stammdaten
       - name: Logs bei Fehler
         if: failure()
         run: docker compose --profile demo logs --no-color

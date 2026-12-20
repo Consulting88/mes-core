@@ -5,6 +5,7 @@
 import asyncio
 import json
 import logging
+import ssl
 from datetime import UTC, datetime
 from typing import Literal
 
@@ -68,6 +69,8 @@ async def run(config: EdgeConfig, settings: EdgeSettings, puffer: Puffer) -> Non
         retain=True,
     )
     password = settings.mqtt_password.get_secret_value() if settings.mqtt_password else None
+    # Vor der Schleife: eine fehlende CA-Datei ist ein Konfigurationsfehler, kein Abbruch.
+    tls = ssl.create_default_context(cafile=settings.mqtt_ca_file) if settings.mqtt_tls else None
     while True:
         try:
             async with aiomqtt.Client(
@@ -77,6 +80,7 @@ async def run(config: EdgeConfig, settings: EdgeSettings, puffer: Puffer) -> Non
                 password=password,
                 identifier=f"mes-edge-{config.edge_id}",
                 will=will,
+                tls_context=tls,
             ) as client:
                 logger.info(
                     "Mit MQTT verbunden (%s:%s), %d Werte im Puffer",

@@ -40,8 +40,9 @@ from app.api import (
     plugins as plugins_api,
 )
 from app.api.errors import register_error_handlers
+from app.api.groessengrenze import Groessengrenze
 from app.api.security import configure_oauth2_urls
-from app.api.signatur import signatur_lesen
+from app.api.signatur import signaturpflicht
 from app.auth.oidc import JwksCache, TokenVerifier
 from app.config import Settings
 from app.db.session import create_engine, create_sessionmaker, database_probe
@@ -109,7 +110,11 @@ ERP_RUECKMELDUNG = Principal(
 
 def build_erp_ziel(settings: Settings, sap: SapClient | None = None) -> RueckmeldeZiel | None:
     if settings.erp_adapter == "mock":
-        return SapMockZiel(settings.erp_mock_rueckmeldung_datei, settings.erp_mock_fehlerquote)
+        return SapMockZiel(
+            settings.erp_mock_rueckmeldung_datei,
+            settings.erp_mock_fehlerquote,
+            settings.erp_mock_unklarquote,
+        )
     if sap is not None:
         return SapODataZiel(sap, vorgang=settings.sap_vorgang, folge=settings.sap_folge)
     return None
@@ -157,6 +162,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     sap = build_sap_client(settings)
     erp_quelle = build_erp_quelle(settings, sap)
     erp_ziel = build_erp_ziel(settings, sap)
+    engine = create_engine(settings)  # verbindet erst bei der ersten Abfrage
     http = httpx.AsyncClient(timeout=5.0)
     token_verifier = TokenVerifier(
         JwksCache(settings.jwks_url, http, ttl_s=settings.jwks_cache_ttl_s),
@@ -167,8 +173,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-        engine = create_engine(settings)
-        app.state.sessionmaker = create_sessionmaker(engine)
         plugins.binden(app.state.sessionmaker)
         app.state.probes = {
             "database": database_probe(engine),
@@ -219,19 +223,21 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         title="MES Core",
         version=__version__,
         lifespan=lifespan,
-        dependencies=[Depends(signatur_lesen)],
+        dependencies=[Depends(signaturpflicht)],
         swagger_ui_init_oauth={
             "clientId": settings.oidc_client_id,
             "usePkceWithAuthorizationCodeGrant": True,
             "scopes": "openid profile",
         },
     )
+    app.state.sessionmaker = create_sessionmaker(engine)
     app.state.token_verifier = token_verifier
     app.state.settings = settings
     app.state.erp_quelle = erp_quelle
     app.state.erp_ziel = erp_ziel
     app.state.plugins = plugins
     register_error_handlers(app)
+    app.add_middleware(Groessengrenze, max_bytes=settings.anfrage_max_bytes)
     app.include_router(health.router)
     app.include_router(me.router)
     for modul in (

@@ -22,6 +22,7 @@ import {
   SidePanel,
   inputClass,
 } from "../components/ui";
+import { AnlagenImport } from "./AnlagenImport";
 import { EdgeStatusLeiste, LiveWertePanel } from "./LiveWerte";
 
 const URL = "/api/v1/equipment";
@@ -56,22 +57,28 @@ export function AnlagenTab() {
   const api = useApi();
   const canEdit = useCan("stammdaten.pflegen");
   const [editing, setEditing] = useState<Editing | null>(null);
+  const [importOffen, setImportOffen] = useState(false);
   const [live, setLive] = useState<Equipment | null>(null);
   const list = useQuery({ queryKey: ["equipment"], queryFn: () => api.get<Equipment[]>(URL) });
   const tree = useMemo(() => buildTree(list.data ?? []), [list.data]);
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <p className="text-sm text-slate-600">{t("stammdaten.anlagen.hinweis")}</p>
         {canEdit && (
-          <Button
-            variant="primary"
-            className="ml-auto"
-            onClick={() => setEditing({ mode: "new", parent: null })}
-          >
-            {t("stammdaten.anlagen.neuesWerk")}
-          </Button>
+          <div className="ml-auto flex gap-2">
+            <Button className="min-h-11" onClick={() => setImportOffen(true)}>
+              {t("stammdaten.anlagen.import.oeffnen")}
+            </Button>
+            <Button
+              variant="primary"
+              className="min-h-11"
+              onClick={() => setEditing({ mode: "new", parent: null })}
+            >
+              {t("stammdaten.anlagen.neuesWerk")}
+            </Button>
+          </div>
         )}
       </div>
       <ErrorBanner error={list.error} />
@@ -92,6 +99,7 @@ export function AnlagenTab() {
         </ul>
       </Card>
       {editing && <EquipmentForm editing={editing} onClose={() => setEditing(null)} />}
+      {importOffen && <AnlagenImport onClose={() => setImportOffen(false)} />}
       {live && <LiveWertePanel anlage={live} onClose={() => setLive(null)} />}
     </div>
   );

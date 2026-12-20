@@ -28,8 +28,14 @@ import {
 const URL = "/api/v1/erp-rueckmeldungen";
 const LIMIT = 50;
 const AKTUALISIERUNG_MS = 10_000;
-const STATUS: ErpRueckmeldungStatus[] = ["offen", "gesendet", "fehler", "aufgegeben"];
-const TON = { offen: "info", gesendet: "ok", fehler: "warn", aufgegeben: "bad" } as const;
+const STATUS: ErpRueckmeldungStatus[] = ["offen", "gesendet", "fehler", "unklar", "aufgegeben"];
+const TON = {
+  offen: "info",
+  gesendet: "ok",
+  fehler: "warn",
+  unklar: "bad",
+  aufgegeben: "bad",
+} as const;
 
 function useZusammenfassung() {
   const api = useApi();
@@ -40,10 +46,10 @@ function useZusammenfassung() {
   });
 }
 
-/** Anzahl gescheiterter Rückmeldungen für die Navigation; nichts, solange alles läuft. */
+/** Anzahl gescheiterter und unklarer Rückmeldungen für die Navigation; nichts, solange alles läuft. */
 export function ErpFehlerBadge() {
   const { data } = useZusammenfassung();
-  const anzahl = data ? data.fehler + data.aufgegeben : 0;
+  const anzahl = data ? data.fehler + data.aufgegeben + data.unklar : 0;
   if (!anzahl) return null;
   return (
     <span className="ml-2 rounded-full bg-red-600 px-2 py-0.5 text-xs font-bold text-white">
@@ -116,7 +122,7 @@ export function ErpRueckmeldungenPage() {
               : t("erp.keinZiel"))}
         </span>
       </div>
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
         {STATUS.map((s) => (
           <button
             key={s}
@@ -190,7 +196,7 @@ export function ErpRueckmeldungenPage() {
                   </span>
                   {r.letzter_fehler && r.status !== "gesendet" && (
                     <span className="mt-1 block max-w-xs truncate text-xs text-red-700">
-                      {r.letzter_fehler}
+                      {r.status === "unklar" ? t("erp.unklarTitel") : r.letzter_fehler}
                     </span>
                   )}
                 </td>
@@ -259,7 +265,10 @@ function Detail({
     [t("erp.schluessel"), r.schluessel],
     [t("erp.angelegt"), zeit(r.angelegt_am)],
     [t("erp.versuche"), String(r.versuche)],
-    [t("erp.naechsterVersuch"), r.status === "gesendet" ? "–" : zeit(r.naechster_versuch)],
+    [
+      t(r.status === "unklar" ? "erp.naechsteSuche" : "erp.naechsterVersuch"),
+      r.status === "gesendet" ? "–" : zeit(r.naechster_versuch),
+    ],
     [t("erp.gesendet"), zeit(r.gesendet_am)],
     [t("erp.beleg"), r.erp_beleg ?? "–"],
   ];
@@ -281,6 +290,18 @@ function Detail({
             </div>
           ))}
         </dl>
+        {r.status === "unklar" && (
+          <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+            <span className="block font-semibold">{t("erp.unklarTitel")}</span>
+            {t("erp.unklarHinweis")}
+            <span className="mt-2 block">
+              {t(r.art === "verbrauch" ? "erp.suchtextVerbrauch" : "erp.suchtextRueckmeldung")}
+            </span>
+            <code className="break-all font-semibold">
+              {r.schluessel.slice(0, r.art === "verbrauch" ? 25 : 40)}
+            </code>
+          </div>
+        )}
         {r.letzter_fehler && (
           <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
             <span className="block font-semibold">{t("erp.letzterFehler")}</span>
@@ -299,7 +320,76 @@ function Detail({
             {t("erp.erneutSenden")}
           </Button>
         )}
+        {canSenden && r.status === "unklar" && (
+          <Entscheidung rueckmeldung={r} zeit={zeit} onChange={onChange} />
+        )}
       </div>
     </SidePanel>
+  );
+}
+
+/** Ausgang unklar: Ein Mensch hat in SAP nachgesehen und hält fest, was dort steht. */
+function Entscheidung({
+  rueckmeldung: r,
+  zeit,
+  onChange,
+}: {
+  rueckmeldung: ErpRueckmeldung;
+  zeit: (iso: string | null) => string;
+  onChange: (r: ErpRueckmeldung) => void;
+}) {
+  const { t } = useTranslation();
+  const api = useApi();
+  const queryClient = useQueryClient();
+  const [beleg, setBeleg] = useState("");
+  const melden = useMutation({
+    mutationFn: (gebucht: string | null) =>
+      gebucht === null
+        ? api.post<ErpRueckmeldung>(`${URL}/${r.id}/nicht-gebucht`)
+        : api.post<ErpRueckmeldung>(`${URL}/${r.id}/gebucht`, { beleg: gebucht }),
+    onSuccess: async (neu) => {
+      onChange(neu);
+      await queryClient.invalidateQueries({ queryKey: ["erp-rueckmeldungen"] });
+    },
+  });
+  // Vor Ablauf der Wartezeit lehnt der Server ab; die Seite fragt regelmäßig neu ab.
+  const zuFrueh = r.nachbuchen_ab !== null && new Date(r.nachbuchen_ab) > new Date();
+  return (
+    <div className="flex flex-col gap-4 border-t border-slate-200 pt-4">
+      <ErrorBanner error={melden.error} />
+      <form
+        className="flex flex-col gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          melden.mutate(beleg.trim());
+        }}
+      >
+        <Field label={t("erp.belegnummer")}>
+          <input
+            className={inputClass}
+            value={beleg}
+            maxLength={64}
+            onChange={(e) => setBeleg(e.target.value)}
+          />
+        </Field>
+        <Button type="submit" variant="primary" disabled={melden.isPending || !beleg.trim()}>
+          {t("erp.istGebucht")}
+        </Button>
+      </form>
+      <div className="flex flex-col gap-1">
+        <Button
+          variant="danger"
+          disabled={melden.isPending || zuFrueh}
+          onClick={() => {
+            if (window.confirm(t("erp.nichtGebuchtFrage"))) melden.mutate(null);
+          }}
+        >
+          {t("erp.nichtGebucht")}
+        </Button>
+        <span className="text-xs text-slate-500">
+          {t("erp.nichtGebuchtAb", { zeit: zeit(r.nachbuchen_ab) })}
+        </span>
+      </div>
+    </div>
   );
 }

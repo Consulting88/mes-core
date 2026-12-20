@@ -625,6 +625,28 @@ class PluginCursor(Base):
     aktualisiert_am: Mapped[datetime] = mapped_column(server_default=func.now())
 
 
+class SignaturAnforderung(Base):
+    """Einmalige Anforderung einer elektronischen Signatur (HTTP 428, ADR 0002).
+
+    Die ID ist die ``nonce`` der Anmeldung. Alte Zeilen löscht die nächste Ausgabe.
+    """
+
+    __tablename__ = "signatur_anforderung"
+    __table_args__ = (UniqueConstraint("unterzeichner_sub", "auth_time"),)  # je Anmeldung eine
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    ausgestellt_am: Mapped[datetime] = mapped_column(server_default=func.now(), index=True)
+    ausfuehrender_sub: Mapped[str | None] = mapped_column(String(255))
+    bedeutung: Mapped[str] = mapped_column(Text)
+    anfrage_hash: Mapped[str] = mapped_column(String(64))
+    """SHA-256 über Methode, Pfad, Parameter, If-Match und Inhalt der Anfrage."""
+    anmeldung_nach: Mapped[int] = mapped_column(BigInteger)
+    """Unix-Zeit, nach der die Anmeldung des Unterzeichners liegen muss."""
+    eingeloest_am: Mapped[datetime | None]
+    unterzeichner_sub: Mapped[str | None] = mapped_column(String(255))
+    auth_time: Mapped[int | None] = mapped_column(BigInteger)
+
+
 class TagValue(Base):
     """Maschinen-Messwert. TimescaleDB-Hypertable auf ``zeit``."""
 
@@ -721,6 +743,8 @@ class ErpRueckmeldung(Base):
     erp_beleg: Mapped[str | None] = mapped_column(String(64))
     angelegt_am: Mapped[datetime] = mapped_column(server_default=func.now())
     gesendet_am: Mapped[datetime | None]
+    buchung_begonnen_am: Mapped[datetime | None]
+    """Gesetzt und committet, bevor die Buchung ans ERP geht; leer, sobald ihr Ausgang feststeht."""
 
 
 class ChangeLog(Base):

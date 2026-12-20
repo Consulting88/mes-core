@@ -96,8 +96,10 @@ async def aenderungen_der_transaktion(session: AsyncSession) -> tuple[Aenderung,
 
 @dataclass(frozen=True, slots=True)
 class Signatur:
-    """Elektronische Signatur zur laufenden Anfrage, vom Core geprüft (frische Anmeldung).
+    """Elektronische Signatur zur laufenden Anfrage, vom Core geprüft.
 
+    Der Unterzeichner hat sich für genau diese Anfrage neu angemeldet; die Signatur ist mit ihr
+    verbraucht.
     Der Unterzeichner kann ein anderer Benutzer sein als der Angemeldete (Vier-Augen-Prinzip);
     ob das zulässig ist, entscheidet das Plugin.
     """
@@ -107,6 +109,8 @@ class Signatur:
     kommentar: str
     angemeldet_um: datetime
     zeitpunkt: datetime
+    anforderung_id: uuid.UUID | None = None
+    """Eingelöste Signaturanforderung des Cores (``nonce`` der Anmeldung)."""
 
 
 AKTUELLE_SIGNATUR: ContextVar[Signatur | None] = ContextVar("mes_signatur", default=None)

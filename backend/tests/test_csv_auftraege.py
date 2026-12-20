@@ -8,7 +8,8 @@ import pytest
 
 from app.config import DEFAULT_CSV_SPALTEN
 from app.domain.enums import ImportErgebnis
-from app.integrations.csv_auftraege import CsvDateiFehler, parse_csv, parse_decimal
+from app.integrations.csv_auftraege import parse_csv, parse_decimal
+from app.integrations.csv_datei import CsvDateiFehler
 
 KOPF = "Auftrag;Material;Menge;Einheit;Termin;Linie\n"
 
@@ -119,3 +120,25 @@ def test_parse_decimal(text: str, expected: str) -> None:
 def test_parse_decimal_rejects(text: str) -> None:
     with pytest.raises(ValueError, match="keine Zahl"):
         parse_decimal(text)
+
+
+@pytest.mark.parametrize(
+    "data",
+    [
+        b"PK\x03\x04\x14\x00\x06\x00\x81\x8d",
+        KOPF.encode("utf-16"),
+        f'{KOPF}"{"x" * 140_000}'.encode(),
+    ],
+    ids=["xlsx", "utf-16", "offenes-anfuehrungszeichen"],
+)
+def test_unreadable_files_are_rejected_as_a_whole(data: bytes) -> None:
+    with pytest.raises(CsvDateiFehler, match="CSV"):
+        parse_csv(data, spalten=DEFAULT_CSV_SPALTEN)
+
+
+def test_optional_columns_may_be_missing_in_the_mapping() -> None:
+    spalten = {k: v for k, v in DEFAULT_CSV_SPALTEN.items() if k not in ("termin", "linie")}
+
+    zeilen, fehler = parse_csv(b"Auftrag;Material;Menge;Einheit\nA1;M1;3;kg\n", spalten=spalten)
+
+    assert (zeilen[0].termin, zeilen[0].linie, fehler) == (None, None, [])

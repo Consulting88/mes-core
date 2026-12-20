@@ -11,6 +11,7 @@ import contextlib
 import json
 import logging
 import re
+import ssl
 import uuid
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
@@ -42,6 +43,9 @@ def _client(settings: Settings, identifier: str | None = None) -> aiomqtt.Client
         password=settings.mqtt_password.get_secret_value() if settings.mqtt_password else None,
         identifier=identifier,
         timeout=settings.mqtt_timeout_s,
+        tls_context=(
+            ssl.create_default_context(cafile=settings.mqtt_ca_datei) if settings.mqtt_tls else None
+        ),
     )
 
 

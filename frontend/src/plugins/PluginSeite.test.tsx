@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
@@ -10,6 +10,7 @@ import { describe, expect, it, vi } from "vitest";
 import { App } from "../App";
 import { AccessTokenContext } from "../api/client";
 import { createQueryClient } from "../api/queryClient";
+import { SignaturProvider } from "../auth/signatur";
 import type { PluginInfo } from "../api/types";
 import { MeContext } from "../auth/me";
 import { me, renderWith } from "../test/render";
@@ -98,6 +99,42 @@ describe("Plugin-Seiten", () => {
     renderSeite(laden, "/erweiterung/pflichtkommentar/ausschuss");
     expect(await screen.findByText(/nicht freigegeben/)).toBeInTheDocument();
     await waitFor(() => expect(laden).not.toHaveBeenCalled());
+  });
+
+  it("unterschreibt Anfragen der Seite über den Signaturdialog", async () => {
+    mitPlugins(PLUGIN);
+    const koepfe: (string | null)[] = [];
+    server.use(
+      http.post("*/api/v1/plugins/pflichtkommentar/pruefen", ({ request }) => {
+        koepfe.push(request.headers.get("X-MES-Signatur-Anforderung"));
+        const signatur = { bedeutung: "Geprüft", hinweis: "Bitte", anforderung: "anf-7" };
+        return request.headers.get("X-MES-Signatur-Nachweis") === "id-token"
+          ? HttpResponse.json({ ok: true })
+          : HttpResponse.json({ status: 428, title: "Signatur", signatur }, { status: 428 });
+      }),
+    );
+    const anmelden = vi.fn().mockResolvedValue({ token: "t", nachweis: "id-token" });
+    const laden = () =>
+      Promise.resolve<PluginModul>({
+        mount: (element, k) => {
+          void k.api.post(`${k.basis}/pruefen`).then(() => (element.textContent = "geprüft"));
+          return undefined;
+        },
+      });
+    renderWith(
+      <SignaturProvider anmelden={anmelden}>
+        <Routes>
+          <Route path="/erweiterung/:plugin/:seite" element={<PluginSeite laden={laden} />} />
+        </Routes>
+      </SignaturProvider>,
+      { role: "werker", path: "/erweiterung/pflichtkommentar/ausschuss" },
+    );
+
+    await screen.findByRole("dialog", { name: /Geprüft/ });
+    fireEvent.click(screen.getByRole("button", { name: /unterschreiben/ }));
+    expect(await screen.findByText("geprüft")).toBeInTheDocument();
+    expect(anmelden).toHaveBeenCalledWith("anf-7");
+    expect(koepfe).toEqual([null, "anf-7"]);
   });
 
   it("bleibt bei einem erneuerten Token eingehängt und nutzt es", async () => {

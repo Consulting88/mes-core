@@ -1,0 +1,43 @@
+# SPDX-FileCopyrightText: 2026 Tedex
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# HTTPS vor Oberfläche, API und Keycloak (docs/betrieb.md). MES_TLS ist eines von:
+#   /zertifikate/mes.crt /zertifikate/mes.key   eigenes Zertifikat (Standard)
+#   internal                                    eigene CA von Caddy, nur zum Testen
+#   it@example.com                              Let's Encrypt; Server aus dem Internet erreichbar
+{
+	# Konfiguration kommt nur aus dieser Datei; nach Änderungen den Dienst neu starten.
+	admin off
+	# Ohne HTTP/3: Dafür müssten die Ports auch für UDP offen sein.
+	servers {
+		protocols h1 h2
+	}
+}
+
+(kopfzeilen) {
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+}
+
+{$MES_HOST} {
+	tls {$MES_TLS}
+	import kopfzeilen
+	header Content-Security-Policy "frame-ancestors 'self'"
+	reverse_proxy frontend:8080
+}
+
+{$MES_HOST}:8443 {
+	tls {$MES_TLS}
+	import kopfzeilen
+	# Verwaltung von Keycloak nur aus diesen Netzen.
+	@verwaltung {
+		path /admin /admin/* /realms/master /realms/master/*
+		not remote_ip {$MES_KEYCLOAK_ADMIN_NETZE}
+	}
+	respond @verwaltung "Kein Zugriff aus diesem Netz" 403
+	reverse_proxy keycloak:8080
+}

@@ -197,6 +197,14 @@
         "bereich": "Area",
         "linie": "Line",
         "maschine": "Machine"
+      },
+      "import": {
+        "titel": "Import equipment from CSV",
+        "oeffnen": "Import CSV",
+        "dateiHinweis": "Columns: Ebene;Kennung;Bezeichnung;Übergeordnet – as saved by Excel. Übergeordnet (parent) is the identifier or the full path, also from the same file. Existing equipment is not changed.",
+        "vorlage": "Download template with sample rows",
+        "keineZeilen": "The file contains no equipment.",
+        "uebernehmen": "Import {{anzahl}} items"
       }
     },
     "rezepturen": {
@@ -397,7 +405,8 @@
       "offen": "Pending",
       "gesendet": "Sent",
       "fehler": "Failed",
-      "aufgegeben": "Given up"
+      "aufgegeben": "Given up",
+      "unklar": "Unknown"
     },
     "arten": {
       "menge": "Quantity",
@@ -422,7 +431,17 @@
     "gesendet": "Sent at",
     "letzterFehler": "Last error",
     "payload": "Content (sent to the adapter)",
-    "erneutSenden": "Send again"
+    "erneutSenden": "Send again",
+    "naechsteSuche": "Next search",
+    "unklarTitel": "Outcome unknown, please check in SAP",
+    "unklarHinweis": "It is not certain whether SAP posted this confirmation. To avoid posting it twice, MES Core does not send it again on its own. It keeps searching for the document and completes the confirmation once it is found. Until then, later confirmations of this order wait as well.",
+    "suchtextRueckmeldung": "Confirmation text in SAP:",
+    "suchtextVerbrauch": "Header text of the material document in SAP:",
+    "belegnummer": "Document number in SAP",
+    "istGebucht": "Posted in SAP",
+    "nichtGebucht": "Not posted, send again",
+    "nichtGebuchtFrage": "Have you checked in SAP that there is no document? Otherwise it will be posted twice.",
+    "nichtGebuchtAb": "Possible from {{zeit}}. Until then SAP might still post it."
   },
   "plugins": {
     "title": "Plugins",

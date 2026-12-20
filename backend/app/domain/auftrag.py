@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Auftragsimport: eine Zeile aus beliebiger Quelle und ihr Ergebnis."""
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
@@ -33,8 +34,8 @@ class ZeilenErgebnis:
     meldung: str = ""
 
 
-def zaehle(ergebnisse: list[ZeilenErgebnis]) -> dict[str, int]:
+def zaehle(ergebnisse: Iterable[ImportErgebnis]) -> dict[str, int]:
     counts = {e.value: 0 for e in ImportErgebnis}
-    for r in ergebnisse:
-        counts[r.ergebnis.value] += 1
+    for ergebnis in ergebnisse:
+        counts[ergebnis.value] += 1
     return counts
