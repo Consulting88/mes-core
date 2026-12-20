@@ -84,7 +84,8 @@
     "chargeScannenKurz": "Charge scannen",
     "buchungKommentar": "Kommentar (z. B. Grund für Ausschuss)",
     "pruefungFaellig_one": "Prüfung fällig",
-    "pruefungFaellig_other": "{{count}} Prüfungen fällig"
+    "pruefungFaellig_other": "{{count}} Prüfungen fällig",
+    "erneutBuchen": "Dialog offen lassen und unverändert noch einmal buchen: Das bucht nicht doppelt."
   },
   "admin": {
     "title": "Stammdaten"
@@ -255,7 +256,10 @@
   "errors": {
     "generic": "Fehler",
     "conflictTitle": "Zwischenzeitlich geändert",
-    "reload": "Neu laden"
+    "reload": "Neu laden",
+    "tausenderpunkt": "„{{wert}}“ ist nicht eindeutig. Bitte ohne Tausenderpunkt eingeben, z. B. 2000 oder 2,5.",
+    "netzwerkLesen": "Keine Verbindung zum Server.",
+    "netzwerkSchreiben": "Keine Verbindung zum Server. Die Eingabe ist nicht bestätigt."
   },
   "common": {
     "comingSoon": "Dieser Bereich wird gerade aufgebaut.",
@@ -268,7 +272,8 @@
     "close": "Schließen",
     "bitteWaehlen": "Bitte wählen …",
     "ja": "Ja",
-    "nein": "Nein"
+    "nein": "Nein",
+    "offline": "Keine Netzwerkverbindung – Buchungen sind gerade nicht möglich."
   },
   "auftraege": {
     "title": "Aufträge",
@@ -379,8 +384,10 @@
     "leer_vorwaerts": "Noch in keinem Erzeugnis verarbeitet.",
     "pruefungFehlt_one": "Es fehlt noch eine Prüfung – erst prüfen, dann freigeben.",
     "pruefungFehlt_other": "Es fehlen noch {{count}} Prüfungen – erst prüfen, dann freigeben.",
-    "sonderfreigabe": "Sonderfreigabe trotz n. i. O.",
-    "sonderfreigabeHinweis": "Die Prüfung ist n. i. O. Freigeben nur nach abgeschlossener Abweichung; die Begründung wird festgehalten."
+    "sonderfreigabe": "Sonderfreigabe",
+    "sonderfreigabeHinweis": "Die Prüfung ist n. i. O. Freigeben nur nach abgeschlossener Abweichung; die Begründung wird festgehalten.",
+    "vorstufenGesperrt": "Verarbeitete Chargen sind gesperrt oder haben offene Abweichungen: {{chargen}}",
+    "sonderfreigabeVorstufe": "Trotzdem freigeben; die Begründung und die betroffenen Chargen werden festgehalten."
   },
   "erp": {
     "title": "ERP-Rückmeldungen",

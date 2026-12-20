@@ -7,7 +7,7 @@ import { DECIMAL, normalizeDecimal } from "../api/forms";
 import type { Sollparameter } from "../api/types";
 
 export function istZahl(wert: string): boolean {
-  return DECIMAL.test(wert.trim()) || /^-\d+([.,]\d+)?$/.test(wert.trim());
+  return DECIMAL.test(wert.trim().replace(/^-/, ""));
 }
 
 /** true, wenn der eingegebene Wert außerhalb der Toleranz liegt (leer/ungültig = false). */

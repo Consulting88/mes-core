@@ -1,12 +1,13 @@
 // SPDX-FileCopyrightText: 2026 Tedex
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { render } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { MemoryRouter } from "react-router-dom";
 
 import { AccessTokenContext } from "../api/client";
+import { createQueryClient } from "../api/queryClient";
 import { MeContext, type Me, type Permission, type Role } from "../auth/me";
 
 export const PERMISSIONS: Record<Role, Permission[]> = {
@@ -80,9 +81,8 @@ export function renderWith(
   ui: ReactNode,
   { role = "admin", path = "/" }: { role?: Role; path?: string } = {},
 ) {
-  const queryClient = new QueryClient({
-    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
-  });
+  const queryClient = createQueryClient();
+  queryClient.setDefaultOptions({ ...queryClient.getDefaultOptions(), queries: { retry: false } });
   return render(
     <QueryClientProvider client={queryClient}>
       <AccessTokenContext.Provider value="test-token">
