@@ -1683,7 +1683,10 @@ export interface components {
         };
         /** Body_import_csv_api_v1_auftraege_import_csv_post */
         Body_import_csv_api_v1_auftraege_import_csv_post: {
-            /** Datei */
+            /**
+             * Datei
+             * Format: binary
+             */
             datei: string;
         };
         /** Body_import_csv_api_v1_equipment_import_csv_post */
