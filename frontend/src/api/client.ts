@@ -155,6 +155,14 @@ export async function herunterladen(
   URL.revokeObjectURL(link.href);
 }
 
+/** Formular für die CSV-Importe. */
+export function csvFormular(datei: File | null): FormData {
+  if (!datei) throw new Error("Keine Datei gewählt");
+  const form = new FormData();
+  form.append("datei", datei);
+  return form;
+}
+
 /** Access-Token des angemeldeten Benutzers; in Tests direkt gesetzt. */
 export const AccessTokenContext = createContext<string | null>(null);
 

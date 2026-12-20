@@ -197,6 +197,14 @@
         "bereich": "Area",
         "linie": "Line",
         "maschine": "Machine"
+      },
+      "import": {
+        "titel": "Import equipment from CSV",
+        "oeffnen": "Import CSV",
+        "dateiHinweis": "Columns: Ebene;Kennung;Bezeichnung;Übergeordnet – as saved by Excel. Übergeordnet (parent) is the identifier or the full path, also from the same file. Existing equipment is not changed.",
+        "vorlage": "Download template with sample rows",
+        "keineZeilen": "The file contains no equipment.",
+        "uebernehmen": "Import {{anzahl}} items"
       }
     },
     "rezepturen": {
