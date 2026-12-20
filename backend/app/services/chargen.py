@@ -155,21 +155,16 @@ async def _offener_auftrag(session: AsyncSession, lot: MaterialLot) -> str | Non
 def _verwandte(lot_id: uuid.UUID, richtung: Literal["vorstufen", "folgestufen"]) -> Any:
     """IDs aller Chargen, aus denen ``lot_id`` besteht bzw. in denen sie steckt (alle Stufen)."""
     # UNION statt UNION ALL: jede Charge einmal, endet auch bei Zyklen und ohne Tiefengrenze.
+    # Ganz zurückgebucht heißt Menge 0: dann steckt nichts mehr darin. Ohne vorab zu summieren,
+    # damit die Abfrage nur die verwandten Chargen liest und nicht die ganze Genealogie.
     von, nach = LotGenealogy.child_lot_id, LotGenealogy.parent_lot_id
     if richtung == "folgestufen":
         von, nach = nach, von
-    kanten = (
-        select(von.label("von"), nach.label("nach"))
-        .group_by(von, nach)
-        .having(func.sum(LotGenealogy.menge) != 0)
-        .cte("kanten")
-    )
+    enthalten = LotGenealogy.menge > 0
     stufen = (
-        select(kanten.c.nach.label("lot_id"))
-        .where(kanten.c.von == lot_id)
-        .cte(richtung, recursive=True)
+        select(nach.label("lot_id")).where(von == lot_id, enthalten).cte(richtung, recursive=True)
     )
-    stufen = stufen.union(select(kanten.c.nach).join(stufen, kanten.c.von == stufen.c.lot_id))
+    stufen = stufen.union(select(nach).join(stufen, von == stufen.c.lot_id).where(enthalten))
     return select(stufen.c.lot_id)
 
 

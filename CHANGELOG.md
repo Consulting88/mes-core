@@ -98,6 +98,13 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
   die Linie in der OEE weiter als belegt, und der nächste Auftrag ließ sich nicht unterbrechen.
   Migration 0019 schließt die Zeiten bereits abgebrochener Aufträge zum Zeitpunkt des Abbruchs.
   Ans ERP geht beim Abbruch weiterhin keine Endrückmeldung.
+- Plugins (`on_event`) und MQTT verloren das Event einer Buchung, wenn eine später begonnene vor
+  ihr fertig war, etwa bei einem Rückruf über viele Chargen. Die Zustellung wartet jetzt auf noch
+  laufende Transaktionen; zurückgerollte Nummern halten sie nicht auf.
+- Eine Signatur ging ohne Meldung verloren, wenn die Sitzung während des Dialogs erneuert wurde
+  oder ablief. Plugin-Seiten werden beim Erneuern der Sitzung nicht mehr neu geladen, Eingaben
+  bleiben stehen. Ein von Hand geschlossenes Anmeldefenster beendet das Warten im Dialog.
+- Freigabe und Plugin-Daten lesen nur noch die verwandten Chargen statt der ganzen Genealogie.
 
 ## [0.2.0] – 2026-11-01
 

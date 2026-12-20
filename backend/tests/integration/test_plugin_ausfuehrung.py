@@ -190,7 +190,9 @@ async def test_quality_data_over_all_stages_and_after_the_order(
         f"{CHARGEN}/{lot['id']}/rueckruf", json={"kommentar": "Lieferant"}, headers=qs
     )
     assert antwort.status_code == 200
+    vorher = {v["charge"]: v["version"] for v in daten["vorstufen"]}
     vorstufen = {v["charge"]: v for v in (await lesen())["vorstufen"]}
+    assert all(v["version"] > vorher[charge] for charge, v in vorstufen.items())
     assert vorstufen[lot["chargennr"]]["status"] == "gesperrt"
     assert len(vorstufen[lot["chargennr"]]["offene_abweichungen"]) == 1
     assert vorstufen[misch_lot["chargennr"]]["status"] == "gesperrt"

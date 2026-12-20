@@ -138,6 +138,8 @@ async def _qualitaet(
                 "material": c.material.nummer,
                 "bezeichnung": c.material.bezeichnung,
                 "status": c.lot.status,
+                # Steigt mit jeder Änderung: So ist „frei und erneut gesperrt“ erkennbar.
+                "version": c.lot.version,
                 "verfall": _datum(c.lot.verfall),
                 "offene_abweichungen": (
                     await abweichungen.offene_nummern(session, c.lot)
