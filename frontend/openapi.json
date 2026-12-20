@@ -6595,6 +6595,232 @@
         }
       }
     },
+    "/api/v1/erp-rueckmeldungen/{rueckmeldung_id}/gebucht": {
+      "post": {
+        "tags": [
+          "erp-rückmeldung"
+        ],
+        "summary": "Unklarer Ausgang: ist im ERP gebucht",
+        "operationId": "als_gebucht_melden_api_v1_erp_rueckmeldungen__rueckmeldung_id__gebucht_post",
+        "security": [
+          {
+            "keycloak": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "rueckmeldung_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Rueckmeldung Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Gebucht"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RueckmeldungOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Konflikt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Zwischenzeitlich geändert",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ungültig",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "If-Match fehlt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/erp-rueckmeldungen/{rueckmeldung_id}/nicht-gebucht": {
+      "post": {
+        "tags": [
+          "erp-rückmeldung"
+        ],
+        "summary": "Unklarer Ausgang: ist im ERP nicht gebucht, erneut senden",
+        "operationId": "als_nicht_gebucht_melden_api_v1_erp_rueckmeldungen__rueckmeldung_id__nicht_gebucht_post",
+        "security": [
+          {
+            "keycloak": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "rueckmeldung_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Rueckmeldung Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RueckmeldungOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Konflikt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Zwischenzeitlich geändert",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ungültig",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "If-Match fehlt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/pruefplaene": {
       "get": {
         "tags": [
@@ -10369,6 +10595,7 @@
         "properties": {
           "datei": {
             "type": "string",
+            "format": "binary",
             "contentMediaType": "application/octet-stream",
             "title": "Datei"
           }
@@ -11111,6 +11338,21 @@
           "meldung"
         ],
         "title": "FieldError"
+      },
+      "Gebucht": {
+        "properties": {
+          "beleg": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Beleg"
+          }
+        },
+        "type": "object",
+        "required": [
+          "beleg"
+        ],
+        "title": "Gebucht"
       },
       "GrundCreate": {
         "properties": {
@@ -14360,7 +14602,8 @@
           "offen",
           "gesendet",
           "fehler",
-          "aufgegeben"
+          "aufgegeben",
+          "unklar"
         ],
         "title": "RueckmeldeStatus"
       },
@@ -14446,6 +14689,30 @@
             "type": "boolean",
             "title": "Wartet"
           },
+          "buchung_begonnen_am": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buchung Begonnen Am"
+          },
+          "nachbuchen_ab": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nachbuchen Ab"
+          },
           "payload": {
             "additionalProperties": true,
             "type": "object",
@@ -14468,6 +14735,8 @@
           "angelegt_am",
           "gesendet_am",
           "wartet",
+          "buchung_begonnen_am",
+          "nachbuchen_ab",
           "payload"
         ],
         "title": "RueckmeldungOut"
@@ -16028,6 +16297,10 @@
           "aufgegeben": {
             "type": "integer",
             "title": "Aufgegeben"
+          },
+          "unklar": {
+            "type": "integer",
+            "title": "Unklar"
           }
         },
         "type": "object",
@@ -16036,7 +16309,8 @@
           "offen",
           "gesendet",
           "fehler",
-          "aufgegeben"
+          "aufgegeben",
+          "unklar"
         ],
         "title": "Zusammenfassung"
       }

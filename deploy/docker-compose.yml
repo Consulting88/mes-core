@@ -12,7 +12,7 @@ x-mes-plugins: &mes-plugins '${MES_PLUGINS:-["app.plugins.beispiele.pflichtkomme
 
 services:
   db:
-    image: timescale/timescaledb:2.32.2-pg16
+    image: timescale/timescaledb:2.32.3-pg16
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER fehlt in .env}
@@ -37,7 +37,7 @@ services:
   # Nach einem neueren TimescaleDB-Image die Erweiterung in allen Datenbanken nachziehen
   # (idempotent; TimescaleDB verlangt dafür eine frische Sitzung).
   db-update:
-    image: timescale/timescaledb:2.32.2-pg16
+    image: timescale/timescaledb:2.32.3-pg16
     restart: "no"
     entrypoint: ["sh", "/update-timescaledb.sh"]
     environment:
@@ -76,7 +76,7 @@ services:
       retries: 10
 
   keycloak:
-    image: quay.io/keycloak/keycloak:26.8.2-3
+    image: quay.io/keycloak/keycloak:26.8.2-5
     restart: unless-stopped
     # Realm "mes" wird beim ersten Start importiert (vorhandener Realm bleibt unverändert).
     command: ["start-dev", "--import-realm"]
@@ -120,7 +120,7 @@ services:
   # Nur mit "--profile demo": je Rolle ein Benutzer demo-<rolle>, Passwort DEMO_PASSWORD.
   # Start: docker compose --profile demo run --rm keycloak-demo-users
   keycloak-demo-users:
-    image: quay.io/keycloak/keycloak:26.8.2-3
+    image: quay.io/keycloak/keycloak:26.8.2-5
     profiles: ["demo"]
     restart: "no"
     entrypoint: ["bash", "/demo-users.sh"]
@@ -183,6 +183,9 @@ services:
       MES_SAP_VORGANG: ${MES_SAP_VORGANG:-}
       # Rückmeldungen: SAP-Mock mit simulierten Ausfällen (0 … 1) zum Vorführen der Wiederholung.
       MES_ERP_MOCK_FEHLERQUOTE: ${MES_ERP_MOCK_FEHLERQUOTE:-0}
+      # … und Buchungen ohne Antwort (Ausgang unklar).
+      MES_ERP_MOCK_UNKLARQUOTE: ${MES_ERP_MOCK_UNKLARQUOTE:-0}
+      MES_ERP_UNKLAR_WARTEZEIT_S: ${MES_ERP_UNKLAR_WARTEZEIT_S:-}
       # Werkszeitzone und Schichtmodell für die OEE (leer = Europe/Berlin, Früh/Spät/Nacht).
       MES_ZEITZONE: ${MES_ZEITZONE:-}
       MES_SCHICHTEN: ${MES_SCHICHTEN:-}
