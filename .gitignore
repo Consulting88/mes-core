@@ -5,6 +5,8 @@
 .env
 *.env
 !.env.example
+deploy/zertifikate/
+deploy/sicherungen/
 
 # Python
 __pycache__/
