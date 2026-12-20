@@ -25,7 +25,11 @@ function signaturManager(config: RuntimeConfig): UserManager {
 /** Erneute Anmeldung im Popup (Keycloak fragt das Passwort ab); liefert das Access-Token. */
 export function popupAnmeldung(config: RuntimeConfig): () => Promise<string> {
   return async () => {
-    const user = await signaturManager(config).signinPopup({ prompt: "login", max_age: 0 });
+    const user = await signaturManager(config).signinPopup({
+      prompt: "login",
+      max_age: 0,
+      popupAbortOnClose: true, // sonst wartet der Dialog ewig auf ein geschlossenes Fenster
+    });
     return user.access_token;
   };
 }

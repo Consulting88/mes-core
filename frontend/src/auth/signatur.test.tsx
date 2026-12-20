@@ -117,4 +117,33 @@ describe("Signaturpflicht", () => {
     fireEvent.click(screen.getByRole("button", { name: /unterschreiben/ }));
     await waitFor(() => expect(screen.getByText("angelegt M-1")).toBeInTheDocument());
   });
+
+  it("wiederholt mit dem inzwischen erneuerten Sitzungstoken", async () => {
+    const sitzungen: (string | null)[] = [];
+    server.use(
+      http.post("*/api/v1/materialien", ({ request }) => {
+        sitzungen.push(request.headers.get("Authorization"));
+        return request.headers.get("X-MES-Signatur")
+          ? HttpResponse.json({ nummer: "M-1" }, { status: 201 })
+          : HttpResponse.json(GEFORDERT, { status: 428 });
+      }),
+    );
+    const anmelden = vi.fn().mockResolvedValue("frisches-token");
+    const seite = (token: string) => (
+      <AccessTokenContext.Provider value={token}>
+        <SignaturProvider anmelden={anmelden}>
+          <Anlegen />
+        </SignaturProvider>
+      </AccessTokenContext.Provider>
+    );
+    const { rerender } = render(seite("alt"));
+
+    fireEvent.click(screen.getByRole("button", { name: "Anlegen" }));
+    await screen.findByRole("dialog", { name: /Anlage/ });
+    rerender(seite("neu")); // stille Erneuerung, während der Dialog offen ist
+    fireEvent.click(screen.getByRole("button", { name: /unterschreiben/ }));
+
+    expect(await screen.findByText("angelegt M-1")).toBeInTheDocument();
+    expect(sitzungen).toEqual(["Bearer alt", "Bearer neu"]);
+  });
 });
