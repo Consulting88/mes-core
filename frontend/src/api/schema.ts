@@ -3336,6 +3336,11 @@ export interface components {
             hinweis: string;
             /** Plugin */
             plugin?: string | null;
+            /**
+             * Anforderung
+             * @description Einmalige ID dieser Anforderung, zugleich die nonce der Anmeldung
+             */
+            anforderung?: string | null;
         };
         /** SollparameterSchema */
         "SollparameterSchema-Input": {

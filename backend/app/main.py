@@ -41,7 +41,7 @@ from app.api import (
 )
 from app.api.errors import register_error_handlers
 from app.api.security import configure_oauth2_urls
-from app.api.signatur import signatur_lesen
+from app.api.signatur import signaturpflicht
 from app.auth.oidc import JwksCache, TokenVerifier
 from app.config import Settings
 from app.db.session import create_engine, create_sessionmaker, database_probe
@@ -157,6 +157,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     sap = build_sap_client(settings)
     erp_quelle = build_erp_quelle(settings, sap)
     erp_ziel = build_erp_ziel(settings, sap)
+    engine = create_engine(settings)  # verbindet erst bei der ersten Abfrage
     http = httpx.AsyncClient(timeout=5.0)
     token_verifier = TokenVerifier(
         JwksCache(settings.jwks_url, http, ttl_s=settings.jwks_cache_ttl_s),
@@ -167,8 +168,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-        engine = create_engine(settings)
-        app.state.sessionmaker = create_sessionmaker(engine)
         plugins.binden(app.state.sessionmaker)
         app.state.probes = {
             "database": database_probe(engine),
@@ -219,13 +218,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         title="MES Core",
         version=__version__,
         lifespan=lifespan,
-        dependencies=[Depends(signatur_lesen)],
+        dependencies=[Depends(signaturpflicht)],
         swagger_ui_init_oauth={
             "clientId": settings.oidc_client_id,
             "usePkceWithAuthorizationCodeGrant": True,
             "scopes": "openid profile",
         },
     )
+    app.state.sessionmaker = create_sessionmaker(engine)
     app.state.token_verifier = token_verifier
     app.state.settings = settings
     app.state.erp_quelle = erp_quelle

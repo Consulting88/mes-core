@@ -228,5 +228,5 @@ async def test_plugin_route_can_require_a_signature(client: AsyncClient, idp: Te
     url = "/api/v1/plugins/unterschrift/pruefen"
     gefordert = problem(await client.post(url), 428)
     assert gefordert["signatur"]["bedeutung"] == "Geprüft"
-    antwort = await client.post(url, headers=_signatur(idp, "quinn.qs", bedeutung="Geprüft"))
+    antwort = await client.post(url, headers=_signatur(idp, "quinn.qs", gefordert))
     assert ok(antwort) == {"unterzeichner": "quinn.qs"}

@@ -34,6 +34,15 @@ def configure_oauth2_urls(issuer: str) -> None:
     flows.authorizationCode.tokenUrl = f"{issuer}/protocol/openid-connect/token"
 
 
+def ungueltiges_token(exc: InvalidTokenError) -> ProblemError:
+    return ProblemError(
+        status.HTTP_401_UNAUTHORIZED,
+        "Nicht angemeldet",
+        str(exc),
+        headers=_UNAUTHORIZED_HEADERS,
+    )
+
+
 def get_token_verifier(request: Request) -> TokenVerifier:
     verifier: TokenVerifier = request.app.state.token_verifier
     return verifier
@@ -53,12 +62,7 @@ async def current_principal(
     try:
         return await verifier.verify(token)
     except InvalidTokenError as exc:
-        raise ProblemError(
-            status.HTTP_401_UNAUTHORIZED,
-            "Nicht angemeldet",
-            str(exc),
-            headers=_UNAUTHORIZED_HEADERS,
-        ) from exc
+        raise ungueltiges_token(exc) from exc
 
 
 CurrentPrincipal = Annotated[Principal, Depends(current_principal)]
