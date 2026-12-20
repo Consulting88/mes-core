@@ -11,7 +11,7 @@ from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
@@ -269,8 +269,9 @@ class _Ergebnis:
             r.buchung_begonnen_am = None
 
     async def gefunden(self, begonnen: datetime | None, beleg: str) -> None:
-        """Treffer der Suche. Gehört der Beleg schon zu einer anderen Rückmeldung, war der
-        Suchtext nicht eindeutig (im Materialbeleg ist der Schlüssel auf 25 Zeichen gekürzt)."""
+        """Treffer der Suche. Im Materialbeleg ist der Schlüssel auf 25 Zeichen gekürzt: Beginnt
+        eine andere Verbrauchsbuchung gleich, kann der Beleg auch ihr gehören, egal wie weit sie
+        ist. Dann entscheidet ein Mensch."""
         async with self.sessionmaker() as session:
             fremd = await session.scalar(
                 select(ErpRueckmeldung.schluessel)
@@ -278,7 +279,10 @@ class _Ergebnis:
                 .where(
                     ErpRueckmeldung.id != aktuell.id,
                     ErpRueckmeldung.art == aktuell.art,
-                    ErpRueckmeldung.erp_beleg == beleg,
+                    or_(
+                        ErpRueckmeldung.art == RueckmeldeArt.VERBRAUCH.value,
+                        ErpRueckmeldung.erp_beleg == beleg,
+                    ),
                     # Die Nummer allein genügt nicht: Zum Materialbeleg gehört in SAP das Jahr.
                     func.left(ErpRueckmeldung.schluessel, GLEICHER_ANFANG)
                     == func.left(aktuell.schluessel, GLEICHER_ANFANG),
@@ -290,8 +294,9 @@ class _Ergebnis:
             return
         await self.unklar(
             begonnen,
-            f"Der im ERP gefundene Beleg {beleg} gehört schon zur Rückmeldung {fremd}. Bitte von "
-            "Hand im ERP buchen und hier die Belegnummer eintragen",
+            f"Der im ERP gefundene Beleg {beleg} kann auch zur Rückmeldung {fremd} gehören, der "
+            "Belegtext ist gleich. Bitte Auftrag, Material und Menge im ERP vergleichen, eine "
+            "fehlende Buchung dort von Hand nachholen und hier die Belegnummer eintragen",
         )
 
     async def gescheitert(self, begonnen: datetime | None, exc: Exception) -> None:
@@ -458,6 +463,20 @@ async def als_gebucht_melden(
     """Unklarer Ausgang, im ERP geprüft: Der Beleg ist da. Nachfolger werden wieder gesendet."""
     async with write(sessionmaker, principal) as session:
         r = await _unklare(session, rueckmeldung_id)
+        vergeben = await session.scalar(
+            select(ErpRueckmeldung.schluessel)
+            .where(
+                ErpRueckmeldung.id != r.id,
+                ErpRueckmeldung.art == r.art,
+                ErpRueckmeldung.erp_beleg == beleg,
+            )
+            .limit(1)
+        )
+        if vergeben is not None:
+            raise ConflictError(
+                f"Beleg {beleg} ist schon bei der Rückmeldung {vergeben} eingetragen. Ist es ein "
+                "anderer Beleg oder eine andere Position, bitte Jahr oder Position anhängen"
+            )
         await record_event(
             session,
             principal,

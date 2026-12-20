@@ -100,7 +100,11 @@ erlauben; bitte mit der SAP-Basis abstimmen. Die 600 Sekunden sind eine Annahme,
 
 Die ersten 25 Zeichen des Schlüssels sind bei zufälligen IDs (wie vom Terminal) praktisch eindeutig.
 Vergibt ein anderes System über die REST-API fortlaufende IDs, können sich zwei Verbrauchsbuchungen
-darin gleichen. Dann wird die zweite „Unklar“ und muss von Hand in SAP gebucht werden.
+darin gleichen. Findet die Suche dann einen Beleg, ist nicht sicher, zu welcher er gehört: Die
+Rückmeldung wird „Unklar“, und ein Mensch vergleicht Auftrag, Material und Menge in SAP.
+
+**Update von 0.3.0:** vor der Migration das Backend anhalten (`docker compose stop backend`), damit
+kein alter Worker währenddessen bucht. Danach die Rückmeldungen mit Status „Unklar“ prüfen.
 
 Ausprobieren ohne SAP: `MES_ERP_ADAPTER=mock` mit `MES_ERP_MOCK_UNKLARQUOTE=0.5`.
 
