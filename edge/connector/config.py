@@ -88,6 +88,10 @@ class EdgeSettings(BaseSettings):
     mqtt_port: int = 1883
     mqtt_username: str | None = None
     mqtt_password: SecretStr | None = None
+    mqtt_tls: bool = False
+    """Verbindung zum Broker verschlüsseln; Zertifikat und Hostname werden immer geprüft."""
+    mqtt_ca_file: Path | None = None
+    """Eigene CA für das Zertifikat des Brokers; ``None`` = CAs des Systems."""
     reconnect_delay_s: float = 5.0
     buffer_file: Path = Field(
         default_factory=lambda: Path(tempfile.gettempdir()) / "mes-edge-puffer.sqlite"

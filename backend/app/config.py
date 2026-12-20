@@ -88,6 +88,10 @@ class Settings(PluginSettings):
     mqtt_timeout_s: float = 3.0
     mqtt_username: str | None = None
     mqtt_password: SecretStr | None = None
+    mqtt_tls: bool = False
+    """Verbindung zum Broker verschlüsseln; Zertifikat und Hostname werden immer geprüft."""
+    mqtt_ca_datei: Path | None = None
+    """Eigene CA für das Zertifikat des Brokers; ``None`` = CAs des Systems."""
     mqtt_bridge: bool = False
     """Messwerte empfangen und Events senden (im Compose-Stack an, in Tests aus)."""
     mqtt_uns_root: str = Field("werk1", pattern=r"^[a-z0-9][a-z0-9_-]*$")
