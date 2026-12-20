@@ -10,6 +10,15 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ## [Unreleased]
 
+## [0.3.0] – 2026-12-20
+
+Qualitätsmanagement, Abweichungen, Instandhaltung, Leitstand und SAP-Adapter; dazu Korrekturen an
+Buchungen, Chargenfreigabe und Event-Zustellung.
+
+**Update von 0.2.0:** vorher die Datenbank sichern, dann im Ordner `deploy` nach `git pull`
+`docker compose up -d --build --wait`. Die Migrationen 0012 bis 0019 und die neue
+TimescaleDB-Version laufen dabei mit. Neue Einträge in `.env.example` sind optional.
+
 ### Neu
 
 - Instandhaltung: neue Rolle `instandhaltung` (Demo-Benutzer `demo-instandhaltung`) und Bereich
@@ -59,8 +68,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 - ERP-Adapter `sap`: SAP S/4HANA über OData v2 – freigegebene Fertigungsaufträge abrufen
   (je Werk, mit Blättern, Linie über den Arbeitsplatz des ersten Vorgangs), Mengen und Abschluss
   als Zeitrückmeldung, Chargenverbrauch als Materialbeleg; CSRF-Token, Basic Auth, Mandant,
-  Idempotenz über den Belegtext. Einrichtung: [docs/erp-sap.md](docs/erp-sap.md).
-
+  Idempotenz über den Belegtext. Einrichtung: [docs/erp-sap.md](docs/erp-sap.md). Gegen ein
+  echtes S/4HANA noch nicht erprobt.
 - Plugin-API: `ausfuehrung_lesen` (jetzt `format` 2) enthält auch die Qualitätsdaten eines
   Auftrags: Prüfungen, fehlende Prüfungen, Abweichungen, Störmeldungen und alle verarbeiteten
   Chargen mit Status und offenen Abweichungen. `betroffene_auftraege` nennt die Aufträge, deren
@@ -165,6 +174,7 @@ Erste Version: der MVP-Scope v1 komplett, lauffähig per Docker Compose.
 - Oberfläche auf Deutsch, Englisch vorbereitet; CI mit Lint, Typprüfung, Tests, REUSE und
   Ende-zu-Ende-Tests gegen den kompletten Stack.
 
-[Unreleased]: https://github.com/Consulting88/mes-core/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/Consulting88/mes-core/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/Consulting88/mes-core/releases/tag/v0.3.0
 [0.2.0]: https://github.com/Consulting88/mes-core/releases/tag/v0.2.0
 [0.1.0]: https://github.com/Consulting88/mes-core/releases/tag/v0.1.0
